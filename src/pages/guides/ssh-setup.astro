@@ -1,0 +1,553 @@
+---
+import GuideLayout from '@/layouts/GuideLayout.astro'
+import SecurityNotice from '@/components/tools/hub/SecurityNotice.astro'
+import TerminalCommand from '@/components/tools/hub/TerminalCommand.astro'
+import CodeBlock from '@/components/tools/hub/CodeBlock.astro'
+
+const macConfigCode = `Host github.com
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentityFile ~/.ssh/id_ed25519
+
+Host gitlab.com
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentityFile ~/.ssh/id_ed25519`
+
+const advancedConfigCode = `# Personal GitHub account
+Host github.com
+  HostName github.com
+  User git
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentityFile ~/.ssh/id_ed25519
+
+# Work GitHub account
+Host github-work
+  HostName github.com
+  User git
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentityFile ~/.ssh/id_ed25519_work
+
+# GitLab
+Host gitlab.com
+  HostName gitlab.com
+  User git
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentityFile ~/.ssh/id_ed25519
+
+# Custom server
+Host myserver
+  HostName your-server.com
+  User yourusername
+  Port 22
+  IdentityFile ~/.ssh/id_ed25519
+  ForwardAgent yes`
+
+const osOptions = [
+  { os: 'windows', label: 'Windows', icon: '🪟' },
+  { os: 'mac', label: 'macOS', icon: '🍎' },
+  { os: 'linux', label: 'Linux', icon: '🐧' },
+]
+
+const toc = [
+  { id: 'what-are-ssh-keys', label: 'What are SSH Keys?' },
+  { id: 'choose-os', label: 'Choose Your Operating System' },
+  { id: 'step-by-step', label: 'Step-by-Step Setup' },
+  { id: 'platform-setup', label: 'Platform Setup' },
+  { id: 'testing-setup', label: 'Testing Your Setup' },
+  { id: 'common-issues', label: 'Common Issues & Solutions' },
+  { id: 'security-best-practices', label: 'Security Best Practices' },
+  { id: 'advanced-config', label: 'Advanced: SSH Config File' },
+]
+---
+
+<GuideLayout
+  slug="ssh-setup"
+  title="SSH Key Setup Guide - Complete Tutorial for GitHub, GitLab & More | RandomKeygen"
+  description="Complete step-by-step SSH key setup guide for Windows, Mac, and Linux. Learn to generate, configure, and troubleshoot SSH keys for GitHub, GitLab, and secure server access."
+  keywords={['ssh key setup guide', 'ssh key tutorial', 'github ssh key', 'gitlab ssh key', 'ssh key configuration', 'ssh key troubleshooting', 'ssh key security', 'generate ssh key']}
+  ogTitle="SSH Key Setup Guide - Complete Tutorial for GitHub & GitLab"
+  ogDescription="Complete step-by-step SSH key setup guide for all operating systems with troubleshooting tips."
+  ogUrl="https://randomkeygen.com/guides/ssh-setup"
+  canonical="https://randomkeygen.com/guides/ssh-setup"
+  toc={toc}
+>
+  <Fragment slot="header">
+    <h1>SSH Key Setup Guide</h1>
+    <p class="guide-deck">
+      Complete step-by-step SSH key setup guide for Windows, Mac, and Linux. Learn to generate, configure, and troubleshoot SSH keys for GitHub, GitLab, and secure server access.
+    </p>
+  </Fragment>
+
+    {/* Introduction */}
+    <section class="mb-8">
+      <h2 id="what-are-ssh-keys" class="text-2xl font-semibold mb-4">What are SSH Keys?</h2>
+      <div class="prose max-w-none">
+        <p class="mb-4">
+          SSH (Secure Shell) keys are a secure way to authenticate with remote servers and services like GitHub, GitLab,
+          and cloud platforms. Instead of typing passwords, SSH keys use cryptographic key pairs to verify your identity.
+        </p>
+        <div class="grid md:grid-cols-2 gap-6 mb-6">
+          <div class="bg-blue-50 p-4 rounded-lg">
+            <h3 class="font-semibold text-blue-800 mb-2">🔑 Public Key</h3>
+            <p class="text-sm text-blue-700">
+              Shared with servers and services. Safe to copy and paste anywhere.
+              Acts like a padlock that others can see.
+            </p>
+          </div>
+          <div class="bg-green-50 p-4 rounded-lg">
+            <h3 class="font-semibold text-green-800 mb-2">🔐 Private Key</h3>
+            <p class="text-sm text-green-700">
+              Kept secret on your computer. Never share this!
+              Acts like the key that opens the padlock.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* Operating System Selection */}
+    <div data-ssh-setup>
+    <section class="mb-8">
+      <h2 id="choose-os" class="text-2xl font-semibold mb-4">Choose Your Operating System</h2>
+      <div class="grid grid-cols-3 gap-2 mb-6">
+        {osOptions.map(({ os, label, icon }) => (
+          <button
+            type="button"
+            data-os-btn={os}
+            aria-pressed={os === 'windows' ? 'true' : 'false'}
+            class={`p-4 text-center border rounded-lg transition-colors ${
+              os === 'windows'
+                ? 'bg-blue-50 border-blue-200 text-blue-800'
+                : 'bg-white border-gray-200 hover:border-gray-300'
+            }`}
+          >
+            <div class="text-2xl mb-1">{icon}</div>
+            <div class="font-medium">{label}</div>
+          </button>
+        ))}
+      </div>
+    </section>
+
+    {/* Step-by-Step Instructions */}
+    <section class="mb-8">
+      <h2 id="step-by-step" class="text-2xl font-semibold mb-4">Step-by-Step Setup</h2>
+
+      {/* Step 1: Generate SSH Key */}
+      <div class="mb-8">
+        <h3 class="text-xl font-semibold mb-3">Step 1: Generate Your SSH Key</h3>
+
+        <div data-os-panel="windows" class="space-y-4">
+          <p class="mb-3">
+            <strong>Option A: Using Windows Terminal or PowerShell (Recommended)</strong>
+          </p>
+          <TerminalCommand
+            command="ssh-keygen -t ed25519 -C 'your.email@example.com'"
+            description="Generate Ed25519 key (most secure and fast)"
+          />
+          <p class="text-sm text-gray-600 mb-3">
+            If your system doesn&apos;t support Ed25519, use RSA instead:
+          </p>
+          <TerminalCommand
+            command="ssh-keygen -t rsa -b 4096 -C 'your.email@example.com'"
+            description="Generate 4096-bit RSA key (older systems)"
+          />
+          <p class="mb-3">
+            <strong>Option B: Using Git Bash</strong>
+          </p>
+          <p class="text-sm text-gray-600 mb-3">
+            If you have Git for Windows installed, open Git Bash and use the same commands above.
+          </p>
+        </div>
+
+        <div data-os-panel="mac" class="hidden space-y-4">
+          <p class="mb-3">Open Terminal (Applications → Utilities → Terminal) and run:</p>
+          <TerminalCommand
+            command="ssh-keygen -t ed25519 -C 'your.email@example.com'"
+            description="Generate Ed25519 key (recommended for macOS 10.12+)"
+          />
+          <p class="text-sm text-gray-600 mb-3">
+            For older macOS versions, use RSA:
+          </p>
+          <TerminalCommand
+            command="ssh-keygen -t rsa -b 4096 -C 'your.email@example.com'"
+            description="Generate 4096-bit RSA key (older macOS versions)"
+          />
+        </div>
+
+        <div data-os-panel="linux" class="hidden space-y-4">
+          <p class="mb-3">Open your terminal and run:</p>
+          <TerminalCommand
+            command="ssh-keygen -t ed25519 -C 'your.email@example.com'"
+            description="Generate Ed25519 key (recommended)"
+          />
+          <p class="text-sm text-gray-600 mb-3">
+            If Ed25519 is not available, use RSA:
+          </p>
+          <TerminalCommand
+            command="ssh-keygen -t rsa -b 4096 -C 'your.email@example.com'"
+            description="Generate 4096-bit RSA key (alternative)"
+          />
+        </div>
+
+        <div class="bg-yellow-50 p-4 rounded-lg mt-4">
+          <h4 class="font-semibold text-yellow-800 mb-2">⚡ During Key Generation:</h4>
+          <ul class="list-disc list-inside space-y-1 text-sm text-yellow-700">
+            <li><strong>File location:</strong> Press Enter to use default location (~/.ssh/id_ed25519)</li>
+            <li><strong>Passphrase:</strong> Enter a strong passphrase for extra security (recommended)</li>
+            <li><strong>Confirm passphrase:</strong> Enter the same passphrase again</li>
+          </ul>
+        </div>
+      </div>
+
+      {/* Step 2: Add to SSH Agent */}
+      <div class="mb-8">
+        <h3 class="text-xl font-semibold mb-3">Step 2: Add Key to SSH Agent</h3>
+
+        <div data-os-panel="windows" class="space-y-4">
+          <p class="mb-3">Start the SSH agent and add your key:</p>
+          <TerminalCommand
+            command="eval $(ssh-agent -s)"
+            description="Start SSH agent"
+          />
+          <TerminalCommand
+            command="ssh-add ~/.ssh/id_ed25519"
+            description="Add your SSH key to the agent"
+          />
+          <p class="text-sm text-gray-600">
+            If you used RSA, replace <code>id_ed25519</code> with <code>id_rsa</code>
+          </p>
+        </div>
+
+        <div data-os-panel="mac" class="hidden space-y-4">
+          <p class="mb-3">Start the SSH agent and add your key to the keychain:</p>
+          <TerminalCommand
+            command='eval "$(ssh-agent -s)"'
+            description="Start SSH agent"
+          />
+          <TerminalCommand
+            command="ssh-add --apple-use-keychain ~/.ssh/id_ed25519"
+            description="Add key to macOS keychain"
+          />
+          <div class="bg-blue-50 p-4 rounded-lg">
+            <p class="text-sm text-blue-700">
+              <strong>Tip:</strong> Create or modify <code>~/.ssh/config</code> to automatically load keys:
+            </p>
+            <CodeBlock code={macConfigCode} filename="~/.ssh/config" />
+          </div>
+        </div>
+
+        <div data-os-panel="linux" class="hidden space-y-4">
+          <p class="mb-3">Start the SSH agent and add your key:</p>
+          <TerminalCommand
+            command='eval "$(ssh-agent -s)"'
+            description="Start SSH agent"
+          />
+          <TerminalCommand
+            command="ssh-add ~/.ssh/id_ed25519"
+            description="Add your SSH key to the agent"
+          />
+        </div>
+      </div>
+
+      {/* Step 3: Copy Public Key */}
+      <div class="mb-8">
+        <h3 class="text-xl font-semibold mb-3">Step 3: Copy Your Public Key</h3>
+
+        <div data-os-panel="windows" class="space-y-4">
+          <p class="mb-3">Copy your public key to clipboard:</p>
+          <TerminalCommand
+            command="clip < ~/.ssh/id_ed25519.pub"
+            description="Copy public key to clipboard (Windows)"
+          />
+          <p class="text-sm text-gray-600 mb-3">
+            Alternative method if clip doesn&apos;t work:
+          </p>
+          <TerminalCommand
+            command="cat ~/.ssh/id_ed25519.pub"
+            description="Display public key to copy manually"
+          />
+        </div>
+
+        <div data-os-panel="mac" class="hidden space-y-4">
+          <p class="mb-3">Copy your public key to clipboard:</p>
+          <TerminalCommand
+            command="pbcopy < ~/.ssh/id_ed25519.pub"
+            description="Copy public key to clipboard (macOS)"
+          />
+          <p class="text-sm text-gray-600 mb-3">
+            Alternative method:
+          </p>
+          <TerminalCommand
+            command="cat ~/.ssh/id_ed25519.pub"
+            description="Display public key to copy manually"
+          />
+        </div>
+
+        <div data-os-panel="linux" class="hidden space-y-4">
+          <p class="mb-3">Copy your public key:</p>
+          <TerminalCommand
+            command="cat ~/.ssh/id_ed25519.pub"
+            description="Display public key to copy"
+          />
+          <p class="text-sm text-gray-600 mb-3">
+            If you have xclip installed, you can copy to clipboard:
+          </p>
+          <TerminalCommand
+            command="xclip -selection clipboard < ~/.ssh/id_ed25519.pub"
+            description="Copy to clipboard (if xclip is installed)"
+          />
+        </div>
+      </div>
+    </section>
+    </div>
+
+    {/* Platform-Specific Setup */}
+    <section class="mb-8">
+      <h2 id="platform-setup" class="text-2xl font-semibold mb-4">Platform Setup</h2>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        {/* GitHub Setup */}
+        <div class="bg-gray-50 p-6 rounded-lg">
+          <h3 class="text-lg font-semibold mb-3 flex items-center">
+            <span class="mr-2">🐙</span> GitHub Setup
+          </h3>
+          <ol class="list-decimal list-inside space-y-2 text-sm">
+            <li>Go to <a href="https://github.com/settings/keys" class="text-blue-600 hover:underline" target="_blank" rel="noopener">GitHub SSH Settings</a></li>
+            <li>Click &quot;New SSH key&quot;</li>
+            <li>Give it a descriptive title (e.g., &quot;My Laptop - 2024&quot;)</li>
+            <li>Paste your public key into the &quot;Key&quot; field</li>
+            <li>Click &quot;Add SSH key&quot;</li>
+            <li>Test with: <code class="bg-white px-1 rounded">ssh -T git@github.com</code></li>
+          </ol>
+        </div>
+
+        {/* GitLab Setup */}
+        <div class="bg-gray-50 p-6 rounded-lg">
+          <h3 class="text-lg font-semibold mb-3 flex items-center">
+            <span class="mr-2">🦊</span> GitLab Setup
+          </h3>
+          <ol class="list-decimal list-inside space-y-2 text-sm">
+            <li>Go to <a href="https://gitlab.com/-/profile/keys" class="text-blue-600 hover:underline" target="_blank" rel="noopener">GitLab SSH Keys</a></li>
+            <li>Paste your public key into the &quot;Key&quot; field</li>
+            <li>Add a descriptive title</li>
+            <li>Set expiration date (optional but recommended)</li>
+            <li>Click &quot;Add key&quot;</li>
+            <li>Test with: <code class="bg-white px-1 rounded">ssh -T git@gitlab.com</code></li>
+          </ol>
+        </div>
+
+        {/* Cloud Providers */}
+        <div class="bg-gray-50 p-6 rounded-lg">
+          <h3 class="text-lg font-semibold mb-3 flex items-center">
+            <span class="mr-2">☁️</span> Cloud Providers
+          </h3>
+          <div class="space-y-3 text-sm">
+            <div>
+              <strong>AWS:</strong>
+              <p>Import key in EC2 Console → Key Pairs → Import Key Pair</p>
+            </div>
+            <div>
+              <strong>Google Cloud:</strong>
+              <p>Add in Compute Engine → Metadata → SSH Keys</p>
+            </div>
+            <div>
+              <strong>DigitalOcean:</strong>
+              <p>Add in Account → Security → SSH Keys</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Server Setup */}
+        <div class="bg-gray-50 p-6 rounded-lg">
+          <h3 class="text-lg font-semibold mb-3 flex items-center">
+            <span class="mr-2">🖥️</span> Your Own Server
+          </h3>
+          <ol class="list-decimal list-inside space-y-2 text-sm">
+            <li>Connect to your server via password/existing method</li>
+            <li>Create SSH directory: <code class="bg-white px-1 rounded">mkdir -p ~/.ssh</code></li>
+            <li>Add your public key: <code class="bg-white px-1 rounded">echo &quot;your-public-key&quot; &gt;&gt; ~/.ssh/authorized_keys</code></li>
+            <li>Set permissions: <code class="bg-white px-1 rounded">chmod 600 ~/.ssh/authorized_keys</code></li>
+            <li>Set directory permissions: <code class="bg-white px-1 rounded">chmod 700 ~/.ssh</code></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    {/* Testing Your Setup */}
+    <section class="mb-8">
+      <h2 id="testing-setup" class="text-2xl font-semibold mb-4">Testing Your Setup</h2>
+      <div class="space-y-4">
+        <div>
+          <h3 class="text-lg font-semibold mb-2">Test GitHub Connection</h3>
+          <TerminalCommand
+            command="ssh -T git@github.com"
+            description="Should return: Hi username! You've successfully authenticated..."
+          />
+        </div>
+
+        <div>
+          <h3 class="text-lg font-semibold mb-2">Test GitLab Connection</h3>
+          <TerminalCommand
+            command="ssh -T git@gitlab.com"
+            description="Should return: Welcome to GitLab, username!"
+          />
+        </div>
+
+        <div>
+          <h3 class="text-lg font-semibold mb-2">Clone a Repository</h3>
+          <TerminalCommand
+            command="git clone git@github.com:username/repository.git"
+            description="Clone using SSH instead of HTTPS"
+          />
+        </div>
+      </div>
+    </section>
+
+    {/* Troubleshooting */}
+    <section class="mb-8">
+      <h2 id="common-issues" class="text-2xl font-semibold mb-4">Common Issues &amp; Solutions</h2>
+
+      <div class="space-y-6">
+        <div class="bg-red-50 p-4 rounded-lg">
+          <h3 class="font-semibold text-red-800 mb-2">❌ &quot;Permission denied (publickey)&quot;</h3>
+          <div class="text-sm text-red-700 space-y-2">
+            <p><strong>Causes &amp; Solutions:</strong></p>
+            <ul class="list-disc list-inside space-y-1 ml-4">
+              <li>SSH agent not running: Run <code>eval $(ssh-agent -s)</code></li>
+              <li>Key not added to agent: Run <code>ssh-add ~/.ssh/id_ed25519</code></li>
+              <li>Wrong key file: Check if you&apos;re using the right key name</li>
+              <li>Public key not added to platform: Re-add your public key</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-yellow-50 p-4 rounded-lg">
+          <h3 class="font-semibold text-yellow-800 mb-2">⚠️ &quot;Could not open a connection to your authentication agent&quot;</h3>
+          <div class="text-sm text-yellow-700 space-y-2">
+            <p><strong>Solution:</strong> Start the SSH agent first:</p>
+            <TerminalCommand command="eval $(ssh-agent -s)" />
+            <p>Then add your key: <code>ssh-add ~/.ssh/id_ed25519</code></p>
+          </div>
+        </div>
+
+        <div class="bg-blue-50 p-4 rounded-lg">
+          <h3 class="font-semibold text-blue-800 mb-2">ℹ️ &quot;Host key verification failed&quot;</h3>
+          <div class="text-sm text-blue-700 space-y-2">
+            <p><strong>Solution:</strong> Remove the problematic host key:</p>
+            <TerminalCommand command="ssh-keygen -R hostname-or-ip" />
+            <p>Then try connecting again to accept the new host key.</p>
+          </div>
+        </div>
+
+        <div class="bg-green-50 p-4 rounded-lg">
+          <h3 class="font-semibold text-green-800 mb-2">💡 Debug Connection Issues</h3>
+          <div class="text-sm text-green-700 space-y-2">
+            <p><strong>Use verbose mode to see what&apos;s happening:</strong></p>
+            <TerminalCommand command="ssh -vT git@github.com" />
+            <p>This will show detailed connection information to help debug issues.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* Security Best Practices */}
+    <section class="mb-8">
+      <h2 id="security-best-practices" class="text-2xl font-semibold mb-4">Security Best Practices</h2>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        <div>
+          <h3 class="text-lg font-semibold mb-3">🔒 Key Security</h3>
+          <ul class="list-disc list-inside space-y-2 text-sm">
+            <li>Always use a strong passphrase for your private key</li>
+            <li>Never share your private key with anyone</li>
+            <li>Use Ed25519 keys for better security and performance</li>
+            <li>Generate separate keys for different purposes if needed</li>
+            <li>Regularly rotate your SSH keys (annually)</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="text-lg font-semibold mb-3">⚙️ Configuration Tips</h3>
+          <ul class="list-disc list-inside space-y-2 text-sm">
+            <li>Set up SSH config file (~/.ssh/config) for convenience</li>
+            <li>Use different keys for personal and work accounts</li>
+            <li>Set key expiration dates where supported</li>
+            <li>Keep your SSH client updated</li>
+            <li>Monitor your account&apos;s SSH key list regularly</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    {/* Advanced SSH Config */}
+    <section class="mb-8">
+      <h2 id="advanced-config" class="text-2xl font-semibold mb-4">Advanced: SSH Config File</h2>
+      <p class="mb-4">
+        Create a <code>~/.ssh/config</code> file to simplify SSH connections and manage multiple accounts:
+      </p>
+
+      <CodeBlock filename="~/.ssh/config" code={advancedConfigCode} />
+
+      <div class="mt-4 bg-blue-50 p-4 rounded-lg">
+        <p class="text-sm text-blue-700">
+          <strong>Usage:</strong> With this config, you can simply use <code>git clone github-work:company/repo.git</code>
+          or <code>ssh myserver</code> instead of typing full commands.
+        </p>
+      </div>
+    </section>
+
+    {/* Related Tools */}
+    <section class="mb-8" aria-label="Related tools">
+      <h2 class="text-2xl font-semibold mb-4">Related Tools</h2>
+      <div class="grid md:grid-cols-3 gap-4">
+        <a href="/ssh-key" class="block p-4 bg-white border rounded-lg hover:border-blue-300 transition-colors">
+          <h3 class="font-semibold text-blue-600">SSH Key Generator</h3>
+          <p class="text-sm text-gray-600 mt-1">Generate SSH key pairs online</p>
+        </a>
+        <a href="/password" class="block p-4 bg-white border rounded-lg hover:border-blue-300 transition-colors">
+          <h3 class="font-semibold text-blue-600">Password Generator</h3>
+          <p class="text-sm text-gray-600 mt-1">Create strong passphrases for your keys</p>
+        </a>
+        <a href="/pgp-key" class="block p-4 bg-white border rounded-lg hover:border-blue-300 transition-colors">
+          <h3 class="font-semibold text-blue-600">PGP Key Generator</h3>
+          <p class="text-sm text-gray-600 mt-1">Generate PGP keys for encryption</p>
+        </a>
+      </div>
+    </section>
+
+    {/* Security Notice */}
+    <SecurityNotice type="warning">
+      <strong>Security Reminder:</strong> Your private SSH key is like a password to all your accounts.
+      Never share it, always use a passphrase, and store it securely. If you suspect your key has been
+      compromised, immediately remove it from all services and generate a new one.
+    </SecurityNotice>
+
+  <script>
+    const root = document.querySelector<HTMLElement>('[data-ssh-setup]')
+    if (root) {
+      const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-os-btn]'))
+      const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-os-panel]'))
+      const ACTIVE = ['bg-blue-50', 'border-blue-200', 'text-blue-800']
+      const INACTIVE = ['bg-white', 'border-gray-200', 'hover:border-gray-300']
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const os = btn.dataset.osBtn
+          buttons.forEach((b) => {
+            const active = b.dataset.osBtn === os
+            b.setAttribute('aria-pressed', active ? 'true' : 'false')
+            ACTIVE.forEach((c) => b.classList.toggle(c, active))
+            INACTIVE.forEach((c) => b.classList.toggle(c, !active))
+          })
+          panels.forEach((panel) => {
+            panel.classList.toggle('hidden', panel.dataset.osPanel !== os)
+          })
+        })
+      })
+    }
+  </script>
+</GuideLayout>

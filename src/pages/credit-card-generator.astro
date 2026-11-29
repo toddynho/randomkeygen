@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import CreditCardGeneratorPageClient from '../components/tools/dev/CreditCardGeneratorPageClient'
+---
+
+<BaseLayout
+  title="Test Credit Card Generator - Generate Valid Test Card Numbers | RandomKeygen"
+  description="Generate valid test credit card numbers for development and testing. Creates Luhn-valid card numbers for Visa, Mastercard, Amex. For testing only - not real cards."
+  keywords={[
+    'test credit card generator',
+    'fake credit card for testing',
+    'credit card number generator',
+    'test card numbers',
+    'stripe test card',
+    'development credit card',
+  ]}
+  canonical="https://randomkeygen.com/credit-card-generator"
+  ogTitle="Test Credit Card Generator - Development Testing Cards"
+  ogDescription="Generate valid test credit card numbers for development and testing."
+  ogUrl="https://randomkeygen.com/credit-card-generator"
+>
+  <CreditCardGeneratorPageClient client:load />
+</BaseLayout>

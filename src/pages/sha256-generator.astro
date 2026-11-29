@@ -1,0 +1,1200 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Encryption Key Generators', url: '/encryption' },
+  { name: 'SHA-256 Generator', url: '/sha256-generator' },
+]
+
+const sha256AppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'SHA-256 Hash Generator',
+  alternateName: 'SHA256 Generator',
+  description:
+    'Generate secure SHA-256 hashes from text or files for checksums, file verification, and data integrity. Free online SHA256 hash tool.',
+  url: 'https://randomkeygen.com/sha256-generator',
+  applicationCategory: 'SecurityApplication',
+  applicationSubCategory: 'Cryptographic Hash Generator',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  featureList: [
+    'SHA-256 hash generation from text input',
+    'File hash generation for verification',
+    'Real-time hash computation',
+    'Copy hash results to clipboard',
+    'Client-side processing - no data transmitted',
+    'Support for large file hashing',
+    'Hexadecimal output format',
+  ],
+  keywords: [
+    'sha256 hash generator',
+    'sha256 generator online',
+    'generate sha256',
+    'sha256 hash',
+    'sha256 checksum',
+    'file hash generator',
+    'cryptographic hash',
+    'data integrity',
+  ],
+}
+
+const sha256HowToSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: 'How to Generate SHA-256 Hash',
+  description: 'Step-by-step guide to generate SHA-256 hashes for file verification and data integrity',
+  step: [
+    {
+      '@type': 'HowToStep',
+      name: 'Enter text or upload file',
+      text: 'Type your text into the input field or upload a file you want to hash',
+      url: 'https://randomkeygen.com/sha256-generator#input',
+    },
+    {
+      '@type': 'HowToStep',
+      name: 'Generate hash',
+      text: 'Click the Generate button or the hash will be computed automatically as you type',
+      url: 'https://randomkeygen.com/sha256-generator#generate',
+    },
+    {
+      '@type': 'HowToStep',
+      name: 'Copy result',
+      text: 'Copy the generated SHA-256 hash to use for verification or storage',
+      url: 'https://randomkeygen.com/sha256-generator#result',
+    },
+  ],
+  totalTime: 'PT1M',
+  supply: [
+    {
+      '@type': 'HowToSupply',
+      name: 'Text or file to hash',
+    },
+  ],
+  tool: [
+    {
+      '@type': 'HowToTool',
+      name: 'Web browser with JavaScript enabled',
+    },
+  ],
+}
+
+const HASH_COMPARISON = [
+  { alg: 'MD5', size: '128-bit · 32 hex chars', status: 'Broken — legacy checksums only', active: false },
+  { alg: 'SHA-1', size: '160-bit · 40 hex chars', status: 'Deprecated — practical collisions exist', active: false },
+  { alg: 'SHA-256', size: '256-bit · 64 hex chars', status: 'Recommended standard (FIPS 180-4, TLS, Git, Bitcoin)', active: true },
+  { alg: 'SHA-512', size: '512-bit · 128 hex chars', status: 'Maximum digest margin on 64-bit CPUs', active: false },
+] as const
+
+type CodePart = { type: 'text'; value: string } | { type: 'sample' } | { type: 'filename' }
+
+function parseCodeTemplate(code: string): CodePart[] {
+  const parts: CodePart[] = []
+  const re = /%%(SAMPLE|FILENAME)%%/g
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = re.exec(code)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: 'text', value: code.slice(lastIndex, match.index) })
+    }
+    parts.push(match[1] === 'SAMPLE' ? { type: 'sample' } : { type: 'filename' })
+    lastIndex = re.lastIndex
+  }
+  if (lastIndex < code.length) {
+    parts.push({ type: 'text', value: code.slice(lastIndex) })
+  }
+  return parts
+}
+
+const CODE_TABS: Array<{ id: string; label: string; code: string }> = [
+  {
+    id: 'cli',
+    label: 'shasum / sha256sum',
+    code: `# macOS (shasum)
+printf '%s' '%%SAMPLE%%' | shasum -a 256
+shasum -a 256 %%FILENAME%%
+
+# Linux (sha256sum)
+printf '%s' '%%SAMPLE%%' | sha256sum
+sha256sum %%FILENAME%%
+
+# Verify against a published checksum file
+sha256sum --check checksums.sha256`,
+  },
+  {
+    id: 'node',
+    label: 'Node.js',
+    code: `import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+
+// Text SHA-256 (hex & Base64)
+const hex = createHash('sha256').update('%%SAMPLE%%', 'utf8').digest('hex');
+const b64 = createHash('sha256').update('%%SAMPLE%%', 'utf8').digest('base64');
+console.log({ hex, b64 });
+
+// File SHA-256 stream
+const fileHash = createHash('sha256');
+for await (const chunk of createReadStream('%%FILENAME%%')) {
+  fileHash.update(chunk);
+}
+console.log('File SHA-256:', fileHash.digest('hex'));`,
+  },
+  {
+    id: 'python',
+    label: 'Python',
+    code: `import base64
+import hashlib
+
+raw = hashlib.sha256("%%SAMPLE%%".encode("utf-8")).digest()
+print("Hex:   ", raw.hex())
+print("Base64:", base64.b64encode(raw).decode("ascii"))
+
+# Hash a local file (Python 3.11+)
+with open("%%FILENAME%%", "rb") as f:
+    print("File:  ", hashlib.file_digest(f, "sha256").hexdigest())`,
+  },
+  {
+    id: 'go',
+    label: 'Go',
+    code: `package main
+
+import (
+    "crypto/sha256"
+    "encoding/base64"
+    "encoding/hex"
+    "fmt"
+)
+
+func main() {
+    sum := sha256.Sum256([]byte("%%SAMPLE%%"))
+    fmt.Println("Hex:   ", hex.EncodeToString(sum[:]))
+    fmt.Println("Base64:", base64.StdEncoding.EncodeToString(sum[:]))
+}`,
+  },
+]
+---
+
+<BaseLayout
+  title="SHA-256 Hash Generator - Generate SHA256 Hashes Online | RandomKeygen"
+  description="Free SHA-256 hash generator. Create secure SHA256 hashes from text or files instantly. Perfect for checksums, file verification, password hashing, and data integrity."
+  keywords={[
+    'sha256 hash generator',
+    'sha256 generator online',
+    'generate sha256',
+    'sha256 hash',
+    'sha256 checksum',
+    'file hash generator',
+    'sha256 online tool',
+  ]}
+  canonical="https://randomkeygen.com/sha256-generator"
+  ogTitle="SHA-256 Hash Generator - Generate SHA256 Hashes Online"
+  ogDescription="Create secure SHA-256 hashes from text or files for checksums and data integrity verification."
+  ogUrl="https://randomkeygen.com/sha256-generator"
+  schemas={[sha256AppSchema, sha256HowToSchema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Local-only · Web Crypto API (FIPS 180-4)
+      </p>
+      <h1>SHA-256 Hash Generator</h1>
+      <p class="lede">
+        Compute and verify FIPS 180-4 SHA-256 checksums for text or local files in Hex or Base64 — computed locally in
+        your browser with zero uploads.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="gen-main min-w-0">
+        <section id="generator" class="glass card unit">
+          <div class="unit-head">
+            <h2>SHA-256 Generator</h2>
+            <div class="mode-pills" role="group" aria-label="Input mode">
+              <button id="sha-mode-text" type="button" class="mode-pill is-active" aria-pressed="true">
+                Text
+              </button>
+              <button id="sha-mode-file" type="button" class="mode-pill" aria-pressed="false">
+                Local file
+              </button>
+            </div>
+            <select id="sha-encoding" class="unit-select" aria-label="Output encoding">
+              <option value="hex" selected>Hex (64 chars)</option>
+              <option value="base64">Base64 (44 chars)</option>
+            </select>
+            <button id="sha-uppercase" type="button" class="btn-sm sha-toggle" aria-pressed="false">
+              Uppercase
+            </button>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="sha-clear" type="button" class="btn-sm">Clear</button>
+          </div>
+
+          <!-- Text input panel -->
+          <div id="sha-panel-text" class="unit-controls sha-input-panel" data-input-anchor>
+            <label for="sha-textarea" class="sr-only">Text to hash with SHA-256</label>
+            <textarea
+              id="sha-textarea"
+              rows="4"
+              class="sha-textarea"
+              placeholder="Type or paste text here — your SHA-256 digest updates live as you type…"
+              spellcheck="false"
+            ></textarea>
+            <div class="sha-samples">
+              <span class="sha-samples-label">Test vectors:</span>
+              <button type="button" class="sha-sample-btn" data-sample="Hello World">Hello World</button>
+              <button
+                type="button"
+                class="sha-sample-btn"
+                data-sample="The quick brown fox jumps over the lazy dog"
+              >
+                Quick brown fox
+              </button>
+              <button type="button" class="sha-sample-btn" data-sample="">Empty string &quot;&quot;</button>
+            </div>
+          </div>
+
+          <!-- Local file dropzone panel -->
+          <div id="sha-panel-file" class="unit-controls sha-input-panel" hidden>
+            <div id="sha-dropzone" class="sha-dropzone" tabindex="0" role="button" aria-label="Drop a local file or click to select">
+              <input id="sha-file-input" type="file" class="sr-only" />
+              <div id="sha-dropzone-empty" class="sha-dropzone-empty">
+                <strong class="sha-dropzone-title">Drop a file here or click to select</strong>
+                <small class="sha-dropzone-sub">
+                  Hashed locally via <code>crypto.subtle.digest('SHA-256')</code> — never uploaded
+                </small>
+              </div>
+              <div id="sha-dropzone-file" class="sha-dropzone-file" hidden>
+                <div class="sha-file-meta">
+                  <strong id="sha-file-name"></strong>
+                  <small id="sha-file-info"></small>
+                </div>
+                <button id="sha-file-replace" type="button" class="btn-sm">Choose another</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live SHA-256 output row -->
+          <div class="unit-rows" id="result" role="list" aria-label="Computed SHA-256 digest">
+            <button
+              id="sha-output-row"
+              type="button"
+              role="listitem"
+              class="unit-row sha-output-row"
+              aria-label="Copy SHA-256 hash"
+            >
+              <span class="sha-tag" id="sha-output-tag">SHA-256 · HEX</span>
+              <code id="sha-output-val" class="unit-val secret-val sha-digest-val is-placeholder">
+                Enter text or drop a file above…
+              </code>
+              <span id="sha-output-copy" class="unit-copy">Copy</span>
+            </button>
+          </div>
+
+          <!-- Built-in Expected Checksum Verifier -->
+          <div class="sha-verify-panel" id="generate">
+            <div class="sha-verify-head">
+              <label for="sha-verify-input">Verify expected checksum</label>
+              <span id="sha-verify-badge" class="verify-badge is-idle" role="status" aria-live="polite">
+                Paste expected SHA-256
+              </span>
+            </div>
+            <input
+              id="sha-verify-input"
+              type="text"
+              class="sha-verify-input font-mono"
+              placeholder="Paste expected 64-char hex or 44-char Base64 SHA-256 checksum…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="unit-foot">
+            <span id="sha-foot-status">Ready · 0 bytes · UTF-8</span>
+            <span>Click the digest row above to copy</span>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Digest size</small>
+            <strong>256 bits</strong>
+            <small>32 raw bytes · 2<sup>256</sup> output space</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Encoded length</small>
+            <strong id="sha-stat-chars">64 hex chars</strong>
+            <small>44 chars in Base64 · fixed length</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Standard</small>
+            <strong>FIPS 180-4</strong>
+            <small>NIST SHA-2 · Web Crypto native</small>
+          </div>
+        </div>
+
+        <h2 id="how-to">How to generate &amp; verify a SHA-256 checksum</h2>
+        <p class="sub">Three steps to fingerprint text or confirm a downloaded file has not been altered.</p>
+
+        <div class="steps" id="input">
+          <div class="glass-lite step">
+            <div class="step-n">01</div>
+            <strong>Enter text or drop a file</strong>
+            <small>Type or paste text, or switch to Local file and drop any archive, installer, or binary — nothing leaves your device.</small>
+          </div>
+          <div class="glass-lite step">
+            <div class="step-n">02</div>
+            <strong>Compute SHA-256 locally</strong>
+            <small>Your browser hashes the exact bytes instantaneously using native hardware-accelerated Web Crypto.</small>
+          </div>
+          <div class="glass-lite step">
+            <div class="step-n">03</div>
+            <strong>Copy or verify checksum</strong>
+            <small>Click the digest row to copy Hex or Base64, or paste the vendor&apos;s published hash into Verify for an instant match check.</small>
+          </div>
+        </div>
+
+        <div class="glass decision" aria-label="SHA-256 compared to other hash functions">
+          <div class="th">
+            <span>Algorithm</span>
+            <span>Output size</span>
+            <span>Security &amp; status</span>
+          </div>
+          {HASH_COMPARISON.map((row) => (
+            <div class={row.active ? 'bg-[var(--accent-soft)]' : ''}>
+              <b class="font-mono">{row.alg}</b>
+              <span>{row.size}</span>
+              <span class={row.active ? '' : 'warn'}>{row.status}</span>
+            </div>
+          ))}
+        </div>
+
+        <h2 id="code">Generate SHA-256 in code &amp; CLI</h2>
+        <p class="sub">Reproduce the exact same digest in your terminal, Node.js, Python, or Go.</p>
+
+        <div class="glass code-tabs-card" data-sha-code-tabs>
+          <div class="gen-tabs" role="tablist" aria-label="SHA-256 code examples">
+            {CODE_TABS.map((tab, index) => (
+              <button
+                type="button"
+                role="tab"
+                id={`sha-tab-${tab.id}`}
+                aria-controls={`sha-panel-${tab.id}`}
+                data-tab={tab.id}
+                aria-selected={index === 0 ? 'true' : 'false'}
+              >
+                {tab.label}
+              </button>
+            ))}
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="sha-copy-code" type="button" class="btn-sm">Copy</button>
+          </div>
+          {CODE_TABS.map((tab, index) => (
+            <pre
+              id={`sha-panel-${tab.id}`}
+              role="tabpanel"
+              aria-labelledby={`sha-tab-${tab.id}`}
+              data-panel={tab.id}
+              hidden={index !== 0}
+            ><code>{parseCodeTemplate(tab.code).map((part) => {
+              if (part.type === 'sample') return <span data-code-sample>Hello World</span>
+              if (part.type === 'filename') return <span data-code-filename>release.tar.gz</span>
+              return part.value
+            })}</code></pre>
+          ))}
+        </div>
+
+        <div class="related">
+          <div class="related-grid three-up">
+            <a class="glass-lite" href="/hash-generator">
+              <strong>Multi-algorithm hash tool →</strong>
+              <small>Compute SHA-256, SHA-384, SHA-512, SHA-1 &amp; MD5 together</small>
+            </a>
+            <a class="glass-lite" href="/bcrypt-generator">
+              <strong>bcrypt password hash →</strong>
+              <small>Salted slow KDF for storing user passwords</small>
+            </a>
+            <a class="glass-lite" href="/hmac-key">
+              <strong>HMAC-SHA256 key →</strong>
+              <small>Generate secret keys for authenticated webhooks</small>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="gen-rail" aria-label="Hashing tools and page navigation">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">On this page</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator &amp; verifier</a></li>
+            <li><a href="#how-to">How to verify</a></li>
+            <li><a href="#code">CLI &amp; code</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">HASHING &amp; ENCRYPTION</p>
+          <a href="/hash-generator">Hash Generator<span>all 5 algorithms</span></a>
+          <a href="/md5-hash">MD5 Hash<span>legacy 128-bit</span></a>
+          <a href="/bcrypt-generator">bcrypt Generator<span>password KDF</span></a>
+          <a href="/hmac-key">HMAC Key<span>HMAC-SHA256</span></a>
+          <a href="/salt">Salt Generator<span>CSPRNG salts</span></a>
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Don&apos;t use plain SHA-256 for passwords.</b> SHA-256 is intentionally fast — attackers test billions of
+          guesses per second on GPUs. Use a salted KDF instead:{' '}
+          <a href="/bcrypt-generator">bcrypt generator ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div
+    id="rkg-sha-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-sha-toast-msg">Copied</span>
+    <code id="rkg-sha-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+
+  <script>
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    type InputMode = 'text' | 'file'
+    type OutputEncoding = 'hex' | 'base64'
+
+    const modeTextBtn = document.getElementById('sha-mode-text') as HTMLButtonElement | null
+    const modeFileBtn = document.getElementById('sha-mode-file') as HTMLButtonElement | null
+    const encodingSelect = document.getElementById('sha-encoding') as HTMLSelectElement | null
+    const uppercaseBtn = document.getElementById('sha-uppercase') as HTMLButtonElement | null
+    const clearBtn = document.getElementById('sha-clear') as HTMLButtonElement | null
+
+    const panelText = document.getElementById('sha-panel-text')
+    const panelFile = document.getElementById('sha-panel-file')
+    const textarea = document.getElementById('sha-textarea') as HTMLTextAreaElement | null
+
+    const dropzone = document.getElementById('sha-dropzone')
+    const fileInput = document.getElementById('sha-file-input') as HTMLInputElement | null
+    const dropzoneEmpty = document.getElementById('sha-dropzone-empty')
+    const dropzoneFile = document.getElementById('sha-dropzone-file')
+    const fileNameEl = document.getElementById('sha-file-name')
+    const fileInfoEl = document.getElementById('sha-file-info')
+    const fileReplaceBtn = document.getElementById('sha-file-replace') as HTMLButtonElement | null
+
+    const outputRow = document.getElementById('sha-output-row') as HTMLButtonElement | null
+    const outputTagEl = document.getElementById('sha-output-tag')
+    const outputValEl = document.getElementById('sha-output-val')
+    const outputCopyEl = document.getElementById('sha-output-copy')
+
+    const verifyInput = document.getElementById('sha-verify-input') as HTMLInputElement | null
+    const verifyBadge = document.getElementById('sha-verify-badge')
+    const footStatusEl = document.getElementById('sha-foot-status')
+    const statCharsEl = document.getElementById('sha-stat-chars')
+
+    const toastEl = document.getElementById('rkg-sha-toast')
+    const toastMsgEl = document.getElementById('rkg-sha-toast-msg')
+    const toastCodeEl = document.getElementById('rkg-sha-toast-code')
+
+    let mode: InputMode = 'text'
+    let encoding: OutputEncoding = 'hex'
+    let uppercase = false
+    let forceHashEmptyText = false
+    let selectedFile: File | null = null
+    let rawHex = ''
+    let rawBase64 = ''
+    let computeVersion = 0
+    let copyTimer: number | null = null
+    let toastTimer: number | null = null
+
+    function showToast(msg: string, snippet?: string): void {
+      if (!toastEl || !toastMsgEl || !toastCodeEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastMsgEl.textContent = msg
+      if (snippet) {
+        toastCodeEl.textContent = snippet.length > 26 ? `${snippet.slice(0, 26)}…` : snippet
+        toastCodeEl.classList.remove('hidden')
+      } else {
+        toastCodeEl.textContent = ''
+        toastCodeEl.classList.add('hidden')
+      }
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1700)
+    }
+
+    function formatFileSize(bytes: number): string {
+      if (bytes === 0) return '0 B'
+      const units = ['B', 'KB', 'MB', 'GB']
+      const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)))
+      const val = bytes / Math.pow(1024, idx)
+      return `${idx === 0 ? val : val.toFixed(1)} ${units[idx]}`
+    }
+
+    function bytesToHex(bytes: Uint8Array): string {
+      let hex = ''
+      for (let i = 0; i < bytes.length; i++) {
+        hex += bytes[i].toString(16).padStart(2, '0')
+      }
+      return hex
+    }
+
+    function bytesToBase64(bytes: Uint8Array): string {
+      let bin = ''
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i])
+      }
+      return btoa(bin)
+    }
+
+    function currentFormattedDigest(): string {
+      if (!rawHex) return ''
+      if (encoding === 'base64') return rawBase64
+      return uppercase ? rawHex.toUpperCase() : rawHex
+    }
+
+    function updateVerifier(): void {
+      const expected = (verifyInput?.value ?? '').replace(/\s+/g, '')
+      const hasDigest = Boolean(rawHex)
+
+      const isHexMatch = hasDigest && expected.toLowerCase() === rawHex
+      const isBase64Match = hasDigest && expected === rawBase64
+      const matched = isHexMatch || isBase64Match
+
+      outputRow?.classList.toggle('is-selected', Boolean(expected) && matched)
+
+      if (!verifyBadge) return
+      verifyBadge.classList.remove('is-idle', 'is-match', 'is-mismatch')
+
+      if (!expected) {
+        verifyBadge.classList.add('is-idle')
+        verifyBadge.textContent = 'Paste expected SHA-256'
+      } else if (!hasDigest) {
+        verifyBadge.classList.add('is-idle')
+        verifyBadge.textContent = 'Waiting for input'
+      } else if (matched) {
+        verifyBadge.classList.add('is-match')
+        verifyBadge.textContent = '✓ SHA-256 Match'
+      } else {
+        verifyBadge.classList.add('is-mismatch')
+        verifyBadge.textContent = '✗ Mismatch'
+      }
+    }
+
+    function renderOutput(): void {
+      const formatted = currentFormattedDigest()
+
+      if (outputTagEl) {
+        outputTagEl.textContent = encoding === 'base64' ? 'SHA-256 · BASE64' : 'SHA-256 · HEX'
+      }
+      if (statCharsEl) {
+        statCharsEl.textContent = encoding === 'base64' ? '44 Base64 chars' : '64 hex chars'
+      }
+      if (uppercaseBtn) {
+        uppercaseBtn.disabled = encoding === 'base64'
+      }
+
+      if (outputValEl) {
+        if (formatted) {
+          renderColoredSecret(outputValEl, formatted)
+          outputValEl.classList.remove('is-placeholder')
+        } else {
+          outputValEl.textContent =
+            mode === 'file' ? 'Drop or choose a local file above…' : 'Enter text or choose a test vector above…'
+          outputValEl.classList.add('is-placeholder')
+        }
+      }
+
+      updateVerifier()
+    }
+
+    function syncCodeExamples(): void {
+      const rawText = textarea?.value ?? ''
+      const safeSample =
+        rawText && !rawText.includes('\n') && rawText.length <= 48
+          ? rawText.replace(/['"\\]/g, '')
+          : 'Hello World'
+      const safeFile = selectedFile ? selectedFile.name.replace(/['"\\]/g, '') : 'release.tar.gz'
+
+      document.querySelectorAll<HTMLElement>('[data-code-sample]').forEach((el) => {
+        el.textContent = safeSample || 'Hello World'
+      })
+      document.querySelectorAll<HTMLElement>('[data-code-filename]').forEach((el) => {
+        el.textContent = safeFile
+      })
+    }
+
+    async function hashBuffer(buffer: ArrayBuffer, statusLabel: string): Promise<void> {
+      const version = ++computeVersion
+      if (footStatusEl) footStatusEl.textContent = 'Computing SHA-256…'
+      try {
+        const digest = await crypto.subtle.digest('SHA-256', buffer)
+        if (version !== computeVersion) return
+        const bytes = new Uint8Array(digest)
+        rawHex = bytesToHex(bytes)
+        rawBase64 = bytesToBase64(bytes)
+        renderOutput()
+        if (footStatusEl) footStatusEl.textContent = statusLabel
+      } catch (err) {
+        console.error('SHA-256 computation failed:', err)
+        rawHex = ''
+        rawBase64 = ''
+        renderOutput()
+        if (footStatusEl) footStatusEl.textContent = 'Error computing SHA-256'
+      }
+    }
+
+    async function computeFromText(): Promise<void> {
+      const value = textarea?.value ?? ''
+      syncCodeExamples()
+      if (!value && !forceHashEmptyText) {
+        rawHex = ''
+        rawBase64 = ''
+        renderOutput()
+        if (footStatusEl) footStatusEl.textContent = 'Ready · 0 bytes · UTF-8'
+        return
+      }
+      const bytes = new TextEncoder().encode(value)
+      const copyBuf = new Uint8Array(bytes).buffer
+      const label = `${value.length.toLocaleString('en-US')} chars · ${bytes.length.toLocaleString('en-US')} UTF-8 bytes`
+      await hashBuffer(copyBuf, label)
+    }
+
+    async function computeFromFile(file: File | null): Promise<void> {
+      selectedFile = file
+      syncCodeExamples()
+      if (!file) {
+        if (dropzoneEmpty) dropzoneEmpty.hidden = false
+        if (dropzoneFile) dropzoneFile.hidden = true
+        rawHex = ''
+        rawBase64 = ''
+        renderOutput()
+        if (footStatusEl) footStatusEl.textContent = 'No file selected · 0 bytes uploaded'
+        return
+      }
+
+      if (dropzoneEmpty) dropzoneEmpty.hidden = true
+      if (dropzoneFile) dropzoneFile.hidden = false
+      if (fileNameEl) fileNameEl.textContent = file.name
+      if (fileInfoEl) {
+        fileInfoEl.textContent = `${formatFileSize(file.size)} (${file.size.toLocaleString('en-US')} bytes) · ${file.type || 'binary'} · hashed locally`
+      }
+
+      const buffer = await file.arrayBuffer()
+      const label = `${file.name} · ${formatFileSize(file.size)} · hashed locally (0 bytes uploaded)`
+      await hashBuffer(buffer, label)
+    }
+
+    function setMode(nextMode: InputMode): void {
+      mode = nextMode
+      const isText = mode === 'text'
+      modeTextBtn?.classList.toggle('is-active', isText)
+      modeFileBtn?.classList.toggle('is-active', !isText)
+      modeTextBtn?.setAttribute('aria-pressed', String(isText))
+      modeFileBtn?.setAttribute('aria-pressed', String(!isText))
+      if (panelText) panelText.hidden = !isText
+      if (panelFile) panelFile.hidden = isText
+
+      if (isText) void computeFromText()
+      else void computeFromFile(selectedFile)
+    }
+
+    modeTextBtn?.addEventListener('click', () => setMode('text'))
+    modeFileBtn?.addEventListener('click', () => setMode('file'))
+
+    encodingSelect?.addEventListener('change', () => {
+      encoding = encodingSelect.value === 'base64' ? 'base64' : 'hex'
+      renderOutput()
+    })
+
+    uppercaseBtn?.addEventListener('click', () => {
+      uppercase = !uppercase
+      uppercaseBtn.setAttribute('aria-pressed', String(uppercase))
+      uppercaseBtn.classList.toggle('is-active', uppercase)
+      renderOutput()
+    })
+
+    clearBtn?.addEventListener('click', () => {
+      forceHashEmptyText = false
+      if (textarea) textarea.value = ''
+      if (fileInput) fileInput.value = ''
+      if (verifyInput) verifyInput.value = ''
+      selectedFile = null
+      rawHex = ''
+      rawBase64 = ''
+      if (dropzoneEmpty) dropzoneEmpty.hidden = false
+      if (dropzoneFile) dropzoneFile.hidden = true
+      renderOutput()
+      syncCodeExamples()
+      if (footStatusEl) {
+        footStatusEl.textContent = mode === 'file' ? 'No file selected · 0 bytes uploaded' : 'Ready · 0 bytes · UTF-8'
+      }
+      showToast('Cleared input and SHA-256 hash')
+    })
+
+    textarea?.addEventListener('input', () => {
+      forceHashEmptyText = false
+      void computeFromText()
+    })
+
+    document.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sample = btn.dataset.sample ?? ''
+        if (textarea) textarea.value = sample
+        forceHashEmptyText = sample === ''
+        setMode('text')
+      })
+    })
+
+    dropzone?.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('#sha-file-replace')) return
+      fileInput?.click()
+    })
+
+    dropzone?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        fileInput?.click()
+      }
+    })
+
+    fileReplaceBtn?.addEventListener('click', (event) => {
+      event.stopPropagation()
+      fileInput?.click()
+    })
+
+    fileInput?.addEventListener('change', () => {
+      const file = fileInput.files?.[0] ?? null
+      if (file) void computeFromFile(file)
+    })
+
+    if (dropzone) {
+      const prevent = (e: Event) => {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+      ;['dragenter', 'dragover'].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          prevent(e)
+          dropzone.classList.add('is-drag')
+        })
+      })
+      ;['dragleave', 'drop'].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          prevent(e)
+          dropzone.classList.remove('is-drag')
+        })
+      })
+      dropzone.addEventListener('drop', (e) => {
+        const dt = (e as DragEvent).dataTransfer
+        const file = dt?.files?.[0] ?? null
+        if (file) void computeFromFile(file)
+      })
+    }
+
+    outputRow?.addEventListener('click', async () => {
+      const formatted = currentFormattedDigest()
+      if (!formatted) return
+      try {
+        await navigator.clipboard.writeText(formatted)
+        if (copyTimer !== null) window.clearTimeout(copyTimer)
+        outputRow.classList.add('is-copied')
+        if (outputCopyEl) outputCopyEl.textContent = 'Copied ✓'
+        showToast('Copied SHA-256', formatted)
+        copyTimer = window.setTimeout(() => {
+          outputRow.classList.remove('is-copied')
+          if (outputCopyEl) outputCopyEl.textContent = 'Copy'
+          copyTimer = null
+        }, 1600)
+      } catch (err) {
+        console.error('Failed to copy SHA-256:', err)
+      }
+    })
+
+    verifyInput?.addEventListener('input', () => updateVerifier())
+
+    // Code tabs + copy
+    const codeTabsRoot = document.querySelector<HTMLElement>('[data-sha-code-tabs]')
+    const copyCodeBtn = document.getElementById('sha-copy-code') as HTMLButtonElement | null
+    if (codeTabsRoot) {
+      const tabBtns = Array.from(codeTabsRoot.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+      const panels = Array.from(codeTabsRoot.querySelectorAll<HTMLElement>('[data-panel]'))
+      codeTabsRoot.addEventListener('click', (event) => {
+        const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-tab]')
+        if (!btn) return
+        const target = btn.dataset.tab
+        tabBtns.forEach((t) => t.setAttribute('aria-selected', String(t === btn)))
+        panels.forEach((p) => {
+          p.hidden = p.dataset.panel !== target
+        })
+      })
+    }
+
+    copyCodeBtn?.addEventListener('click', async () => {
+      if (!codeTabsRoot) return
+      const activePanel = codeTabsRoot.querySelector<HTMLElement>('[data-panel]:not([hidden])')
+      const text = activePanel?.textContent ?? ''
+      if (!text) return
+      try {
+        await navigator.clipboard.writeText(text)
+        copyCodeBtn.textContent = 'Copied ✓'
+        showToast('Copied code snippet')
+        window.setTimeout(() => {
+          copyCodeBtn.textContent = 'Copy'
+        }, 1600)
+      } catch (err) {
+        console.error('Failed to copy code:', err)
+      }
+    })
+
+    // Scroll-spy for sticky rail TOC
+    const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      const entries = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1) ?? ''
+          const target = id ? document.getElementById(id) : null
+          return target ? { link, target } : null
+        })
+        .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+      let activeLink: HTMLAnchorElement | null = links[0] ?? null
+      let rafId = 0
+
+      const updateToc = () => {
+        rafId = 0
+        if (entries.length === 0) return
+        let next = entries[0].link
+        for (const entry of entries) {
+          if (entry.target.getBoundingClientRect().top <= 132) {
+            next = entry.link
+          } else {
+            break
+          }
+        }
+        if (next !== activeLink) {
+          if (activeLink) {
+            activeLink.classList.remove('active')
+            activeLink.removeAttribute('aria-current')
+          }
+          next.classList.add('active')
+          next.setAttribute('aria-current', 'location')
+          activeLink = next
+        }
+      }
+
+      const scheduleToc = () => {
+        if (rafId) return
+        rafId = window.requestAnimationFrame(updateToc)
+      }
+
+      window.addEventListener('scroll', scheduleToc, { passive: true })
+      window.addEventListener('resize', scheduleToc, { passive: true })
+      updateToc()
+    }
+
+    renderOutput()
+  </script>
+
+  <style>
+    .mode-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--tint-neutral);
+    }
+
+    .mode-pill {
+      border: 0;
+      border-radius: 7px;
+      padding: 6px 11px;
+      min-height: 30px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .mode-pill:hover {
+      color: var(--foreground);
+    }
+
+    .mode-pill.is-active {
+      background: var(--glass-strong);
+      color: var(--foreground);
+      box-shadow: 0 1px 2px rgba(20, 24, 40, 0.08);
+    }
+
+    .sha-toggle.is-active {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .sha-toggle:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .sha-input-panel {
+      display: grid;
+      gap: 10px;
+      padding: 16px 20px;
+    }
+
+    .sha-input-panel[hidden] {
+      display: none;
+    }
+
+    .sha-textarea {
+      width: 100%;
+      min-height: 108px;
+      resize: vertical;
+      padding: 11px 13px;
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      background: var(--input-bg);
+      color: var(--foreground);
+      font-family: var(--font-ibm-plex-mono), monospace;
+      font-size: 0.90625rem;
+      line-height: 1.55;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+
+    .sha-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .sha-samples {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sha-samples-label {
+      font-size: 0.78125rem;
+      color: var(--muted);
+    }
+
+    .sha-sample-btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      background: var(--glass-lite);
+      color: var(--body);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    }
+
+    .sha-sample-btn:hover {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .sha-dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 24px 18px;
+      background: var(--input-bg);
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .sha-dropzone:hover,
+    .sha-dropzone:focus-visible,
+    .sha-dropzone.is-drag {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      outline: none;
+    }
+
+    .sha-dropzone-empty {
+      display: grid;
+      gap: 4px;
+    }
+
+    .sha-dropzone-title {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--foreground);
+    }
+
+    .sha-dropzone-sub {
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .sha-dropzone-file {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .sha-file-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .sha-file-meta strong {
+      display: block;
+      font-size: 0.9375rem;
+      color: var(--foreground);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sha-file-meta small {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .sha-output-row {
+      min-height: 58px;
+      gap: 12px;
+    }
+
+    .sha-tag {
+      flex-shrink: 0;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-family: var(--font-space-grotesk), system-ui, sans-serif;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .sha-digest-val {
+      font-size: 0.9375rem;
+    }
+
+    .sha-digest-val.is-placeholder {
+      color: var(--muted-foreground);
+      font-family: var(--font-space-grotesk), system-ui, sans-serif;
+      font-size: 0.875rem;
+    }
+
+    .sha-verify-panel {
+      display: grid;
+      gap: 8px;
+      padding: 14px 20px 16px;
+      border-top: 1px solid var(--hairline);
+      background: var(--glass-subtle);
+    }
+
+    .sha-verify-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sha-verify-head label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .sha-verify-input {
+      width: 100%;
+      min-width: 0;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--input-bg);
+      color: var(--foreground);
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+
+    .sha-verify-input:focus {
+      border-color: var(--accent);
+    }
+
+    .verify-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .verify-badge.is-idle {
+      background: var(--tint-neutral);
+      color: var(--muted);
+    }
+
+    .verify-badge.is-match {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-strong);
+    }
+
+    .verify-badge.is-mismatch {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    @media (max-width: 639px) {
+      .sha-input-panel,
+      .sha-verify-panel {
+        padding: 14px;
+      }
+
+      .sha-output-row {
+        flex-wrap: wrap;
+        gap: 6px 12px;
+      }
+
+      .sha-digest-val {
+        order: 3;
+        flex-basis: 100%;
+      }
+    }
+  </style>
+</BaseLayout>

@@ -6,7 +6,7 @@ import {
   inspectJwt,
   signJwt,
   verifyJwt,
-} from '../app/jwt-generator/jwt-codec.ts'
+} from '../src/lib/jwt-codec.ts'
 
 const HEADER = JSON.stringify({ alg: 'HS256', typ: 'JWT' })
 const PAYLOAD = JSON.stringify({ sub: '1234567890', name: 'John Doe', iat: 1516239022 })

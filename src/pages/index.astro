@@ -1,0 +1,3040 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import {
+  calculateEntropy,
+  calculatePassphraseEntropy,
+  crackTime,
+  ALPHANUMERIC,
+  ALL_CHARS,
+  URL_SAFE,
+} from '@/lib/crypto'
+import { TOOL_DIRECTORY } from '@/lib/tool-directory'
+
+type BadgeTone = 'emerald' | 'gray' | 'orange'
+type ModuleCategory = 'Passwords' | 'Developer' | 'Encryption'
+
+interface ModuleMeta {
+  id: string
+  name: string
+  initial: string
+  tile: string
+  toneColor: string
+  detail: string
+  quickSub: string
+  bits: number
+  badge: string
+  tone: BadgeTone
+  cat: ModuleCategory
+  href: string
+}
+
+const NO_AMBIGUOUS_LEN = ALL_CHARS.replace(/[0Oo1lI|]/g, '').length
+const GAMING_CHARS_LEN = 63
+const TEMP_CHARS_LEN = 54
+const RECOVERY_CHARS_LEN = 32
+const WP_SALT_LEN = 92
+
+const MODULE_META: ModuleMeta[] = [
+  // Passwords (20)
+  {
+    id: 'strong',
+    name: 'Strong (16 char)',
+    initial: 'S',
+    tile: '#0f8a5f',
+    toneColor: '#1e8a5a',
+    detail: '16 characters',
+    quickSub: 'Strong · 16 characters · letters, digits, symbols',
+    bits: calculateEntropy(16, ALL_CHARS.length),
+    badge: 'Strong',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/password',
+  },
+  {
+    id: 'memorable',
+    name: 'Memorable',
+    initial: 'M',
+    tile: '#d97706',
+    toneColor: '#b45309',
+    detail: '3 words',
+    quickSub: 'Memorable · 3 words · dictionary passphrase',
+    bits: Math.floor(calculatePassphraseEntropy(3)),
+    badge: 'Weak',
+    tone: 'orange',
+    cat: 'Passwords',
+    href: '/passphrase',
+  },
+  {
+    id: 'fortress',
+    name: 'Fort Knox (32 char)',
+    initial: 'F',
+    tile: '#1f2937',
+    toneColor: '#4f46e5',
+    detail: '32 characters',
+    quickSub: 'Overkill · 32 characters · letters, digits, symbols',
+    bits: calculateEntropy(32, ALL_CHARS.length),
+    badge: 'Overkill',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/password',
+  },
+  {
+    id: 'alphanumeric',
+    name: 'Alphanumeric',
+    initial: 'L',
+    tile: '#047857',
+    toneColor: '#1e8a5a',
+    detail: '24 characters',
+    quickSub: 'Alphanumeric · 24 characters · no symbols',
+    bits: calculateEntropy(24, ALPHANUMERIC.length),
+    badge: 'Excellent',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/password',
+  },
+  {
+    id: 'diceware',
+    name: 'Diceware (5 words)',
+    initial: 'DW',
+    tile: '#0d9488',
+    toneColor: '#1e8a5a',
+    detail: '5 words',
+    quickSub: 'Diceware · 5 words · hyphenated passphrase',
+    bits: Math.floor(calculatePassphraseEntropy(5)),
+    badge: 'Passphrase',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/diceware-password-generator',
+  },
+  {
+    id: 'masterPass',
+    name: 'Master Passphrase',
+    initial: 'MP',
+    tile: '#065f46',
+    toneColor: '#1e8a5a',
+    detail: '5 words + cap + digits',
+    quickSub: 'Master Passphrase · 5 words · capital + digits',
+    bits: Math.floor(calculatePassphraseEntropy(5) + Math.log2(5) + Math.log2(100)),
+    badge: 'Vault',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/master-password',
+  },
+  {
+    id: 'noAmbiguous',
+    name: 'No Ambiguous Chars',
+    initial: 'NA',
+    tile: '#059669',
+    toneColor: '#1e8a5a',
+    detail: '16 characters',
+    quickSub: 'No Ambiguous Chars · 16 chars · excludes 0Oo1lI|',
+    bits: calculateEntropy(16, NO_AMBIGUOUS_LEN),
+    badge: 'Strong',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/password-generator/no-ambiguous-characters',
+  },
+  {
+    id: 'pronounceable',
+    name: 'Pronounceable',
+    initial: 'PR',
+    tile: '#0891b2',
+    toneColor: '#1e8a5a',
+    detail: '14 characters',
+    quickSub: 'Pronounceable · 14 chars · syllables + digits',
+    bits: 56,
+    badge: 'Readable',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/pronounceable-password',
+  },
+  {
+    id: 'pass8',
+    name: '8-Char Password',
+    initial: '8',
+    tile: '#d97706',
+    toneColor: '#b45309',
+    detail: '8 characters',
+    quickSub: '8-Char Password · legacy limit · all char types',
+    bits: calculateEntropy(8, ALL_CHARS.length),
+    badge: 'Legacy',
+    tone: 'orange',
+    cat: 'Passwords',
+    href: '/password/8-character',
+  },
+  {
+    id: 'pass12',
+    name: '12-Char Password',
+    initial: '12',
+    tile: '#10b981',
+    toneColor: '#1e8a5a',
+    detail: '12 characters',
+    quickSub: '12-Char Password · standard · all char types',
+    bits: calculateEntropy(12, ALL_CHARS.length),
+    badge: 'Good',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/password/12-character',
+  },
+  {
+    id: 'pass20',
+    name: '20-Char Password',
+    initial: '20',
+    tile: '#047857',
+    toneColor: '#1e8a5a',
+    detail: '20 characters',
+    quickSub: '20-Char Password · high security · all char types',
+    bits: calculateEntropy(20, ALL_CHARS.length),
+    badge: 'Excellent',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/password/20-character',
+  },
+  {
+    id: 'pass24',
+    name: '24-Char Password',
+    initial: '24',
+    tile: '#065f46',
+    toneColor: '#4f46e5',
+    detail: '24 characters',
+    quickSub: '24-Char Password · high entropy · all char types',
+    bits: calculateEntropy(24, ALL_CHARS.length),
+    badge: 'Overkill',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/password/24-character',
+  },
+  {
+    id: 'lettersOnly',
+    name: 'Letters Only',
+    initial: 'Aa',
+    tile: '#15803d',
+    toneColor: '#1e8a5a',
+    detail: '16 letters',
+    quickSub: 'Letters Only · 16 alphabetic chars (A–Z, a–z)',
+    bits: calculateEntropy(16, 52),
+    badge: 'Strong',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/password-generator/letters-only',
+  },
+  {
+    id: 'numbersOnly',
+    name: 'Numbers Only',
+    initial: '#',
+    tile: '#ca8a04',
+    toneColor: '#b45309',
+    detail: '12 digits',
+    quickSub: 'Numbers Only · 12 numeric digits (0–9)',
+    bits: calculateEntropy(12, 10),
+    badge: 'Numeric',
+    tone: 'orange',
+    cat: 'Passwords',
+    href: '/password-generator/numbers-only',
+  },
+  {
+    id: 'pin6',
+    name: '6-Digit PIN',
+    initial: '6',
+    tile: '#ea580c',
+    toneColor: '#b45309',
+    detail: '6 digits',
+    quickSub: '6-Digit PIN · banking & device PIN code',
+    bits: calculateEntropy(6, 10),
+    badge: 'PIN',
+    tone: 'orange',
+    cat: 'Passwords',
+    href: '/pin-generator',
+  },
+  {
+    id: 'gaming',
+    name: 'Gaming Password',
+    initial: 'G',
+    tile: '#7c3aed',
+    toneColor: '#1e8a5a',
+    detail: '16 characters',
+    quickSub: 'Gaming Password · 16 readable chars',
+    bits: calculateEntropy(16, GAMING_CHARS_LEN),
+    badge: 'Strong',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/gaming-password',
+  },
+  {
+    id: 'temporary',
+    name: 'Temporary Password',
+    initial: 'T',
+    tile: '#0284c7',
+    toneColor: '#1e8a5a',
+    detail: '12 characters',
+    quickSub: 'Temporary Password · 12 easy-to-type chars',
+    bits: calculateEntropy(12, TEMP_CHARS_LEN),
+    badge: 'One-time',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/temporary-password',
+  },
+  {
+    id: 'username',
+    name: 'Username',
+    initial: '@',
+    tile: '#4f46e5',
+    toneColor: '#6b7280',
+    detail: 'adjective-noun-digits',
+    quickSub: 'Username · random adjective-noun-digits handle',
+    bits: 20,
+    badge: 'Handle',
+    tone: 'gray',
+    cat: 'Passwords',
+    href: '/username-generator',
+  },
+  {
+    id: 'backupCode',
+    name: '2FA Backup Code',
+    initial: '2F',
+    tile: '#0f766e',
+    toneColor: '#6b7280',
+    detail: 'XXXX-XXXX',
+    quickSub: '2FA Backup Code · 8-char recovery code (XXXX-XXXX)',
+    bits: calculateEntropy(8, RECOVERY_CHARS_LEN),
+    badge: 'Recovery',
+    tone: 'gray',
+    cat: 'Passwords',
+    href: '/backup-codes',
+  },
+  {
+    id: 'recoveryKey',
+    name: 'Recovery Key',
+    initial: 'RK',
+    tile: '#334155',
+    toneColor: '#1e8a5a',
+    detail: '5 × 4 chars',
+    quickSub: 'Recovery Key · XXXX-XXXX-XXXX-XXXX-XXXX',
+    bits: calculateEntropy(20, RECOVERY_CHARS_LEN),
+    badge: 'Strong',
+    tone: 'emerald',
+    cat: 'Passwords',
+    href: '/recovery-key',
+  },
+
+  // Developer (17)
+  {
+    id: 'apiKey',
+    name: 'API Keys',
+    initial: 'A',
+    tile: '#6d28d9',
+    toneColor: '#1e8a5a',
+    detail: 'sk_live_ + 32 chars',
+    quickSub: 'API Keys · sk_live_ + 32 alphanumeric chars',
+    bits: calculateEntropy(32, ALPHANUMERIC.length),
+    badge: 'Excellent',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/api-key',
+  },
+  {
+    id: 'uuid',
+    name: 'UUID v4',
+    initial: 'U',
+    tile: '#2563eb',
+    toneColor: '#6b7280',
+    detail: '36 characters',
+    quickSub: 'UUID v4 · 36 characters · RFC 4122',
+    bits: 122,
+    badge: 'Identifier',
+    tone: 'gray',
+    cat: 'Developer',
+    href: '/uuid',
+  },
+  {
+    id: 'uuid7',
+    name: 'UUID v7 (Sortable)',
+    initial: 'v7',
+    tile: '#1d4ed8',
+    toneColor: '#6b7280',
+    detail: '36 characters',
+    quickSub: 'UUID v7 · RFC 9562 time-ordered · 74 random bits',
+    bits: 74,
+    badge: 'Identifier',
+    tone: 'gray',
+    cat: 'Developer',
+    href: '/uuid-v7',
+  },
+  {
+    id: 'ulid',
+    name: 'ULID (26-char)',
+    initial: 'UL',
+    tile: '#4338ca',
+    toneColor: '#6b7280',
+    detail: '26 characters',
+    quickSub: 'ULID · 26 Crockford Base32 chars · time-ordered',
+    bits: 80,
+    badge: 'Identifier',
+    tone: 'gray',
+    cat: 'Developer',
+    href: '/ulid',
+  },
+  {
+    id: 'nanoid',
+    name: 'NanoID (21-char)',
+    initial: 'NI',
+    tile: '#3b82f6',
+    toneColor: '#6b7280',
+    detail: '21 characters',
+    quickSub: 'NanoID · 21 URL-safe characters (A–Z, a–z, 0–9, _-)',
+    bits: calculateEntropy(21, URL_SAFE.length),
+    badge: 'Identifier',
+    tone: 'gray',
+    cat: 'Developer',
+    href: '/nanoid',
+  },
+  {
+    id: 'jwt',
+    name: 'JWT Secrets',
+    initial: 'J',
+    tile: '#be185d',
+    toneColor: '#4f46e5',
+    detail: '44 characters',
+    quickSub: 'JWT Secrets · 256-bit Base64 for HS256',
+    bits: 256,
+    badge: 'Overkill',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/jwt-secret',
+  },
+  {
+    id: 'nextauth',
+    name: 'Auth.js / NextAuth',
+    initial: 'AU',
+    tile: '#111827',
+    toneColor: '#4f46e5',
+    detail: '44 characters',
+    quickSub: 'Auth.js / NextAuth · 32-byte Base64 AUTH_SECRET',
+    bits: 256,
+    badge: 'Overkill',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/nextauth-secret',
+  },
+  {
+    id: 'webhook',
+    name: 'Webhook Secret',
+    initial: 'WH',
+    tile: '#6366f1',
+    toneColor: '#4f46e5',
+    detail: 'whsec_ + 43 chars',
+    quickSub: 'Webhook Secret · whsec_ + 32-byte Base64url',
+    bits: 256,
+    badge: 'Overkill',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/webhook-secret',
+  },
+  {
+    id: 'oauth',
+    name: 'OAuth Client Secret',
+    initial: 'OA',
+    tile: '#7c3aed',
+    toneColor: '#4f46e5',
+    detail: '48 characters',
+    quickSub: 'OAuth Client Secret · 48 URL-safe characters',
+    bits: calculateEntropy(48, URL_SAFE.length),
+    badge: 'Overkill',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/oauth-token',
+  },
+  {
+    id: 'aiKey',
+    name: 'AI API Key',
+    initial: 'AI',
+    tile: '#0f766e',
+    toneColor: '#4f46e5',
+    detail: 'sk-proj- + 48 chars',
+    quickSub: 'AI API Key · sk-proj- + 48 alphanumeric chars',
+    bits: calculateEntropy(48, ALPHANUMERIC.length),
+    badge: 'Overkill',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/ai-key-generator',
+  },
+  {
+    id: 'totpSecret',
+    name: 'TOTP Secret (Base32)',
+    initial: '2A',
+    tile: '#0284c7',
+    toneColor: '#1e8a5a',
+    detail: '32 Base32 chars',
+    quickSub: 'TOTP Secret · 32 Base32 chars · 160-bit 2FA seed',
+    bits: 160,
+    badge: '2FA Key',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/totp-secret',
+  },
+  {
+    id: 'django',
+    name: 'Django Secret',
+    initial: 'D',
+    tile: '#166534',
+    toneColor: '#4f46e5',
+    detail: '50 characters',
+    quickSub: 'Django Secret · 50 characters · SECRET_KEY',
+    bits: 282,
+    badge: 'Overkill',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/django-secret-key',
+  },
+  {
+    id: 'flask',
+    name: 'Flask SECRET_KEY',
+    initial: 'FL',
+    tile: '#374151',
+    toneColor: '#4f46e5',
+    detail: '64 hex chars',
+    quickSub: 'Flask SECRET_KEY · 32-byte (64-char) hex secret',
+    bits: 256,
+    badge: 'Overkill',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/flask-secret-key',
+  },
+  {
+    id: 'laravel',
+    name: 'Laravel APP_KEY',
+    initial: 'LV',
+    tile: '#dc2626',
+    toneColor: '#4f46e5',
+    detail: 'base64: + 44 chars',
+    quickSub: 'Laravel APP_KEY · base64: + 32-byte Base64',
+    bits: 256,
+    badge: 'Overkill',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/laravel-key',
+  },
+  {
+    id: 'wpSalt',
+    name: 'WordPress Salt',
+    initial: 'WP',
+    tile: '#21759b',
+    toneColor: '#4f46e5',
+    detail: '64 characters',
+    quickSub: 'WordPress Salt · 64 wp-config.php safe chars',
+    bits: calculateEntropy(64, WP_SALT_LEN),
+    badge: 'Overkill',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/wordpress-salts',
+  },
+  {
+    id: 'randomStr',
+    name: 'Random String',
+    initial: 'RS',
+    tile: '#475569',
+    toneColor: '#1e8a5a',
+    detail: '32 characters',
+    quickSub: 'Random String · 32 alphanumeric characters',
+    bits: calculateEntropy(32, ALPHANUMERIC.length),
+    badge: 'Excellent',
+    tone: 'emerald',
+    cat: 'Developer',
+    href: '/random-string',
+  },
+  {
+    id: 'mongoId',
+    name: 'MongoDB ObjectId',
+    initial: 'O',
+    tile: '#15803d',
+    toneColor: '#6b7280',
+    detail: '24 characters',
+    quickSub: 'MongoDB ObjectId · 24 hex characters',
+    bits: 96,
+    badge: 'Identifier',
+    tone: 'gray',
+    cat: 'Developer',
+    href: '/uuid',
+  },
+
+  // Encryption (8)
+  {
+    id: 'hex256',
+    name: '256-bit Hex',
+    initial: 'H',
+    tile: '#0e7490',
+    toneColor: '#4f46e5',
+    detail: '64 characters',
+    quickSub: '256-bit Hex · 64 hexadecimal characters',
+    bits: 256,
+    badge: 'Encryption',
+    tone: 'gray',
+    cat: 'Encryption',
+    href: '/encryption-key',
+  },
+  {
+    id: 'hex128',
+    name: '128-bit Hex',
+    initial: 'X',
+    tile: '#0284c7',
+    toneColor: '#4f46e5',
+    detail: '32 characters',
+    quickSub: '128-bit Hex · 32 hexadecimal characters',
+    bits: 128,
+    badge: 'Encryption',
+    tone: 'gray',
+    cat: 'Encryption',
+    href: '/encryption-key',
+  },
+  {
+    id: 'wpa',
+    name: 'WiFi / WPA',
+    initial: 'W',
+    tile: '#ea580c',
+    toneColor: '#1e8a5a',
+    detail: '20 characters',
+    quickSub: 'WiFi / WPA · 20 characters · WPA2 / WPA3',
+    bits: calculateEntropy(20, 72),
+    badge: 'Strong',
+    tone: 'emerald',
+    cat: 'Encryption',
+    href: '/wifi-password',
+  },
+  {
+    id: 'aes256',
+    name: 'AES-256 Base64',
+    initial: 'AE',
+    tile: '#0369a1',
+    toneColor: '#4f46e5',
+    detail: '44 characters',
+    quickSub: 'AES-256 Base64 · 32-byte symmetric key',
+    bits: 256,
+    badge: 'Encryption',
+    tone: 'gray',
+    cat: 'Encryption',
+    href: '/aes-256-key',
+  },
+  {
+    id: 'hmac256',
+    name: 'HMAC-SHA256 Key',
+    initial: 'HM',
+    tile: '#0e7490',
+    toneColor: '#4f46e5',
+    detail: '64 hex chars',
+    quickSub: 'HMAC-SHA256 Key · 256-bit signing key (hex)',
+    bits: 256,
+    badge: 'Signing',
+    tone: 'gray',
+    cat: 'Encryption',
+    href: '/hmac-key',
+  },
+  {
+    id: 'salt',
+    name: 'Cryptographic Salt',
+    initial: 'SL',
+    tile: '#155e75',
+    toneColor: '#4f46e5',
+    detail: '32 hex chars',
+    quickSub: 'Cryptographic Salt · 128-bit (16-byte) hex salt',
+    bits: 128,
+    badge: 'Encryption',
+    tone: 'gray',
+    cat: 'Encryption',
+    href: '/salt',
+  },
+  {
+    id: 'secretKey',
+    name: 'Secret Key (URL-safe)',
+    initial: 'SK',
+    tile: '#1e3a8a',
+    toneColor: '#4f46e5',
+    detail: '43 characters',
+    quickSub: 'Secret Key · 43-char Base64url (256-bit)',
+    bits: 256,
+    badge: 'Encryption',
+    tone: 'gray',
+    cat: 'Encryption',
+    href: '/secret-key',
+  },
+  {
+    id: 'wireguard',
+    name: 'WireGuard Key (32B)',
+    initial: 'WG',
+    tile: '#991b1b',
+    toneColor: '#4f46e5',
+    detail: '44 Base64 chars',
+    quickSub: 'WireGuard Key · clamped 32-byte X25519 private key',
+    bits: 251,
+    badge: 'X25519',
+    tone: 'gray',
+    cat: 'Encryption',
+    href: '/wireguard-key',
+  },
+]
+
+const DEFAULT_ORDER = ['strong', 'memorable', 'fortress', 'apiKey', 'uuid', 'jwt', 'hex256', 'wpa']
+const DEFAULT_ROWS = 4
+const ADD_CATEGORIES = ['All', 'Passwords', 'Developer', 'Encryption'] as const
+const MODULE_CATEGORIES: readonly ModuleCategory[] = ['Passwords', 'Developer', 'Encryption']
+
+const defaultModules = DEFAULT_ORDER.map((id) => MODULE_META.find((m) => m.id === id)!)
+const defaultQuick = MODULE_META[0]!
+const defaultQuickBits = Math.round(defaultQuick.bits)
+const defaultQuickFill =
+  defaultQuickBits < 50 ? 1 : defaultQuickBits < 70 ? 2 : defaultQuickBits < 95 ? 3 : defaultQuickBits < 140 ? 4 : 5
+const defaultQuickCrack = crackTime(defaultQuickBits).replace(' at 1 trillion guesses/sec', '')
+
+// Live directory counts derived from TOOL_DIRECTORY (single source of truth)
+const toolCountBySlug = Object.fromEntries(
+  TOOL_DIRECTORY.map((category) => [
+    category.slug,
+    category.sections.reduce((sum, section) => sum + section.tools.length, 0),
+  ])
+)
+const passwordsCount = toolCountBySlug.passwords ?? 0
+const developerCount = toolCountBySlug.developer ?? 0
+const encryptionCount = toolCountBySlug.encryption ?? 0
+const totalToolCount = passwordsCount + developerCount + encryptionCount
+
+const INTERACTIVE_TOOLS = [
+  ['/env-generator', '.env Bundle'],
+  ['/ssh-key', 'SSH Keys'],
+  ['/rsa-key', 'RSA Keys'],
+  ['/pgp-key', 'PGP / GPG'],
+  ['/hash-generator', 'Hash Generator'],
+  ['/password-crack-time-calculator', 'Crack Time Calc'],
+  ['/totp-authenticator', 'TOTP Auth'],
+  ['/bulk-password-generator', 'Bulk Export'],
+] as const
+
+const GENERATOR_DIRECTORY = [
+  {
+    title: 'Passwords',
+    allHref: '/passwords',
+    allLabel: `All ${passwordsCount} ›`,
+    links: [
+      ['/password', 'Password generator'],
+      ['/diceware-password-generator', 'Diceware Passphrase'],
+      ['/passphrase', 'Passphrase'],
+      ['/master-password', 'Master password'],
+      ['/bulk-password-generator', 'Bulk generator'],
+      ['/password-crack-time-calculator', 'KDF Crack Calculator'],
+    ],
+  },
+  {
+    title: 'Developer',
+    allHref: '/developer',
+    allLabel: `All ${developerCount} ›`,
+    links: [
+      ['/api-key', 'API keys'],
+      ['/jwt-secret', 'JWT secrets'],
+      ['/uuid-v7', 'UUID v7'],
+      ['/env-generator', '.env Secrets'],
+      ['/webhook-secret', 'Webhook Secret'],
+      ['/nextauth-secret', 'Auth.js / NextAuth'],
+    ],
+  },
+  {
+    title: 'Encryption',
+    allHref: '/encryption',
+    allLabel: `All ${encryptionCount} ›`,
+    links: [
+      ['/encryption-key', 'Encryption keys'],
+      ['/aes-256-key', 'AES-256 keys'],
+      ['/rsa-key', 'RSA keys'],
+      ['/hash-generator', 'Hash generator'],
+      ['/hmac-key', 'HMAC keys'],
+      ['/salt', 'Salt'],
+    ],
+  },
+  {
+    title: 'Keys & more',
+    allHref: '/keygen-hub',
+    allLabel: `All ${totalToolCount} ›`,
+    links: [
+      ['/ssh-key', 'SSH keys'],
+      ['/pgp-key', 'PGP / GPG keys'],
+      ['/wireguard-key', 'WireGuard keys'],
+      ['/ulid', 'ULID'],
+      ['/totp-authenticator', 'TOTP / 2FA'],
+      ['/recovery-key', 'Recovery keys'],
+    ],
+  },
+] as const
+
+const POPULAR_GENERATORS = [
+  ['/password', 'Password generator', 'Strong random passwords'],
+  ['/password/8-character', '8-character password', 'Legacy system compatible'],
+  ['/jwt-secret', 'JWT secret', '256-bit signing keys'],
+  ['/uuid', 'UUID generator', 'Unique identifiers'],
+  ['/api-key', 'API key generator', 'Secure API tokens'],
+  ['/pin-generator', 'PIN generator', 'Banking & device PINs'],
+  ['/aes-key', 'AES key generator', 'Encryption keys'],
+  ['/rsa-key', 'RSA key generator', 'Public/private pairs'],
+] as const
+
+const SECURITY_GUIDES = [
+  {
+    href: '/guides/choosing-a-password-manager',
+    title: 'Choose a password manager',
+    blurb: 'A strong password only helps when it stays unique.',
+  },
+  {
+    href: '/guides/1password-vs-bitwarden',
+    title: '1Password vs Bitwarden',
+    blurb: 'Secret Key + 2SKD vs Argon2id, CLI, passkeys, and pricing.',
+  },
+  {
+    href: '/guides/password-manager-cryptography',
+    title: 'Password manager cryptography',
+    blurb: 'Argon2id vs PBKDF2, AES-GCM, SRP auth, and key hierarchies.',
+  },
+  {
+    href: '/guides/passkeys-vs-passwords',
+    title: 'Passkeys vs passwords',
+    blurb: 'FIDO2/WebAuthn, synced vs hardware keys, and recovery.',
+  },
+  {
+    href: '/guides/api-key-best-practices',
+    title: 'API key best practices',
+    blurb: 'Rotation, scoping, and storage after you copy.',
+  },
+  {
+    href: '/guides/how-randomkeygen-works',
+    title: 'How local generation works',
+    blurb: 'What crypto.getRandomValues() does and how to verify it.',
+  },
+] as const
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'RandomKeygen',
+  alternateName: 'Random Key Generator',
+  description:
+    'Professional keygen toolkit: generate cryptographically secure passwords, API keys, UUIDs, JWT secrets, encryption keys, and more. Free, open-source, runs entirely in your browser.',
+  url: 'https://randomkeygen.com',
+  applicationCategory: 'SecurityApplication',
+  applicationSubCategory: 'Password Generator',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  softwareVersion: '2.0',
+  datePublished: '2020-01-01',
+  dateModified: '2026-03-27',
+  publisher: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+    availability: 'https://schema.org/InStock',
+  },
+  featureList: [
+    'Secure password generation with customizable length and complexity',
+    'Pronounceable and memorable password generation',
+    'Professional API key generation for AWS, GitHub, Stripe formats',
+    'UUID v4 generation for unique identifiers',
+    'JWT secret key generation with cryptographic security',
+    'AES, RSA, and HMAC encryption key generation',
+    'TOTP authenticator secret generation',
+    'Bulk password generation for teams',
+    'WiFi WPA2/WPA3 password generation',
+    'Framework-specific keys (Django, Laravel, Flask)',
+    'Client-side only processing - no data transmitted',
+    'Open source and privacy-focused',
+  ],
+  keywords: [
+    'keygen',
+    'password generator',
+    'random key generator',
+    'API key generator',
+    'UUID generator',
+    'JWT secret generator',
+    'encryption key generator',
+    'secure password generator',
+    'random string generator',
+    'crypto key generator',
+  ],
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': 'https://randomkeygen.com',
+  },
+  potentialAction: {
+    '@type': 'UseAction',
+    target: {
+      '@type': 'EntryPoint',
+      urlTemplate: 'https://randomkeygen.com',
+      actionPlatform: ['http://schema.org/DesktopWebPlatform', 'http://schema.org/MobileWebPlatform'],
+    },
+    object: {
+      '@type': 'SoftwareApplication',
+      name: 'RandomKeygen Password Generator',
+    },
+  },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Is RandomKeygen safe to use for generating passwords?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes, RandomKeygen is completely safe. All password and key generation happens locally in your browser using cryptographically secure random number generation. No data is ever sent to our servers or stored anywhere.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What types of keys can RandomKeygen generate?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'RandomKeygen can generate secure passwords, passphrases, API keys, JWT secrets, encryption keys (AES, RSA, HMAC), UUIDs, TOTP secrets, framework keys (Django, Laravel, Flask), WiFi passwords, and more.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How secure are the passwords generated by RandomKeygen?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "RandomKeygen uses cryptographically secure pseudo-random number generation (CSPRNG) provided by your browser's Web Crypto API. This ensures maximum entropy and security for all generated passwords and keys.",
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I use RandomKeygen for commercial projects?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes, RandomKeygen is free to use for both personal and commercial projects. The generated keys and passwords can be used in any application or service.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Does RandomKeygen work offline?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes, once loaded, RandomKeygen works completely offline. All key generation happens in your browser without requiring any internet connection.',
+      },
+    },
+  ],
+}
+
+const searchActionSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  url: 'https://randomkeygen.com',
+  name: 'RandomKeygen',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: {
+      '@type': 'EntryPoint',
+      urlTemplate: 'https://randomkeygen.com?q={search_term_string}',
+    },
+    'query-input': 'required name=search_term_string',
+  },
+}
+---
+
+<BaseLayout
+  title="RandomKeygen - Free Secure Password & Key Generator"
+  description="Professional keygen toolkit: generate secure passwords, API keys, UUIDs, JWT secrets, encryption keys, and more. Free, open-source, runs entirely in your browser."
+  keywords={[
+    'keygen',
+    'password generator',
+    'random key generator',
+    'API key',
+    'UUID generator',
+    'JWT secret',
+    'encryption key',
+    'secure password',
+    'key generation',
+  ]}
+  canonical="https://randomkeygen.com"
+  ogTitle="RandomKeygen - Free Secure Password & Key Generator"
+  ogDescription="Generate cryptographically secure passwords, API keys, UUIDs, and more. Free and runs entirely in your browser."
+  ogUrl="https://randomkeygen.com"
+  twitterTitle="RandomKeygen - Free Secure Password & Key Generator"
+  twitterDescription="Generate cryptographically secure passwords, API keys, UUIDs, and more."
+  schemas={[softwareSchema, faqSchema, searchActionSchema]}
+>
+  <div class="page-container pb-12">
+    <!-- Hero -->
+    <section class="grid grid-cols-1 items-center gap-8 pt-8 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-14 lg:pt-11">
+      <div>
+        <span class="glass-lite pill eyebrow mb-4 tracking-[0.04em] text-[var(--accent-strong)]">
+          FREE · PRIVATE · CLIENT-SIDE
+        </span>
+        <h1 class="mb-3.5 max-w-[620px] text-[clamp(2rem,4vw,2.75rem)] font-bold leading-[1.06] tracking-[-0.03em] text-[var(--foreground)]">
+          Secure Password &amp; Key Generator
+        </h1>
+        <p class="mb-6 max-w-[470px] text-[17px] leading-[1.55] text-[var(--body)]">
+          Passwords, API keys, UUIDs, and encryption keys — generated in your browser with the Web Crypto API. Nothing is ever sent to a server.
+        </p>
+        <div class="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            id="rkg-hero-regen"
+            class="btn btn-primary min-h-[46px] rounded-[12px] px-5 py-3 text-[15px] font-semibold"
+          >
+            ↻ Regenerate everything
+          </button>
+          <a
+            href="/keygen-hub"
+            class="glass-lite btn btn-secondary min-h-[46px] rounded-[12px] px-5 py-3 text-[15px] font-semibold"
+          >
+            Browse all {totalToolCount} generators
+          </a>
+        </div>
+        <a
+          href="/guides/how-randomkeygen-works"
+          class="mt-4 inline-flex items-center gap-2 text-[13.5px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-strong)]"
+        >
+          <span class="dot" aria-hidden="true"></span>
+          Generated values never leave this device.
+        </a>
+      </div>
+
+      <!-- Quick keygen -->
+      <div class="glass overflow-hidden rounded-[20px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-5 py-3.5">
+          <div class="min-w-0">
+            <h2 class="text-[15px] font-bold leading-snug text-[var(--foreground)]">Quick keygen</h2>
+            <p id="rkg-quick-sub" class="truncate text-[12.5px] text-[var(--muted)]">
+              {defaultQuick.quickSub}
+            </p>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <select
+              id="rkg-quick-select"
+              aria-label="Quick keygen type"
+              class="form-select max-w-[186px] min-h-[36px] whitespace-nowrap py-1.5 pl-3 pr-8 text-[13px]"
+            >
+              {MODULE_CATEGORIES.map((category) => (
+                <optgroup label={category}>
+                  {MODULE_META.filter((def) => def.cat === category).map((def) => (
+                    <option value={def.id} selected={def.id === 'strong'}>
+                      {def.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <button
+              id="rkg-quick-regen"
+              type="button"
+              aria-label="Regenerate quick keygen"
+              class="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[9px] bg-[var(--tint-neutral)] px-3 py-1.5 text-[13px] font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--glass-hover)]"
+            >
+              ↻ New
+            </button>
+          </div>
+        </div>
+
+        <div id="rkg-quick-list">
+          {[0, 1, 2].map((i) => (
+            <button
+              type="button"
+              data-quick-row={i}
+              aria-label="Copy quick keygen value"
+              class="flex min-h-[50px] w-full items-center justify-between gap-4 border-b border-[var(--hairline)] px-5 py-3 text-left transition-colors hover:bg-[var(--tint-hover)]"
+            >
+              <code
+                data-value
+                class="secret-val min-w-0 flex-1 truncate font-mono text-[15px] text-[var(--foreground)] sm:text-[18px]"
+              ></code>
+              <span
+                data-copy-label
+                class="shrink-0 font-sans text-[12.5px] font-semibold text-[var(--muted-foreground)]"
+              >
+                Copy
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 bg-[var(--glass-subtle)] px-5 py-3 text-[13px] text-[var(--body)]">
+          <div id="rkg-quick-meter" class="flex min-w-[72px] flex-1 gap-[3px]" aria-hidden="true">
+            {[1, 2, 3, 4, 5].map((seg) => (
+              <span
+                data-quick-seg={seg}
+                class="h-[6px] flex-1 rounded-[3px]"
+                style={`background:${seg <= defaultQuickFill ? 'var(--accent)' : 'var(--meter-off)'}`}
+              ></span>
+            ))}
+          </div>
+          <span id="rkg-quick-meta" class="leading-snug">
+            <b class="font-semibold text-[var(--accent-strong)]">{defaultQuick.badge}</b> · {defaultQuickBits} bits ·{' '}
+            {defaultQuickCrack}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Your generators board -->
+    <section id="board" class="pt-12 lg:pt-14">
+      <div class="mb-4 flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
+        <div class="min-w-0 flex-1">
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[var(--foreground)]">Your generators</h2>
+          <p class="mt-0.5 text-[14px] text-[var(--muted)]">
+            <span id="rkg-board-count" class="font-semibold text-[var(--foreground)]">{defaultModules.length}</span> pinned to this device. Drag to reorder, click any value to copy, press{' '}
+            <kbd class="rounded border border-[var(--border-strong)] bg-[var(--glass-strong)] px-1.5 py-0.5 font-mono text-[12px] font-semibold text-[var(--foreground)]">R</kbd>{' '}
+            to regenerate them all.
+          </p>
+        </div>
+
+        <div class="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap">
+          <div
+            role="group"
+            aria-label="Values per card"
+            class="glass-lite flex h-9 items-stretch overflow-hidden rounded-[10px]"
+          >
+            <button
+              id="rkg-rows-dec"
+              type="button"
+              aria-label="Show one fewer value per card"
+              class="grid w-9 place-items-center text-[15px] text-[var(--body)] transition-colors hover:bg-[var(--glass-hover)] disabled:cursor-default disabled:text-[var(--disabled)] disabled:hover:bg-transparent"
+            >
+              −
+            </button>
+            <span class="flex min-w-[84px] items-center justify-center border-x border-[var(--hairline)] px-2 text-[12.5px] font-semibold text-[var(--muted)]">
+              <span id="rkg-rows-count" class="mr-1 font-mono text-[13px] text-[var(--foreground)]">{DEFAULT_ROWS}</span> per card
+            </span>
+            <button
+              id="rkg-rows-inc"
+              type="button"
+              aria-label="Show one more value per card"
+              class="grid w-9 place-items-center text-[15px] text-[var(--body)] transition-colors hover:bg-[var(--glass-hover)] disabled:cursor-default disabled:text-[var(--disabled)] disabled:hover:bg-transparent"
+            >
+              +
+            </button>
+          </div>
+
+          <button
+            id="rkg-copy-all"
+            type="button"
+            class="glass-lite btn btn-secondary min-h-9 rounded-[10px] px-3 py-1.5 text-[13px] font-semibold"
+          >
+            Copy all
+          </button>
+          <button
+            id="rkg-add-toggle"
+            type="button"
+            aria-expanded="false"
+            class="glass-lite btn btn-secondary min-h-9 rounded-[10px] px-3 py-1.5 text-[13px] font-semibold"
+          >
+            + Add generator
+          </button>
+          <button
+            id="rkg-regen-all"
+            type="button"
+            class="btn btn-primary min-h-9 rounded-[10px] px-3.5 py-1.5 text-[13px] font-semibold"
+          >
+            Regenerate all
+          </button>
+        </div>
+      </div>
+
+      <!-- Add-generator panel -->
+      <div
+        id="rkg-add-panel"
+        class="glass mb-4 hidden rounded-[16px] border-dashed px-[18px] py-4"
+        style="border-style: dashed; border-color: var(--border-dashed);"
+      >
+        <div class="mb-3 flex flex-wrap items-center gap-2.5">
+          <input
+            id="rkg-add-search"
+            type="text"
+            placeholder={`Search ${MODULE_META.length} generators (e.g. UUID v7, Diceware, WireGuard, Base32)`}
+            aria-label="Search generators"
+            class="form-input min-w-[180px] flex-1 rounded-[10px] px-3.5 py-2 text-[14.5px]"
+          />
+          <div role="group" aria-label="Filter by category" class="flex flex-wrap gap-1.5">
+            {ADD_CATEGORIES.map((cat) => (
+              <button
+                type="button"
+                data-add-cat={cat}
+                aria-pressed={cat === 'All' ? 'true' : 'false'}
+                class={`min-h-9 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors ${
+                  cat === 'All'
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]'
+                    : 'border-[var(--border-strong)] bg-[var(--glass-subtle)] text-[var(--body)] hover:bg-[var(--glass-hover)]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div id="rkg-add-list" class="flex max-h-[240px] flex-wrap items-center gap-2 overflow-y-auto pr-1"></div>
+        <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="mr-1 text-[12px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">
+              Interactive &amp; multi-step tools
+            </span>
+            {INTERACTIVE_TOOLS.map(([href, label]) => (
+              <a
+                href={href}
+                class="inline-flex min-h-7 items-center rounded-full border border-[var(--hairline)] bg-[var(--tint-neutral)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--body)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]"
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+          <a
+            href="/keygen-hub"
+            class="shrink-0 text-[12.5px] font-semibold text-[var(--accent-strong)] transition-colors hover:underline"
+          >
+            Browse all {totalToolCount} tools →
+          </a>
+        </div>
+      </div>
+
+      <!-- Generator board -->
+      <div id="rkg-board" class="grid grid-cols-1 items-start gap-3.5 md:grid-cols-2">
+        {defaultModules.map((def, index) => (
+          <article
+            data-module-card={def.id}
+            class="glass overflow-hidden rounded-[18px]"
+          >
+            <div class="flex items-center gap-3 border-b border-[var(--hairline)] px-4 py-3">
+              <span
+                class="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] text-[15px] font-bold text-white shadow-[0_4px_10px_rgba(20,24,40,0.16)]"
+                style={`background:${def.tile}`}
+                aria-hidden="true"
+              >
+                {def.initial}
+              </span>
+              <div class="min-w-0 flex-1">
+                <h3 class="truncate text-[15px] font-bold leading-tight text-[var(--foreground)]">
+                  <a href={def.href} class="transition-colors hover:text-[var(--accent-strong)]">
+                    {def.name}
+                  </a>
+                </h3>
+                <span class="mt-0.5 flex items-center gap-1.5 truncate text-[12.5px] text-[var(--muted)]">
+                  <i
+                    class="inline-block h-[6px] w-[6px] shrink-0 rounded-full"
+                    style={`background:${def.toneColor}`}
+                    aria-hidden="true"
+                  ></i>
+                  {def.badge} · {Math.round(def.bits)} bits · {def.detail}
+                </span>
+              </div>
+              <span class="ml-auto flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  data-move-up={def.id}
+                  disabled={index === 0}
+                  aria-label={`Move ${def.name} up`}
+                  class={`grid h-9 w-9 place-items-center rounded-[9px] bg-[var(--tint-neutral)] text-sm md:hidden ${
+                    index === 0 ? 'text-[var(--disabled)]' : 'text-[var(--foreground)]'
+                  }`}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  data-move-down={def.id}
+                  disabled={index === defaultModules.length - 1}
+                  aria-label={`Move ${def.name} down`}
+                  class={`grid h-9 w-9 place-items-center rounded-[9px] bg-[var(--tint-neutral)] text-sm md:hidden ${
+                    index === defaultModules.length - 1 ? 'text-[var(--disabled)]' : 'text-[var(--foreground)]'
+                  }`}
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  data-regen-module={def.id}
+                  aria-label={`Regenerate ${def.name}`}
+                  class="grid h-8 w-8 place-items-center rounded-[9px] bg-[var(--tint-neutral)] text-[14px] text-[var(--foreground)] transition-colors hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]"
+                >
+                  ↻
+                </button>
+                <button
+                  type="button"
+                  data-remove-module={def.id}
+                  aria-label={`Remove ${def.name}`}
+                  class="grid h-8 w-8 place-items-center rounded-[9px] bg-[var(--tint-neutral)] text-[15px] text-[var(--muted)] transition-colors hover:bg-[var(--glass-hover)] hover:text-[var(--foreground)]"
+                >
+                  ×
+                </button>
+                <button
+                  type="button"
+                  draggable="true"
+                  data-drag-handle={def.id}
+                  aria-label={`Reorder ${def.name}. Use arrow keys to move.`}
+                  class="hidden h-8 w-7 cursor-grab place-items-center rounded-[8px] text-[15px] tracking-[-1px] text-[var(--faint)] transition-colors hover:text-[var(--foreground)] md:grid"
+                >
+                  ⠿
+                </button>
+              </span>
+            </div>
+
+            <div data-module-values={def.id}>
+              {[0, 1, 2, 3].map((i) => (
+                <button
+                  type="button"
+                  data-copy-module={def.id}
+                  data-copy-index={i}
+                  aria-label={`Copy ${def.name} value`}
+                  class="flex min-h-[42px] w-full items-center justify-between gap-3 border-b border-[var(--hairline)] px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-[var(--tint-hover)]"
+                >
+                  <code
+                    data-value
+                    class="secret-val min-w-0 flex-1 truncate font-mono text-[13.5px] text-[var(--foreground)]"
+                  ></code>
+                  <span
+                    data-copy-label
+                    class="shrink-0 font-sans text-[11.5px] font-semibold text-[var(--muted-foreground)]"
+                  >
+                    Copy
+                  </span>
+                </button>
+              ))}
+            </div>
+          </article>
+        ))}
+
+        <button
+          type="button"
+          id="rkg-add-tile"
+          class="add-card-tile flex min-h-[124px] w-full items-center justify-center rounded-[18px] border-[1.5px] border-dashed border-[var(--border-dashed)] bg-[var(--glass-subtle)] px-5 py-6 text-[14px] font-semibold text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]"
+        >
+          + Add a generator to your board
+        </button>
+      </div>
+    </section>
+
+    <!-- Browse all generators -->
+    <section id="directory" class="pt-14">
+      <div class="mb-4 flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+            Browse all {totalToolCount} generators
+          </h2>
+          <p class="mt-0.5 text-[14px] text-[var(--muted)]">
+            Every tool has its own page with options, examples, and its terminal equivalent.
+          </p>
+        </div>
+        <a
+          href="/keygen-hub"
+          class="text-[14px] font-semibold text-[var(--accent-strong)] transition-colors hover:underline"
+        >
+          View complete directory →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {GENERATOR_DIRECTORY.map((group) => (
+          <div class="glass-lite glass-menu overflow-hidden rounded-[16px]">
+            <div class="flex items-baseline justify-between border-b border-[var(--hairline)] px-[18px] py-3.5">
+              <h3 class="text-[15.5px] font-bold text-[var(--foreground)]">{group.title}</h3>
+              <a
+                href={group.allHref}
+                class="text-[13px] font-semibold text-[var(--accent-strong)] transition-colors hover:underline"
+              >
+                {group.allLabel}
+              </a>
+            </div>
+            <ul class="m-0 grid list-none gap-0.5 p-2 text-[14px]">
+              {group.links.map(([href, label]) => (
+                <li>
+                  <a
+                    href={href}
+                    class="flex items-center justify-between rounded-[10px] px-3 py-2 font-medium text-[var(--body)] transition-colors after:content-none hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]"
+                  >
+                    <span>{label}</span>
+                    <span aria-hidden="true" class="text-[13px] text-[var(--faint)]">›</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Popular generators -->
+    <section class="pt-12">
+      <div class="mb-4">
+        <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[var(--foreground)]">Popular generators</h2>
+        <p class="mt-0.5 text-[14px] text-[var(--muted)]">
+          Most-visited tools for passwords, tokens, PINs, and encryption keys.
+        </p>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {POPULAR_GENERATORS.map(([href, name, description]) => (
+          <a
+            href={href}
+            class="glass-lite glass-item group flex min-h-[64px] items-center justify-between gap-3 rounded-[14px] px-4 py-3.5 transition-[transform,background-color,border-color] duration-150 after:content-none hover:-translate-y-px hover:border-[var(--accent-border)] hover:bg-[var(--glass-hover)]"
+          >
+            <div class="min-w-0 flex-1">
+              <strong class="block text-[15px] font-semibold text-[var(--foreground)] transition-colors group-hover:text-[var(--accent-strong)]">
+                {name}
+              </strong>
+              <small class="mt-0.5 block text-[13px] text-[var(--muted)]">{description}</small>
+            </div>
+            <span
+              aria-hidden="true"
+              class="shrink-0 text-[16px] text-[var(--faint)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent-strong)]"
+            >
+              ›
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Keep them safe (6 security guides in crisp 3-col grid) -->
+    <section class="pt-12">
+      <div class="mb-4 flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[var(--foreground)]">Keep them safe</h2>
+          <p class="mt-0.5 text-[14px] text-[var(--muted)]">Short guides on what to do after you copy.</p>
+        </div>
+        <a
+          href="/guides"
+          class="shrink-0 text-[13.5px] font-semibold text-[var(--accent-strong)] transition-colors hover:underline"
+        >
+          All security guides →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {SECURITY_GUIDES.map((guide) => (
+          <a
+            href={guide.href}
+            class="glass-lite glass-item group flex min-h-[76px] items-center justify-between gap-3 rounded-[14px] px-[18px] py-3.5 transition-[transform,background-color,border-color] duration-150 after:content-none hover:-translate-y-px hover:border-[var(--accent-border)] hover:bg-[var(--glass-hover)]"
+          >
+            <div class="min-w-0 flex-1">
+              <strong class="block text-[15px] font-semibold text-[var(--foreground)] transition-colors group-hover:text-[var(--accent-strong)]">
+                {guide.title}
+              </strong>
+              <small class="mt-0.5 block text-[13px] leading-snug text-[var(--muted)]">{guide.blurb}</small>
+            </div>
+            <span
+              aria-hidden="true"
+              class="shrink-0 text-[16px] text-[var(--faint)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent-strong)]"
+            >
+              ›
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Prefer the terminal? -->
+    <section class="pt-10">
+      <div class="terminal flex flex-col gap-4 rounded-[16px] px-[22px] py-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        <div class="shrink-0 lg:max-w-[280px]">
+          <h2 class="text-[18px] font-bold tracking-[-0.02em] text-white">Prefer the terminal?</h2>
+          <p class="mt-1 text-[13.5px] leading-relaxed text-[#a8adb8]">
+            Every generator has a one-line equivalent using built-in OS tools.
+          </p>
+          <a
+            href="/guides/how-randomkeygen-works"
+            class="mt-3 inline-block text-[13.5px] font-semibold text-[#7fe0a8] transition-opacity hover:underline"
+          >
+            See all commands ›
+          </a>
+        </div>
+        <pre class="m-0 min-w-0 flex-1 overflow-x-auto font-mono text-[13px] leading-[1.85] text-[#d0d3da]"><span class="text-[#7fe0a8] select-none">$</span> openssl rand -base64 12 | tr -dc 'a-zA-Z0-9' | head -c 16
+<span class="text-[#7fe0a8] select-none">$</span> openssl rand -hex 32
+<span class="text-[#7fe0a8] select-none">$</span> uuidgen | tr A-F a-f</pre>
+      </div>
+    </section>
+
+    <!-- Trust / Prose Block -->
+    <section class="glass mt-12 rounded-[20px] p-6 sm:p-7 lg:p-8">
+      <div class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-12">
+        <div class="text-[14.5px] leading-[1.65] text-[var(--body)]">
+          <h2 class="mb-2.5 text-[18px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+            How browser-based generation works
+          </h2>
+          <p class="mb-2.5">
+            Every value on this page is produced by the Web Crypto API —{' '}
+            <code class="rounded-[5px] bg-[var(--tint-neutral)] px-1.5 py-0.5 font-mono text-[12.5px] text-[var(--foreground)]">
+              crypto.getRandomValues()
+            </code>{' '}
+            — a cryptographically secure random number generator built into your browser. Generation happens on your device: open your network tab and regenerate to verify that nothing is transmitted.
+          </p>
+          <p>
+            RandomKeygen creates passwords, passphrases, API credentials, identifiers like UUIDs, and encryption keys. Copy a secret, store it in a password manager or secrets manager, and rotate anything that may have been exposed.
+          </p>
+        </div>
+
+        <div class="text-[14.5px] leading-[1.6] text-[var(--body)]">
+          <h2 class="mb-2.5 text-[18px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+            Why RandomKeygen
+          </h2>
+          <div class="grid gap-2">
+            <div class="flex gap-2.5">
+              <span class="font-bold text-[var(--accent)]" aria-hidden="true">✓</span>
+              <span>100% client-side — generated values never leave your device</span>
+            </div>
+            <div class="flex gap-2.5">
+              <span class="font-bold text-[var(--accent)]" aria-hidden="true">✓</span>
+              <span>No signup, no premium tier, no generated-value history</span>
+            </div>
+            <div class="flex gap-2.5">
+              <span class="font-bold text-[var(--accent)]" aria-hidden="true">✓</span>
+              <span>{totalToolCount} specialized generators that match each spec</span>
+            </div>
+            <div class="flex gap-2.5">
+              <span class="font-bold text-[var(--accent)]" aria-hidden="true">✓</span>
+              <span>Your board layout stays on this device</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-7 border-t border-[var(--hairline)] pt-6">
+        <h3 class="mb-2.5 text-[15px] font-bold text-[var(--foreground)]">
+          What this site doesn't replace
+        </h3>
+        <ul class="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-1.5 p-0 text-[14px] text-[var(--muted)] sm:grid-cols-2 lg:grid-cols-3">
+          <li>A password manager for saving credentials</li>
+          <li>Encrypted vault storage and device sync</li>
+          <li>Secret rotation or access management</li>
+          <li>Account recovery or emergency access</li>
+          <li>Automatic login and form filling</li>
+        </ul>
+        <p class="mt-3 text-[14px] text-[var(--body)]">
+          Copy only what you need, store personal logins in a{' '}
+          <a href="/guides/choosing-a-password-manager" class="font-semibold text-[var(--accent-strong)] hover:underline">
+            password manager
+          </a>
+          , keep production credentials in a secrets manager, and read{' '}
+          <a href="/guides/how-randomkeygen-works" class="font-semibold text-[var(--accent-strong)] hover:underline">
+            how RandomKeygen works
+          </a>{' '}
+          to verify client-side generation yourself.
+        </p>
+      </div>
+    </section>
+
+    <!-- Toast -->
+    <div
+      id="rkg-toast"
+      role="status"
+      aria-live="polite"
+      class="toast fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+    >
+      <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+      <span id="rkg-toast-msg"></span>
+      <code id="rkg-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+      <button
+        id="rkg-toast-undo"
+        type="button"
+        class="ml-1 hidden px-1 py-0.5 text-[13px] font-bold text-[#7fe0a8] hover:underline"
+      >
+        Undo
+      </button>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import {
+    generators,
+    getSecureRandom,
+    getSecureRandomInt,
+    generateString,
+    bytesToHex,
+    bytesToBase64,
+    calculateEntropy,
+    calculatePassphraseEntropy,
+    crackTime,
+    EFF_WORDLIST,
+    ALPHANUMERIC,
+    ALL_CHARS,
+    LOWERCASE,
+    UPPERCASE,
+    DIGITS,
+    URL_SAFE,
+  } from '@/lib/crypto'
+  import { renderColoredSecret } from '@/lib/syntax-color'
+
+  type BadgeTone = 'emerald' | 'gray' | 'orange'
+  type ModuleCategory = 'Passwords' | 'Developer' | 'Encryption'
+  type AddCategory = 'All' | ModuleCategory
+
+  interface ModuleDef {
+    id: string
+    name: string
+    initial: string
+    tile: string
+    toneColor: string
+    detail: string
+    quickSub: string
+    bits: number
+    badge: string
+    tone: BadgeTone
+    cat: ModuleCategory
+    href: string
+    gen: () => string
+  }
+
+  const NO_AMBIGUOUS = ALL_CHARS.replace(/[0Oo1lI|]/g, '')
+  const GAMING_CHARS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%&*-'
+  const TEMP_CHARS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'
+  const RECOVERY_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+  const WP_SALT_LEN = 92
+
+  const USERNAME_ADJS = [
+    'amber', 'arctic', 'astral', 'bold', 'brisk', 'cedar', 'cinder', 'clear',
+    'cobalt', 'copper', 'coral', 'crisp', 'cyber', 'ember', 'fern', 'frost',
+    'golden', 'granite', 'harbor', 'indigo', 'iron', 'ivory', 'jade', 'lunar',
+    'maple', 'misty', 'neon', 'nimbus', 'nordic', 'nova', 'obsidian', 'onyx',
+    'prism', 'quartz', 'rapid', 'river', 'silver', 'solar', 'swift', 'velvet',
+  ] as const
+
+  const USERNAME_NOUNS = [
+    'badger', 'beacon', 'canyon', 'cedar', 'comet', 'condor', 'crane', 'cypher',
+    'dolphin', 'drifter', 'eagle', 'falcon', 'fjord', 'fox', 'glacier', 'hawk',
+    'heron', 'horizon', 'jaguar', 'kestrel', 'lantern', 'lynx', 'marten', 'meadow',
+    'nebula', 'osprey', 'otter', 'owl', 'panther', 'peak', 'phoenix', 'pine',
+    'pulsar', 'raven', 'ridge', 'sequoia', 'sparrow', 'summit', 'tiger', 'wolf',
+  ] as const
+
+  function generateMasterPassphrase(): string {
+    const words = Array.from({ length: 5 }, () => EFF_WORDLIST[getSecureRandomInt(EFF_WORDLIST.length)])
+    const capIdx = getSecureRandomInt(words.length)
+    words[capIdx] = words[capIdx][0].toUpperCase() + words[capIdx].slice(1)
+    return `${words.join('-')}-${generateString(2, DIGITS)}`
+  }
+
+  function generateUsername(): string {
+    const adj = USERNAME_ADJS[getSecureRandomInt(USERNAME_ADJS.length)]
+    const noun = USERNAME_NOUNS[getSecureRandomInt(USERNAME_NOUNS.length)]
+    return `${adj}-${noun}-${generateString(3, DIGITS)}`
+  }
+
+  function generateBackupCode(): string {
+    return `${generateString(4, RECOVERY_CHARS)}-${generateString(4, RECOVERY_CHARS)}`
+  }
+
+  function generateRecoveryKey(): string {
+    return Array.from({ length: 5 }, () => generateString(4, RECOVERY_CHARS)).join('-')
+  }
+
+  // Genuine RFC 9562 time-ordered UUID v7 (48-bit Unix ms timestamp + version 7 + variant 10xx + 74 random bits)
+  function generateUuidV7(): string {
+    const bytes = getSecureRandom(16)
+    const now = Date.now()
+    const hi = Math.floor(now / 0x10000)
+    const lo = now % 0x10000
+    bytes[0] = (hi >>> 24) & 0xff
+    bytes[1] = (hi >>> 16) & 0xff
+    bytes[2] = (hi >>> 8) & 0xff
+    bytes[3] = hi & 0xff
+    bytes[4] = (lo >>> 8) & 0xff
+    bytes[5] = lo & 0xff
+    bytes[6] = (bytes[6] & 0x0f) | 0x70
+    bytes[8] = (bytes[8] & 0x3f) | 0x80
+    const hex = bytesToHex(bytes)
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+  }
+
+  // Genuine 26-char Crockford Base32 ULID (48-bit ms timestamp + 80 unbiased random bits)
+  function generateUlid(): string {
+    let time = Date.now()
+    let timePart = ''
+    for (let i = 0; i < 10; i++) {
+      timePart = CROCKFORD[time % 32] + timePart
+      time = Math.floor(time / 32)
+    }
+    const randBytes = getSecureRandom(16)
+    let randPart = ''
+    for (let i = 0; i < 16; i++) {
+      randPart += CROCKFORD[randBytes[i] & 0x1f]
+    }
+    return timePart + randPart
+  }
+
+  // RFC 7748 Curve25519 clamped 32-byte WireGuard private key (Base64)
+  function generateWireGuardKey(): string {
+    const bytes = getSecureRandom(32)
+    bytes[0] &= 248
+    bytes[31] &= 127
+    bytes[31] |= 64
+    return bytesToBase64(bytes)
+  }
+
+  const MODULE_DEFS: ModuleDef[] = [
+    // Passwords (20)
+    {
+      id: 'strong',
+      name: 'Strong (16 char)',
+      initial: 'S',
+      tile: '#0f8a5f',
+      toneColor: '#1e8a5a',
+      detail: '16 characters',
+      quickSub: 'Strong · 16 characters · letters, digits, symbols',
+      bits: calculateEntropy(16, ALL_CHARS.length),
+      badge: 'Strong',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/password',
+      gen: () => generators.password(16, true),
+    },
+    {
+      id: 'memorable',
+      name: 'Memorable',
+      initial: 'M',
+      tile: '#d97706',
+      toneColor: '#b45309',
+      detail: '3 words',
+      quickSub: 'Memorable · 3 words · dictionary passphrase',
+      bits: Math.floor(calculatePassphraseEntropy(3)),
+      badge: 'Weak',
+      tone: 'orange',
+      cat: 'Passwords',
+      href: '/passphrase',
+      gen: () => generators.passphrase(3, '-'),
+    },
+    {
+      id: 'fortress',
+      name: 'Fort Knox (32 char)',
+      initial: 'F',
+      tile: '#1f2937',
+      toneColor: '#4f46e5',
+      detail: '32 characters',
+      quickSub: 'Overkill · 32 characters · letters, digits, symbols',
+      bits: calculateEntropy(32, ALL_CHARS.length),
+      badge: 'Overkill',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/password',
+      gen: () => generators.password(32, true),
+    },
+    {
+      id: 'alphanumeric',
+      name: 'Alphanumeric',
+      initial: 'L',
+      tile: '#047857',
+      toneColor: '#1e8a5a',
+      detail: '24 characters',
+      quickSub: 'Alphanumeric · 24 characters · no symbols',
+      bits: calculateEntropy(24, ALPHANUMERIC.length),
+      badge: 'Excellent',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/password',
+      gen: () => generators.alphanumeric(24),
+    },
+    {
+      id: 'diceware',
+      name: 'Diceware (5 words)',
+      initial: 'DW',
+      tile: '#0d9488',
+      toneColor: '#1e8a5a',
+      detail: '5 words',
+      quickSub: 'Diceware · 5 words · hyphenated passphrase',
+      bits: Math.floor(calculatePassphraseEntropy(5)),
+      badge: 'Passphrase',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/diceware-password-generator',
+      gen: () => generators.passphrase(5, '-'),
+    },
+    {
+      id: 'masterPass',
+      name: 'Master Passphrase',
+      initial: 'MP',
+      tile: '#065f46',
+      toneColor: '#1e8a5a',
+      detail: '5 words + cap + digits',
+      quickSub: 'Master Passphrase · 5 words · capital + digits',
+      bits: Math.floor(calculatePassphraseEntropy(5) + Math.log2(5) + Math.log2(100)),
+      badge: 'Vault',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/master-password',
+      gen: generateMasterPassphrase,
+    },
+    {
+      id: 'noAmbiguous',
+      name: 'No Ambiguous Chars',
+      initial: 'NA',
+      tile: '#059669',
+      toneColor: '#1e8a5a',
+      detail: '16 characters',
+      quickSub: 'No Ambiguous Chars · 16 chars · excludes 0Oo1lI|',
+      bits: calculateEntropy(16, NO_AMBIGUOUS.length),
+      badge: 'Strong',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/password-generator/no-ambiguous-characters',
+      gen: () => generateString(16, NO_AMBIGUOUS),
+    },
+    {
+      id: 'pronounceable',
+      name: 'Pronounceable',
+      initial: 'PR',
+      tile: '#0891b2',
+      toneColor: '#1e8a5a',
+      detail: '14 characters',
+      quickSub: 'Pronounceable · 14 chars · syllables + digits',
+      bits: 56,
+      badge: 'Readable',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/pronounceable-password',
+      gen: () => generators.pronounceable(14, true, true),
+    },
+    {
+      id: 'pass8',
+      name: '8-Char Password',
+      initial: '8',
+      tile: '#d97706',
+      toneColor: '#b45309',
+      detail: '8 characters',
+      quickSub: '8-Char Password · legacy limit · all char types',
+      bits: calculateEntropy(8, ALL_CHARS.length),
+      badge: 'Legacy',
+      tone: 'orange',
+      cat: 'Passwords',
+      href: '/password/8-character',
+      gen: () => generators.password(8, true),
+    },
+    {
+      id: 'pass12',
+      name: '12-Char Password',
+      initial: '12',
+      tile: '#10b981',
+      toneColor: '#1e8a5a',
+      detail: '12 characters',
+      quickSub: '12-Char Password · standard · all char types',
+      bits: calculateEntropy(12, ALL_CHARS.length),
+      badge: 'Good',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/password/12-character',
+      gen: () => generators.password(12, true),
+    },
+    {
+      id: 'pass20',
+      name: '20-Char Password',
+      initial: '20',
+      tile: '#047857',
+      toneColor: '#1e8a5a',
+      detail: '20 characters',
+      quickSub: '20-Char Password · high security · all char types',
+      bits: calculateEntropy(20, ALL_CHARS.length),
+      badge: 'Excellent',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/password/20-character',
+      gen: () => generators.password(20, true),
+    },
+    {
+      id: 'pass24',
+      name: '24-Char Password',
+      initial: '24',
+      tile: '#065f46',
+      toneColor: '#4f46e5',
+      detail: '24 characters',
+      quickSub: '24-Char Password · high entropy · all char types',
+      bits: calculateEntropy(24, ALL_CHARS.length),
+      badge: 'Overkill',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/password/24-character',
+      gen: () => generators.password(24, true),
+    },
+    {
+      id: 'lettersOnly',
+      name: 'Letters Only',
+      initial: 'Aa',
+      tile: '#15803d',
+      toneColor: '#1e8a5a',
+      detail: '16 letters',
+      quickSub: 'Letters Only · 16 alphabetic chars (A–Z, a–z)',
+      bits: calculateEntropy(16, 52),
+      badge: 'Strong',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/password-generator/letters-only',
+      gen: () => generateString(16, LOWERCASE + UPPERCASE),
+    },
+    {
+      id: 'numbersOnly',
+      name: 'Numbers Only',
+      initial: '#',
+      tile: '#ca8a04',
+      toneColor: '#b45309',
+      detail: '12 digits',
+      quickSub: 'Numbers Only · 12 numeric digits (0–9)',
+      bits: calculateEntropy(12, 10),
+      badge: 'Numeric',
+      tone: 'orange',
+      cat: 'Passwords',
+      href: '/password-generator/numbers-only',
+      gen: () => generateString(12, DIGITS),
+    },
+    {
+      id: 'pin6',
+      name: '6-Digit PIN',
+      initial: '6',
+      tile: '#ea580c',
+      toneColor: '#b45309',
+      detail: '6 digits',
+      quickSub: '6-Digit PIN · banking & device PIN code',
+      bits: calculateEntropy(6, 10),
+      badge: 'PIN',
+      tone: 'orange',
+      cat: 'Passwords',
+      href: '/pin-generator',
+      gen: () => generators.pin(6),
+    },
+    {
+      id: 'gaming',
+      name: 'Gaming Password',
+      initial: 'G',
+      tile: '#7c3aed',
+      toneColor: '#1e8a5a',
+      detail: '16 characters',
+      quickSub: 'Gaming Password · 16 readable chars',
+      bits: calculateEntropy(16, GAMING_CHARS.length),
+      badge: 'Strong',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/gaming-password',
+      gen: () => generateString(16, GAMING_CHARS),
+    },
+    {
+      id: 'temporary',
+      name: 'Temporary Password',
+      initial: 'T',
+      tile: '#0284c7',
+      toneColor: '#1e8a5a',
+      detail: '12 characters',
+      quickSub: 'Temporary Password · 12 easy-to-type chars',
+      bits: calculateEntropy(12, TEMP_CHARS.length),
+      badge: 'One-time',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/temporary-password',
+      gen: () => generateString(12, TEMP_CHARS),
+    },
+    {
+      id: 'username',
+      name: 'Username',
+      initial: '@',
+      tile: '#4f46e5',
+      toneColor: '#6b7280',
+      detail: 'adjective-noun-digits',
+      quickSub: 'Username · random adjective-noun-digits handle',
+      bits: 20,
+      badge: 'Handle',
+      tone: 'gray',
+      cat: 'Passwords',
+      href: '/username-generator',
+      gen: generateUsername,
+    },
+    {
+      id: 'backupCode',
+      name: '2FA Backup Code',
+      initial: '2F',
+      tile: '#0f766e',
+      toneColor: '#6b7280',
+      detail: 'XXXX-XXXX',
+      quickSub: '2FA Backup Code · 8-char recovery code (XXXX-XXXX)',
+      bits: calculateEntropy(8, RECOVERY_CHARS.length),
+      badge: 'Recovery',
+      tone: 'gray',
+      cat: 'Passwords',
+      href: '/backup-codes',
+      gen: generateBackupCode,
+    },
+    {
+      id: 'recoveryKey',
+      name: 'Recovery Key',
+      initial: 'RK',
+      tile: '#334155',
+      toneColor: '#1e8a5a',
+      detail: '5 × 4 chars',
+      quickSub: 'Recovery Key · XXXX-XXXX-XXXX-XXXX-XXXX',
+      bits: calculateEntropy(20, RECOVERY_CHARS.length),
+      badge: 'Strong',
+      tone: 'emerald',
+      cat: 'Passwords',
+      href: '/recovery-key',
+      gen: generateRecoveryKey,
+    },
+
+    // Developer (17)
+    {
+      id: 'apiKey',
+      name: 'API Keys',
+      initial: 'A',
+      tile: '#6d28d9',
+      toneColor: '#1e8a5a',
+      detail: 'sk_live_ + 32 chars',
+      quickSub: 'API Keys · sk_live_ + 32 alphanumeric chars',
+      bits: calculateEntropy(32, ALPHANUMERIC.length),
+      badge: 'Excellent',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/api-key',
+      gen: () => generators.apiToken('sk_live', 32),
+    },
+    {
+      id: 'uuid',
+      name: 'UUID v4',
+      initial: 'U',
+      tile: '#2563eb',
+      toneColor: '#6b7280',
+      detail: '36 characters',
+      quickSub: 'UUID v4 · 36 characters · RFC 4122',
+      bits: 122,
+      badge: 'Identifier',
+      tone: 'gray',
+      cat: 'Developer',
+      href: '/uuid',
+      gen: generators.uuid,
+    },
+    {
+      id: 'uuid7',
+      name: 'UUID v7 (Sortable)',
+      initial: 'v7',
+      tile: '#1d4ed8',
+      toneColor: '#6b7280',
+      detail: '36 characters',
+      quickSub: 'UUID v7 · RFC 9562 time-ordered · 74 random bits',
+      bits: 74,
+      badge: 'Identifier',
+      tone: 'gray',
+      cat: 'Developer',
+      href: '/uuid-v7',
+      gen: generateUuidV7,
+    },
+    {
+      id: 'ulid',
+      name: 'ULID (26-char)',
+      initial: 'UL',
+      tile: '#4338ca',
+      toneColor: '#6b7280',
+      detail: '26 characters',
+      quickSub: 'ULID · 26 Crockford Base32 chars · time-ordered',
+      bits: 80,
+      badge: 'Identifier',
+      tone: 'gray',
+      cat: 'Developer',
+      href: '/ulid',
+      gen: generateUlid,
+    },
+    {
+      id: 'nanoid',
+      name: 'NanoID (21-char)',
+      initial: 'NI',
+      tile: '#3b82f6',
+      toneColor: '#6b7280',
+      detail: '21 characters',
+      quickSub: 'NanoID · 21 URL-safe characters (A–Z, a–z, 0–9, _-)',
+      bits: calculateEntropy(21, URL_SAFE.length),
+      badge: 'Identifier',
+      tone: 'gray',
+      cat: 'Developer',
+      href: '/nanoid',
+      gen: () => generateString(21, URL_SAFE),
+    },
+    {
+      id: 'jwt',
+      name: 'JWT Secrets',
+      initial: 'J',
+      tile: '#be185d',
+      toneColor: '#4f46e5',
+      detail: '44 characters',
+      quickSub: 'JWT Secrets · 256-bit Base64 for HS256',
+      bits: 256,
+      badge: 'Overkill',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/jwt-secret',
+      gen: () => generators.jwtSecret('HS256'),
+    },
+    {
+      id: 'nextauth',
+      name: 'Auth.js / NextAuth',
+      initial: 'AU',
+      tile: '#111827',
+      toneColor: '#4f46e5',
+      detail: '44 characters',
+      quickSub: 'Auth.js / NextAuth · 32-byte Base64 AUTH_SECRET',
+      bits: 256,
+      badge: 'Overkill',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/nextauth-secret',
+      gen: () => generators.base64(32),
+    },
+    {
+      id: 'webhook',
+      name: 'Webhook Secret',
+      initial: 'WH',
+      tile: '#6366f1',
+      toneColor: '#4f46e5',
+      detail: 'whsec_ + 43 chars',
+      quickSub: 'Webhook Secret · whsec_ + 32-byte Base64url',
+      bits: 256,
+      badge: 'Overkill',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/webhook-secret',
+      gen: () => `whsec_${generators.urlSafeBase64(32)}`,
+    },
+    {
+      id: 'oauth',
+      name: 'OAuth Client Secret',
+      initial: 'OA',
+      tile: '#7c3aed',
+      toneColor: '#4f46e5',
+      detail: '48 characters',
+      quickSub: 'OAuth Client Secret · 48 URL-safe characters',
+      bits: calculateEntropy(48, URL_SAFE.length),
+      badge: 'Overkill',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/oauth-token',
+      gen: () => generateString(48, URL_SAFE),
+    },
+    {
+      id: 'aiKey',
+      name: 'AI API Key',
+      initial: 'AI',
+      tile: '#0f766e',
+      toneColor: '#4f46e5',
+      detail: 'sk-proj- + 48 chars',
+      quickSub: 'AI API Key · sk-proj- + 48 alphanumeric chars',
+      bits: calculateEntropy(48, ALPHANUMERIC.length),
+      badge: 'Overkill',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/ai-key-generator',
+      gen: () => `sk-proj-${generateString(48, ALPHANUMERIC)}`,
+    },
+    {
+      id: 'totpSecret',
+      name: 'TOTP Secret (Base32)',
+      initial: '2A',
+      tile: '#0284c7',
+      toneColor: '#1e8a5a',
+      detail: '32 Base32 chars',
+      quickSub: 'TOTP Secret · 32 Base32 chars · 160-bit 2FA seed',
+      bits: 160,
+      badge: '2FA Key',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/totp-secret',
+      gen: () => generators.totpSecret(20),
+    },
+    {
+      id: 'django',
+      name: 'Django Secret',
+      initial: 'D',
+      tile: '#166534',
+      toneColor: '#4f46e5',
+      detail: '50 characters',
+      quickSub: 'Django Secret · 50 characters · SECRET_KEY',
+      bits: 282,
+      badge: 'Overkill',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/django-secret-key',
+      gen: generators.djangoSecret,
+    },
+    {
+      id: 'flask',
+      name: 'Flask SECRET_KEY',
+      initial: 'FL',
+      tile: '#374151',
+      toneColor: '#4f46e5',
+      detail: '64 hex chars',
+      quickSub: 'Flask SECRET_KEY · 32-byte (64-char) hex secret',
+      bits: 256,
+      badge: 'Overkill',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/flask-secret-key',
+      gen: () => generators.hex(32),
+    },
+    {
+      id: 'laravel',
+      name: 'Laravel APP_KEY',
+      initial: 'LV',
+      tile: '#dc2626',
+      toneColor: '#4f46e5',
+      detail: 'base64: + 44 chars',
+      quickSub: 'Laravel APP_KEY · base64: + 32-byte Base64',
+      bits: 256,
+      badge: 'Overkill',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/laravel-key',
+      gen: generators.laravelKey,
+    },
+    {
+      id: 'wpSalt',
+      name: 'WordPress Salt',
+      initial: 'WP',
+      tile: '#21759b',
+      toneColor: '#4f46e5',
+      detail: '64 characters',
+      quickSub: 'WordPress Salt · 64 wp-config.php safe chars',
+      bits: calculateEntropy(64, WP_SALT_LEN),
+      badge: 'Overkill',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/wordpress-salts',
+      gen: generators.wordpressSalt,
+    },
+    {
+      id: 'randomStr',
+      name: 'Random String',
+      initial: 'RS',
+      tile: '#475569',
+      toneColor: '#1e8a5a',
+      detail: '32 characters',
+      quickSub: 'Random String · 32 alphanumeric characters',
+      bits: calculateEntropy(32, ALPHANUMERIC.length),
+      badge: 'Excellent',
+      tone: 'emerald',
+      cat: 'Developer',
+      href: '/random-string',
+      gen: () => generators.randomString(32, ALPHANUMERIC),
+    },
+    {
+      id: 'mongoId',
+      name: 'MongoDB ObjectId',
+      initial: 'O',
+      tile: '#15803d',
+      toneColor: '#6b7280',
+      detail: '24 characters',
+      quickSub: 'MongoDB ObjectId · 24 hex characters',
+      bits: 96,
+      badge: 'Identifier',
+      tone: 'gray',
+      cat: 'Developer',
+      href: '/uuid',
+      gen: generators.objectId,
+    },
+
+    // Encryption (8)
+    {
+      id: 'hex256',
+      name: '256-bit Hex',
+      initial: 'H',
+      tile: '#0e7490',
+      toneColor: '#4f46e5',
+      detail: '64 characters',
+      quickSub: '256-bit Hex · 64 hexadecimal characters',
+      bits: 256,
+      badge: 'Encryption',
+      tone: 'gray',
+      cat: 'Encryption',
+      href: '/encryption-key',
+      gen: () => generators.hex(32),
+    },
+    {
+      id: 'hex128',
+      name: '128-bit Hex',
+      initial: 'X',
+      tile: '#0284c7',
+      toneColor: '#4f46e5',
+      detail: '32 characters',
+      quickSub: '128-bit Hex · 32 hexadecimal characters',
+      bits: 128,
+      badge: 'Encryption',
+      tone: 'gray',
+      cat: 'Encryption',
+      href: '/encryption-key',
+      gen: () => generators.hex(16),
+    },
+    {
+      id: 'wpa',
+      name: 'WiFi / WPA',
+      initial: 'W',
+      tile: '#ea580c',
+      toneColor: '#1e8a5a',
+      detail: '20 characters',
+      quickSub: 'WiFi / WPA · 20 characters · WPA2 / WPA3',
+      bits: calculateEntropy(20, 72),
+      badge: 'Strong',
+      tone: 'emerald',
+      cat: 'Encryption',
+      href: '/wifi-password',
+      gen: () => generators.wpaPassword(20),
+    },
+    {
+      id: 'aes256',
+      name: 'AES-256 Base64',
+      initial: 'AE',
+      tile: '#0369a1',
+      toneColor: '#4f46e5',
+      detail: '44 characters',
+      quickSub: 'AES-256 Base64 · 32-byte symmetric key',
+      bits: 256,
+      badge: 'Encryption',
+      tone: 'gray',
+      cat: 'Encryption',
+      href: '/aes-256-key',
+      gen: () => generators.base64(32),
+    },
+    {
+      id: 'hmac256',
+      name: 'HMAC-SHA256 Key',
+      initial: 'HM',
+      tile: '#0e7490',
+      toneColor: '#4f46e5',
+      detail: '64 hex chars',
+      quickSub: 'HMAC-SHA256 Key · 256-bit signing key (hex)',
+      bits: 256,
+      badge: 'Signing',
+      tone: 'gray',
+      cat: 'Encryption',
+      href: '/hmac-key',
+      gen: () => generators.hex(32),
+    },
+    {
+      id: 'salt',
+      name: 'Cryptographic Salt',
+      initial: 'SL',
+      tile: '#155e75',
+      toneColor: '#4f46e5',
+      detail: '32 hex chars',
+      quickSub: 'Cryptographic Salt · 128-bit (16-byte) hex salt',
+      bits: 128,
+      badge: 'Encryption',
+      tone: 'gray',
+      cat: 'Encryption',
+      href: '/salt',
+      gen: () => generators.salt(16),
+    },
+    {
+      id: 'secretKey',
+      name: 'Secret Key (URL-safe)',
+      initial: 'SK',
+      tile: '#1e3a8a',
+      toneColor: '#4f46e5',
+      detail: '43 characters',
+      quickSub: 'Secret Key · 43-char Base64url (256-bit)',
+      bits: 256,
+      badge: 'Encryption',
+      tone: 'gray',
+      cat: 'Encryption',
+      href: '/secret-key',
+      gen: () => generators.urlSafeBase64(32),
+    },
+    {
+      id: 'wireguard',
+      name: 'WireGuard Key (32B)',
+      initial: 'WG',
+      tile: '#991b1b',
+      toneColor: '#4f46e5',
+      detail: '44 Base64 chars',
+      quickSub: 'WireGuard Key · clamped 32-byte X25519 private key',
+      bits: 251,
+      badge: 'X25519',
+      tone: 'gray',
+      cat: 'Encryption',
+      href: '/wireguard-key',
+      gen: generateWireGuardKey,
+    },
+  ]
+
+  const DEFAULT_ORDER = ['strong', 'memorable', 'fortress', 'apiKey', 'uuid', 'jwt', 'hex256', 'wpa']
+  const STORAGE_KEY = 'rkg-board-order'
+  const ROWS_KEY = 'rkg-board-rows'
+  const DEFAULT_ROWS = 4
+  const MIN_ROWS = 1
+  const MAX_ROWS = 8
+  const VALID_IDS = new Set(MODULE_DEFS.map((def) => def.id))
+
+  const defById = (id: string): ModuleDef => MODULE_DEFS.find((def) => def.id === id)!
+
+  // DOM references
+  const heroRegenBtn = document.getElementById('rkg-hero-regen') as HTMLButtonElement | null
+  const quickSelect = document.getElementById('rkg-quick-select') as HTMLSelectElement | null
+  const quickRegenBtn = document.getElementById('rkg-quick-regen') as HTMLButtonElement | null
+  const quickSubEl = document.getElementById('rkg-quick-sub') as HTMLElement | null
+  const quickList = document.getElementById('rkg-quick-list') as HTMLElement | null
+  const quickMeter = document.getElementById('rkg-quick-meter') as HTMLElement | null
+  const quickMeta = document.getElementById('rkg-quick-meta') as HTMLElement | null
+
+  const boardCountEl = document.getElementById('rkg-board-count') as HTMLElement | null
+  const rowsDecBtn = document.getElementById('rkg-rows-dec') as HTMLButtonElement | null
+  const rowsIncBtn = document.getElementById('rkg-rows-inc') as HTMLButtonElement | null
+  const rowsCountEl = document.getElementById('rkg-rows-count') as HTMLElement | null
+  const regenAllBtn = document.getElementById('rkg-regen-all') as HTMLButtonElement | null
+  const copyAllBtn = document.getElementById('rkg-copy-all') as HTMLButtonElement | null
+  const addToggleBtn = document.getElementById('rkg-add-toggle') as HTMLButtonElement | null
+  const addPanel = document.getElementById('rkg-add-panel') as HTMLElement | null
+  const addSearchInput = document.getElementById('rkg-add-search') as HTMLInputElement | null
+  const addListEl = document.getElementById('rkg-add-list') as HTMLElement | null
+  const boardEl = document.getElementById('rkg-board') as HTMLElement | null
+  const toastEl = document.getElementById('rkg-toast') as HTMLElement | null
+  const toastMsgEl = document.getElementById('rkg-toast-msg') as HTMLElement | null
+  const toastCodeEl = document.getElementById('rkg-toast-code') as HTMLElement | null
+  const toastUndoBtn = document.getElementById('rkg-toast-undo') as HTMLButtonElement | null
+
+  // State
+  let order: string[] = [...DEFAULT_ORDER]
+  let rows = DEFAULT_ROWS
+  const keysById: Record<string, string[]> = {}
+  let dragId: string | null = null
+  let copied: { id: string; i: number } | null = null
+  let armed = false
+  let addOpen = false
+  let addQuery = ''
+  let addCat: AddCategory = 'All'
+  let quickId = 'strong'
+  let quickKeys: string[] = []
+
+  let toastTimer: number | null = null
+  let toastUndoHandler: (() => void) | null = null
+  let armTimer: number | null = null
+  let copyTimer: number | null = null
+
+  function saveOrder(next: string[]) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    } catch {
+      // Ignore storage failures (private mode, quota).
+    }
+  }
+
+  function flash(msg: string, options?: { undo?: () => void; code?: string }) {
+    if (!toastEl || !toastMsgEl || !toastCodeEl || !toastUndoBtn) return
+    if (toastTimer !== null) window.clearTimeout(toastTimer)
+    toastMsgEl.textContent = msg
+    if (options?.code) {
+      toastCodeEl.textContent = options.code.length > 26 ? `${options.code.slice(0, 26)}…` : options.code
+      toastCodeEl.classList.remove('hidden')
+    } else {
+      toastCodeEl.textContent = ''
+      toastCodeEl.classList.add('hidden')
+    }
+    toastUndoHandler = options?.undo ?? null
+    if (options?.undo) {
+      toastUndoBtn.classList.remove('hidden')
+    } else {
+      toastUndoBtn.classList.add('hidden')
+    }
+    toastEl.classList.remove('hidden')
+    toastEl.classList.add('flex')
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.add('hidden')
+      toastEl.classList.remove('flex')
+      toastUndoHandler = null
+      toastTimer = null
+    }, options?.undo ? 5000 : 1600)
+  }
+
+  toastUndoBtn?.addEventListener('click', () => {
+    const fn = toastUndoHandler
+    if (fn) fn()
+  })
+
+  function genQuick(id: string): string[] {
+    const def = defById(id)
+    return Array.from({ length: 3 }, () => def.gen())
+  }
+
+  function regenModules(ids: string[], count = rows) {
+    for (const id of ids) {
+      const def = defById(id)
+      keysById[id] = Array.from({ length: count }, () => def.gen())
+    }
+  }
+
+  function renderQuick() {
+    if (!quickList) return
+    const buttons = quickList.querySelectorAll<HTMLButtonElement>('[data-quick-row]')
+    buttons.forEach((btn, i) => {
+      const codeEl = btn.querySelector<HTMLElement>('[data-value]')
+      const labelEl = btn.querySelector<HTMLElement>('[data-copy-label]')
+      if (codeEl) renderColoredSecret(codeEl, quickKeys[i] ?? '')
+      const isCopied = copied?.id === 'quick' && copied.i === i
+      if (labelEl) {
+        labelEl.textContent = isCopied ? 'Copied ✓' : 'Copy'
+        labelEl.className = `shrink-0 font-sans text-[12.5px] font-semibold ${
+          isCopied ? 'text-[var(--accent-strong)]' : 'text-[var(--muted-foreground)]'
+        }`
+      }
+    })
+
+    const def = defById(quickId)
+    const bits = Math.round(def.bits)
+    const fill = bits < 50 ? 1 : bits < 70 ? 2 : bits < 95 ? 3 : bits < 140 ? 4 : 5
+    const segColor = bits >= 70 ? 'var(--accent)' : 'var(--warn-bar)'
+    const badgeColor = bits >= 70 ? 'var(--accent-strong)' : 'var(--warn-text)'
+    const crackLabel = crackTime(bits).replace(' at 1 trillion guesses/sec', '')
+
+    if (quickSubEl) quickSubEl.textContent = def.quickSub
+    if (quickMeter) {
+      quickMeter.querySelectorAll<HTMLElement>('[data-quick-seg]').forEach((seg, idx) => {
+        seg.style.background = idx + 1 <= fill ? segColor : 'var(--meter-off)'
+      })
+    }
+    if (quickMeta) {
+      const b = document.createElement('b')
+      b.className = 'font-semibold'
+      b.style.color = badgeColor
+      b.textContent = def.badge
+      quickMeta.replaceChildren(b, document.createTextNode(` · ${bits} bits · ${crackLabel}`))
+    }
+  }
+
+  function renderRowControls() {
+    if (rowsCountEl) rowsCountEl.textContent = String(rows)
+    if (rowsDecBtn) rowsDecBtn.disabled = rows <= MIN_ROWS
+    if (rowsIncBtn) rowsIncBtn.disabled = rows >= MAX_ROWS
+  }
+
+  function renderCopyLabels() {
+    renderQuick()
+    if (!boardEl) return
+    boardEl.querySelectorAll<HTMLButtonElement>('[data-copy-module]').forEach((btn) => {
+      const id = btn.dataset.copyModule
+      const idx = Number(btn.dataset.copyIndex)
+      const labelEl = btn.querySelector<HTMLElement>('[data-copy-label]')
+      if (!labelEl) return
+      const isCopied = copied !== null && copied.id === id && copied.i === idx
+      labelEl.textContent = isCopied ? 'Copied ✓' : 'Copy'
+      labelEl.className = `shrink-0 font-sans text-[11.5px] font-semibold ${
+        isCopied ? 'text-[var(--accent-strong)]' : 'text-[var(--muted-foreground)]'
+      }`
+    })
+  }
+
+  async function copyValue(id: string, i: number, value: string) {
+    if (!value) return
+    try {
+      await navigator.clipboard.writeText(value)
+    } catch (err) {
+      console.error('Failed to copy:', err)
+      return
+    }
+    if (copyTimer !== null) window.clearTimeout(copyTimer)
+    copied = { id, i }
+    renderCopyLabels()
+    flash('Copied', { code: value })
+    copyTimer = window.setTimeout(() => {
+      copied = null
+      renderCopyLabels()
+      copyTimer = null
+    }, 1400)
+  }
+
+  function openAddPanel(focusSearch = false) {
+    addOpen = true
+    addToggleBtn?.setAttribute('aria-expanded', 'true')
+    addPanel?.classList.remove('hidden')
+    renderAddPanel()
+    if (focusSearch) {
+      addPanel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      addSearchInput?.focus()
+    }
+  }
+
+  function createAddTileButton(): HTMLButtonElement {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.id = 'rkg-add-tile'
+    btn.className =
+      'add-card-tile flex min-h-[124px] w-full items-center justify-center rounded-[18px] border-[1.5px] border-dashed border-[var(--border-dashed)] bg-[var(--glass-subtle)] px-5 py-6 text-[14px] font-semibold text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]'
+    btn.textContent = '+ Add a generator to your board'
+    btn.addEventListener('click', () => openAddPanel(true))
+    return btn
+  }
+
+  function createModuleCard(id: string, index: number): HTMLElement {
+    const def = defById(id)
+    const keys = keysById[id] || []
+    const isDragging = dragId === id
+
+    const card = document.createElement('article')
+    card.dataset.moduleCard = id
+    card.className = `glass overflow-hidden rounded-[18px]${isDragging ? ' opacity-40 ring-2 ring-[var(--accent)]' : ''}`
+
+    card.addEventListener('dragover', (e) => {
+      e.preventDefault()
+      if (!dragId || dragId === id) return
+      const from = order.indexOf(dragId)
+      const to = order.indexOf(id)
+      if (from < 0 || to < 0 || from === to) return
+      const next = [...order]
+      next.splice(from, 1)
+      next.splice(to, 0, dragId)
+      order = next
+      saveOrder(next)
+      renderBoard()
+    })
+    card.addEventListener('drop', (e) => e.preventDefault())
+
+    // Header
+    const header = document.createElement('div')
+    header.className = 'flex items-center gap-3 border-b border-[var(--hairline)] px-4 py-3'
+
+    const tile = document.createElement('span')
+    tile.className =
+      'grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] text-[15px] font-bold text-white shadow-[0_4px_10px_rgba(20,24,40,0.16)]'
+    tile.style.background = def.tile
+    tile.setAttribute('aria-hidden', 'true')
+    tile.textContent = def.initial
+    header.appendChild(tile)
+
+    const titleWrap = document.createElement('div')
+    titleWrap.className = 'min-w-0 flex-1'
+
+    const heading = document.createElement('h3')
+    heading.className = 'truncate text-[15px] font-bold leading-tight text-[var(--foreground)]'
+
+    const link = document.createElement('a')
+    link.href = def.href
+    link.className = 'transition-colors hover:text-[var(--accent-strong)]'
+    link.textContent = def.name
+    heading.appendChild(link)
+    titleWrap.appendChild(heading)
+
+    const subtitle = document.createElement('span')
+    subtitle.className = 'mt-0.5 flex items-center gap-1.5 truncate text-[12.5px] text-[var(--muted)]'
+    const toneDot = document.createElement('i')
+    toneDot.className = 'inline-block h-[6px] w-[6px] shrink-0 rounded-full'
+    toneDot.style.background = def.toneColor
+    toneDot.setAttribute('aria-hidden', 'true')
+    subtitle.appendChild(toneDot)
+    subtitle.appendChild(document.createTextNode(`${def.badge} · ${Math.round(def.bits)} bits · ${def.detail}`))
+    titleWrap.appendChild(subtitle)
+
+    header.appendChild(titleWrap)
+
+    const actions = document.createElement('span')
+    actions.className = 'ml-auto flex shrink-0 items-center gap-1'
+
+    const upBtn = document.createElement('button')
+    upBtn.type = 'button'
+    upBtn.disabled = index === 0
+    upBtn.setAttribute('aria-label', `Move ${def.name} up`)
+    upBtn.className = `grid h-9 w-9 place-items-center rounded-[9px] bg-[var(--tint-neutral)] text-sm md:hidden ${
+      index === 0 ? 'text-[var(--disabled)]' : 'text-[var(--foreground)]'
+    }`
+    upBtn.textContent = '↑'
+    upBtn.addEventListener('click', () => moveModule(id, -1))
+    actions.appendChild(upBtn)
+
+    const downBtn = document.createElement('button')
+    downBtn.type = 'button'
+    downBtn.disabled = index === order.length - 1
+    downBtn.setAttribute('aria-label', `Move ${def.name} down`)
+    downBtn.className = `grid h-9 w-9 place-items-center rounded-[9px] bg-[var(--tint-neutral)] text-sm md:hidden ${
+      index === order.length - 1 ? 'text-[var(--disabled)]' : 'text-[var(--foreground)]'
+    }`
+    downBtn.textContent = '↓'
+    downBtn.addEventListener('click', () => moveModule(id, 1))
+    actions.appendChild(downBtn)
+
+    const regenBtn = document.createElement('button')
+    regenBtn.type = 'button'
+    regenBtn.setAttribute('aria-label', `Regenerate ${def.name}`)
+    regenBtn.className =
+      'grid h-8 w-8 place-items-center rounded-[9px] bg-[var(--tint-neutral)] text-[14px] text-[var(--foreground)] transition-colors hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]'
+    regenBtn.textContent = '↻'
+    regenBtn.addEventListener('click', () => {
+      regenModules([id])
+      updateModuleValues(id)
+      flash(`Regenerated ${def.name}`)
+    })
+    actions.appendChild(regenBtn)
+
+    const removeBtn = document.createElement('button')
+    removeBtn.type = 'button'
+    removeBtn.setAttribute('aria-label', `Remove ${def.name}`)
+    removeBtn.className =
+      'grid h-8 w-8 place-items-center rounded-[9px] bg-[var(--tint-neutral)] text-[15px] text-[var(--muted)] transition-colors hover:bg-[var(--glass-hover)] hover:text-[var(--foreground)]'
+    removeBtn.textContent = '×'
+    removeBtn.addEventListener('click', () => removeModule(id))
+    actions.appendChild(removeBtn)
+
+    const handleBtn = document.createElement('button')
+    handleBtn.type = 'button'
+    handleBtn.draggable = true
+    handleBtn.dataset.dragHandle = id
+    handleBtn.setAttribute('aria-label', `Reorder ${def.name}. Use arrow keys to move.`)
+    handleBtn.className =
+      'hidden h-8 w-7 cursor-grab place-items-center rounded-[8px] text-[15px] tracking-[-1px] text-[var(--faint)] transition-colors hover:text-[var(--foreground)] md:grid'
+    handleBtn.textContent = '⠿'
+    handleBtn.addEventListener('dragstart', (e) => {
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move'
+        e.dataTransfer.setData('text/plain', id)
+      }
+      dragId = id
+      card.classList.add('opacity-40', 'ring-2', 'ring-[var(--accent)]')
+    })
+    handleBtn.addEventListener('dragend', () => {
+      dragId = null
+      renderBoard()
+    })
+    handleBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        e.preventDefault()
+        moveModule(id, -1, true)
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+        e.preventDefault()
+        moveModule(id, 1, true)
+      }
+    })
+    actions.appendChild(handleBtn)
+
+    header.appendChild(actions)
+    card.appendChild(header)
+
+    // Values
+    const valuesContainer = document.createElement('div')
+    valuesContainer.dataset.moduleValues = id
+    keys.forEach((value, i) => {
+      valuesContainer.appendChild(createValueButton(def, i, value))
+    })
+    card.appendChild(valuesContainer)
+
+    return card
+  }
+
+  function createValueButton(def: ModuleDef, i: number, value: string): HTMLButtonElement {
+    const isCopied = copied?.id === def.id && copied.i === i
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.dataset.copyModule = def.id
+    btn.dataset.copyIndex = String(i)
+    btn.setAttribute('aria-label', `Copy ${def.name} value`)
+    btn.className =
+      'flex min-h-[42px] w-full items-center justify-between gap-3 border-b border-[var(--hairline)] px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-[var(--tint-hover)]'
+
+    const code = document.createElement('code')
+    code.dataset.value = ''
+    code.className = 'secret-val min-w-0 flex-1 truncate font-mono text-[13.5px] text-[var(--foreground)]'
+    renderColoredSecret(code, value)
+    btn.appendChild(code)
+
+    const span = document.createElement('span')
+    span.dataset.copyLabel = ''
+    span.className = `shrink-0 font-sans text-[11.5px] font-semibold ${
+      isCopied ? 'text-[var(--accent-strong)]' : 'text-[var(--muted-foreground)]'
+    }`
+    span.textContent = isCopied ? 'Copied ✓' : 'Copy'
+    btn.appendChild(span)
+
+    btn.addEventListener('click', () => {
+      const currentVal = keysById[def.id]?.[i] ?? ''
+      copyValue(def.id, i, currentVal)
+    })
+
+    return btn
+  }
+
+  function updateModuleValues(id: string) {
+    if (!boardEl) return
+    const container = boardEl.querySelector<HTMLElement>(`[data-module-values="${id}"]`)
+    if (!container) return
+    const def = defById(id)
+    const keys = keysById[id] || []
+    const existingButtons = container.querySelectorAll<HTMLButtonElement>('[data-copy-module]')
+    if (existingButtons.length === keys.length) {
+      existingButtons.forEach((btn, i) => {
+        const codeEl = btn.querySelector<HTMLElement>('[data-value]')
+        if (codeEl) renderColoredSecret(codeEl, keys[i] ?? '')
+      })
+    } else {
+      container.replaceChildren(...keys.map((val, i) => createValueButton(def, i, val)))
+    }
+  }
+
+  function renderBoard(focusHandleId?: string) {
+    if (!boardEl) return
+    if (boardCountEl) boardCountEl.textContent = String(order.length)
+    const frag = document.createDocumentFragment()
+    order.forEach((id, index) => {
+      frag.appendChild(createModuleCard(id, index))
+    })
+    if (order.length < MODULE_DEFS.length) {
+      frag.appendChild(createAddTileButton())
+    }
+    boardEl.replaceChildren(frag)
+    if (focusHandleId) {
+      const handle = boardEl.querySelector<HTMLButtonElement>(`[data-drag-handle="${focusHandleId}"]`)
+      handle?.focus()
+    }
+  }
+
+  function renderAddPanel() {
+    if (!addListEl) return
+    const hiddenAll = MODULE_DEFS.filter((def) => !order.includes(def.id))
+    const q = addQuery.trim().toLowerCase()
+    const hidden = hiddenAll.filter(
+      (def) =>
+        (addCat === 'All' || def.cat === addCat) &&
+        (!q ||
+          def.name.toLowerCase().includes(q) ||
+          def.detail.toLowerCase().includes(q) ||
+          def.quickSub.toLowerCase().includes(q) ||
+          def.cat.toLowerCase().includes(q) ||
+          def.id.toLowerCase().includes(q))
+    )
+
+    const frag = document.createDocumentFragment()
+    if (hidden.length > 0) {
+      for (const def of hidden) {
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.className =
+          'inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--glass-subtle)] px-3.5 text-[13.5px] font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]'
+        const dot = document.createElement('span')
+        dot.className = 'inline-block h-2.5 w-2.5 shrink-0 rounded-full'
+        dot.style.background = def.tile
+        dot.setAttribute('aria-hidden', 'true')
+        btn.appendChild(dot)
+        btn.appendChild(document.createTextNode(`+ ${def.name}`))
+        btn.addEventListener('click', () => addModule(def.id))
+        frag.appendChild(btn)
+      }
+    } else {
+      const span = document.createElement('span')
+      span.className = 'text-[14px] text-[var(--muted)]'
+      span.textContent =
+        hiddenAll.length === 0
+          ? "Everything's already on your board."
+          : 'No generators match your search.'
+      frag.appendChild(span)
+    }
+    addListEl.replaceChildren(frag)
+  }
+
+  function moveModule(id: string, dir: -1 | 1, keepFocus = false) {
+    const i = order.indexOf(id)
+    const j = i + dir
+    if (i < 0 || j < 0 || j >= order.length) return
+    const next = [...order]
+    next.splice(i, 1)
+    next.splice(j, 0, id)
+    order = next
+    saveOrder(next)
+    renderBoard(keepFocus ? id : undefined)
+  }
+
+  function removeModule(id: string) {
+    const def = defById(id)
+    const at = order.indexOf(id)
+    order = order.filter((x) => x !== id)
+    saveOrder(order)
+    renderBoard()
+    renderAddPanel()
+    flash(`Removed ${def.name}`, {
+      undo: () => {
+        if (!order.includes(id)) {
+          const existing = keysById[id] || []
+          if (existing.length < rows) {
+            keysById[id] = [...existing, ...Array.from({ length: rows - existing.length }, () => def.gen())]
+          } else if (existing.length > rows) {
+            keysById[id] = existing.slice(0, rows)
+          }
+          const next = [...order]
+          next.splice(Math.min(at, next.length), 0, id)
+          order = next
+          saveOrder(next)
+          renderBoard()
+          renderAddPanel()
+        }
+        flash(`Restored ${def.name}`)
+      },
+    })
+  }
+
+  function addModule(id: string) {
+    if (order.includes(id)) return
+    const def = defById(id)
+    regenModules([id])
+    order = [...order, id]
+    saveOrder(order)
+    renderBoard()
+    renderAddPanel()
+    flash(`Added ${def.name}`)
+  }
+
+  function changeRows(delta: 1 | -1) {
+    const next = Math.min(MAX_ROWS, Math.max(MIN_ROWS, rows + delta))
+    if (next === rows) return
+    rows = next
+    try {
+      localStorage.setItem(ROWS_KEY, String(next))
+    } catch {
+      // Ignore storage failures (private mode, quota).
+    }
+    for (const id of order) {
+      const def = defById(id)
+      const values = keysById[id] || []
+      keysById[id] =
+        next <= values.length
+          ? values.slice(0, next)
+          : [...values, ...Array.from({ length: next - values.length }, () => def.gen())]
+    }
+    renderRowControls()
+    for (const id of order) {
+      updateModuleValues(id)
+    }
+  }
+
+  function setArmedState(nextArmed: boolean) {
+    armed = nextArmed
+    if (!regenAllBtn) return
+    regenAllBtn.textContent = armed ? 'Replace all values?' : 'Regenerate all'
+    regenAllBtn.style.background = armed ? 'var(--accent)' : ''
+  }
+
+  function doRegenAll() {
+    if (armTimer !== null) {
+      window.clearTimeout(armTimer)
+      armTimer = null
+    }
+    setArmedState(false)
+    regenModules(order)
+    for (const id of order) {
+      updateModuleValues(id)
+    }
+    quickKeys = genQuick(quickId)
+    renderQuick()
+    flash('Regenerated all values')
+  }
+
+  // Event bindings
+  heroRegenBtn?.addEventListener('click', () => {
+    doRegenAll()
+  })
+
+  quickSelect?.addEventListener('change', () => {
+    quickId = quickSelect.value
+    quickKeys = genQuick(quickId)
+    renderQuick()
+  })
+
+  quickRegenBtn?.addEventListener('click', () => {
+    quickKeys = genQuick(quickId)
+    renderQuick()
+  })
+
+  quickList?.querySelectorAll<HTMLButtonElement>('[data-quick-row]').forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      copyValue('quick', i, quickKeys[i] ?? '')
+    })
+  })
+
+  rowsDecBtn?.addEventListener('click', () => changeRows(-1))
+  rowsIncBtn?.addEventListener('click', () => changeRows(1))
+
+  regenAllBtn?.addEventListener('click', () => {
+    if (!armed) {
+      setArmedState(true)
+      if (armTimer !== null) window.clearTimeout(armTimer)
+      armTimer = window.setTimeout(() => {
+        setArmedState(false)
+        armTimer = null
+      }, 3500)
+      return
+    }
+    doRegenAll()
+  })
+
+  copyAllBtn?.addEventListener('click', async () => {
+    const all = order.flatMap((id) => keysById[id] || [])
+    try {
+      await navigator.clipboard.writeText(all.join('\n'))
+      flash(`Copied ${all.length} values`)
+    } catch (err) {
+      console.error('Failed to copy all keys:', err)
+    }
+  })
+
+  addToggleBtn?.addEventListener('click', () => {
+    addOpen = !addOpen
+    addToggleBtn.setAttribute('aria-expanded', String(addOpen))
+    if (addPanel) {
+      addPanel.classList.toggle('hidden', !addOpen)
+    }
+    if (addOpen) renderAddPanel()
+  })
+
+  addSearchInput?.addEventListener('input', () => {
+    addQuery = addSearchInput.value
+    renderAddPanel()
+  })
+
+  addPanel?.querySelectorAll<HTMLButtonElement>('[data-add-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.addCat as AddCategory
+      addCat = cat
+      addPanel.querySelectorAll<HTMLButtonElement>('[data-add-cat]').forEach((b) => {
+        const active = b.dataset.addCat === cat
+        b.setAttribute('aria-pressed', String(active))
+        b.className = `min-h-9 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors ${
+          active
+            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]'
+            : 'border-[var(--border-strong)] bg-[var(--glass-subtle)] text-[var(--body)] hover:bg-[var(--glass-hover)]'
+        }`
+      })
+      renderAddPanel()
+    })
+  })
+
+  // R hotkey: direct regenerate, only when nothing has focus.
+  window.addEventListener('keydown', (e) => {
+    if (
+      (e.key === 'r' || e.key === 'R') &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      document.activeElement === document.body
+    ) {
+      doRegenAll()
+    }
+  })
+
+  // Hydrate persisted state and populate initial values immediately
+  ;(function init() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY)
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw)
+        if (
+          Array.isArray(parsed) &&
+          parsed.length > 0 &&
+          parsed.every((id): id is string => typeof id === 'string' && VALID_IDS.has(id))
+        ) {
+          order = parsed
+        }
+      }
+    } catch {
+      // Invalid JSON or storage unavailable — fall back to the default order.
+    }
+
+    try {
+      const rawRows = Number.parseInt(localStorage.getItem(ROWS_KEY) ?? '', 10)
+      if (Number.isInteger(rawRows) && rawRows >= MIN_ROWS && rawRows <= MAX_ROWS) {
+        rows = rawRows
+      }
+    } catch {
+      // Storage unavailable — keep the default.
+    }
+
+    regenModules(order, rows)
+    quickKeys = genQuick(quickId)
+    renderRowControls()
+    renderQuick()
+    renderBoard()
+    renderAddPanel()
+  })()
+</script>

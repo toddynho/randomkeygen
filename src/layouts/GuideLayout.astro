@@ -1,0 +1,496 @@
+---
+import BaseLayout from './BaseLayout.astro'
+import DetailSubnav from '../components/astro/DetailSubnav.astro'
+import GuideProgress from '../components/astro/GuideProgress.astro'
+import { GUIDE_META, GUIDE_ORDER } from '../lib/guide-meta'
+
+export interface TocItem {
+  id: string
+  label: string
+}
+
+export interface Props {
+  slug: string
+  title: string
+  description: string
+  canonical: string
+  keywords?: string[]
+  ogTitle?: string
+  ogDescription?: string
+  ogUrl?: string
+  twitterTitle?: string
+  twitterDescription?: string
+  noindex?: boolean
+  schemas?: Record<string, unknown>[]
+  toc?: TocItem[]
+}
+
+const {
+  slug,
+  title,
+  description,
+  canonical,
+  keywords,
+  ogTitle,
+  ogDescription,
+  ogUrl,
+  twitterTitle,
+  twitterDescription,
+  noindex,
+  schemas,
+  toc,
+} = Astro.props
+
+const meta = GUIDE_META[slug]
+if (!meta) {
+  throw new Error(`Unknown guide slug: ${slug}`)
+}
+
+const orderIndex = GUIDE_ORDER.indexOf(slug)
+const prevSlug = orderIndex > 0 ? GUIDE_ORDER[orderIndex - 1] : undefined
+const nextSlug = orderIndex >= 0 && orderIndex < GUIDE_ORDER.length - 1 ? GUIDE_ORDER[orderIndex + 1] : undefined
+const prev = prevSlug ? GUIDE_META[prevSlug] : undefined
+const next = nextSlug ? GUIDE_META[nextSlug] : undefined
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Guides', url: '/guides' },
+  { name: meta.title, url: `/guides/${slug}` },
+]
+
+const hasStaticToc = Array.isArray(toc) && toc.length > 0
+
+type MiniGenKind = 'wpa' | 'master' | 'strong' | 'jwt' | 'apikey' | 'oauth' | 'uuid' | 'hex256' | 'salt'
+
+interface MiniGenConfig {
+  gen: MiniGenKind
+  title: string
+  sub: string
+  href: string
+  linkLabel: string
+}
+
+const MASTER_PASSPHRASE_GUIDES = new Set([
+  '1password-vs-bitwarden',
+  'apple-passwords-vs-1password',
+  'bitwarden-vs-keepassxc',
+  'proton-pass-vs-bitwarden',
+  '1password-vs-proton-pass',
+  '1password-vs-dashlane',
+  'password-manager-cryptography',
+  'passkeys-vs-passwords',
+  'nist-password-guidelines',
+  'migrate-chrome-passwords-safely',
+  'password-manager-emergency-kit',
+])
+
+function getMiniGenConfig(guideSlug: string, category: string): MiniGenConfig {
+  if (guideSlug === 'router-password-setup') {
+    return {
+      gen: 'wpa',
+      title: 'Need a WiFi password?',
+      sub: 'Generated here, never transmitted.',
+      href: '/wifi-password',
+      linkLabel: 'WiFi generator ›',
+    }
+  }
+  if (MASTER_PASSPHRASE_GUIDES.has(guideSlug)) {
+    return {
+      gen: 'master',
+      title: 'Need a master passphrase?',
+      sub: 'Generated here, never transmitted.',
+      href: '/diceware-password-generator',
+      linkLabel: 'Diceware generator ›',
+    }
+  }
+  if (category === 'Passwords') {
+    return {
+      gen: 'strong',
+      title: 'Need a password for your new vault?',
+      sub: 'Generated here, never transmitted.',
+      href: '/password',
+      linkLabel: 'Password generator ›',
+    }
+  }
+  if (guideSlug.startsWith('jwt-')) {
+    return {
+      gen: 'jwt',
+      title: 'Need a JWT signing secret?',
+      sub: 'Generated here, never transmitted.',
+      href: '/jwt-secret',
+      linkLabel: 'JWT generator ›',
+    }
+  }
+  if (guideSlug === 'api-key-best-practices') {
+    return {
+      gen: 'apikey',
+      title: 'Need an API key right now?',
+      sub: 'Generated here, never transmitted.',
+      href: '/api-key',
+      linkLabel: 'API key generator ›',
+    }
+  }
+  if (guideSlug === 'oauth-security') {
+    return {
+      gen: 'oauth',
+      title: 'Need an OAuth client secret?',
+      sub: 'Generated here, never transmitted.',
+      href: '/oauth-token',
+      linkLabel: 'OAuth generator ›',
+    }
+  }
+  if (guideSlug === 'ssh-setup') {
+    return {
+      gen: 'strong',
+      title: 'Need an SSH key passphrase?',
+      sub: 'Generated here, never transmitted.',
+      href: '/ssh-key',
+      linkLabel: 'SSH key guide ›',
+    }
+  }
+  if (guideSlug.startsWith('uuid-')) {
+    return {
+      gen: 'uuid',
+      title: 'Need a UUID v4 right now?',
+      sub: 'Generated here, never transmitted.',
+      href: '/uuid',
+      linkLabel: 'UUID generator ›',
+    }
+  }
+  if (guideSlug === 'encryption-explained') {
+    return {
+      gen: 'hex256',
+      title: 'Need a 256-bit encryption key?',
+      sub: 'Generated here, never transmitted.',
+      href: '/encryption-key',
+      linkLabel: 'Encryption keys ›',
+    }
+  }
+  if (guideSlug === 'hash-generator-complete-guide') {
+    return {
+      gen: 'salt',
+      title: 'Need a cryptographic salt?',
+      sub: 'Generated here, never transmitted.',
+      href: '/hash-generator',
+      linkLabel: 'Hash generator ›',
+    }
+  }
+  return {
+    gen: 'strong',
+    title: 'Try local generation right now',
+    sub: 'Generated here, never transmitted.',
+    href: '/keygen-hub',
+    linkLabel: 'All generators ›',
+  }
+}
+
+const miniConfig = getMiniGenConfig(slug, meta.category)
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  keywords={keywords}
+  ogTitle={ogTitle}
+  ogDescription={ogDescription}
+  ogUrl={ogUrl}
+  twitterTitle={twitterTitle}
+  twitterDescription={twitterDescription}
+  noindex={noindex}
+  schemas={schemas}
+>
+  <GuideProgress />
+  <DetailSubnav items={breadcrumbItems} trailing={meta.readTime} />
+
+  <div class="page-container guide-page">
+    <header class="guide-head">
+      <div class="guide-tags">
+        <span class="glass-lite pill guide-tag-eyebrow">GUIDE</span>
+        <span class="glass-lite pill guide-tag-cat">{meta.category.toUpperCase()}</span>
+      </div>
+      <slot name="header" />
+    </header>
+
+    <div class="guide-grid">
+      <article class="glass guide-article" data-guide-content>
+        <slot />
+        {(prev || next) && (
+          <nav class="guide-pagination" aria-label="Guide navigation">
+            {prev && prevSlug ? (
+              <a class="glass-lite" href={`/guides/${prevSlug}`}>
+                <small>← Previous guide</small>
+                <strong>{prev.title}</strong>
+              </a>
+            ) : (
+              <span aria-hidden="true" />
+            )}
+            {next && nextSlug ? (
+              <a class="glass-lite" href={`/guides/${nextSlug}`}>
+                <small>Next guide →</small>
+                <strong>{next.title}</strong>
+              </a>
+            ) : (
+              <span aria-hidden="true" />
+            )}
+          </nav>
+        )}
+      </article>
+
+      <aside class="guide-rail" aria-label="Guide sidebar">
+        <div class="glass guide-toc-card">
+          <p class="guide-rail-label">On this page</p>
+          <nav aria-label="On this page" data-guide-toc={hasStaticToc ? 'static' : 'auto'}>
+            <ol>
+              {hasStaticToc &&
+                toc.map((item) => (
+                  <li>
+                    <a href={`#${item.id}`}>{item.label}</a>
+                  </li>
+                ))}
+            </ol>
+          </nav>
+          <div class="guide-toc-progress" aria-hidden="true">
+            <i data-guide-toc-bar></i>
+          </div>
+        </div>
+
+        <div class="glass guide-mini-gen" data-guide-mini={miniConfig.gen}>
+          <div class="guide-mini-head">
+            <p class="guide-mini-title">{miniConfig.title}</p>
+            <span class="guide-mini-sub">{miniConfig.sub}</span>
+          </div>
+          <button
+            type="button"
+            class="guide-mini-row"
+            data-mini-copy
+            aria-label="Copy generated value"
+          >
+            <code class="secret-val" data-mini-val></code>
+            <span class="guide-mini-status" data-mini-status>Copy</span>
+          </button>
+          <div class="guide-mini-foot">
+            <button type="button" class="guide-mini-regen" data-mini-regen>↻ Another</button>
+            <a href={miniConfig.href}>{miniConfig.linkLabel}</a>
+          </div>
+        </div>
+
+        <p class="guide-rail-note">
+          RandomKeygen by <strong>Todd Garland</strong> · Corrections →{' '}
+          <a href="https://github.com/toddynho/randomkeygen/issues" target="_blank" rel="noopener noreferrer">
+            GitHub issues
+          </a>.
+        </p>
+      </aside>
+    </div>
+  </div>
+
+  <div
+    id="rkg-guide-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-guide-toast-msg">Copied</span>
+    <code id="rkg-guide-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+
+  <script>
+    import { generators } from '@/lib/crypto'
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    const articleEl = document.querySelector<HTMLElement>('[data-guide-content]')
+    const tocNav = document.querySelector<HTMLElement>('[data-guide-toc]')
+    const tocBar = document.querySelector<HTMLElement>('[data-guide-toc-bar]')
+    const topBar = document.querySelector<HTMLElement>('[data-guide-progress]')
+
+    // Auto-populate TOC only if a guide did not pass static `toc` props
+    if (articleEl && tocNav && tocNav.dataset.guideToc === 'auto') {
+      const list = tocNav.querySelector('ol')
+      if (list && list.children.length === 0) {
+        const excludeSel = '.guide-related, .guide-pagination, .guide-toc-cta, section[aria-label="Related tools"]'
+        const headings = Array.from(articleEl.querySelectorAll<HTMLHeadingElement>('h2'))
+          .filter((h) => h.textContent && h.textContent.trim() && !h.closest(excludeSel))
+          .slice(0, 12)
+        headings.forEach((h, i) => {
+          if (!h.id) h.id = `guide-section-${i + 1}`
+          const li = document.createElement('li')
+          const a = document.createElement('a')
+          a.href = `#${h.id}`
+          a.textContent = (h.textContent ?? '').trim().replace(/^[^\w]*/, '').trim() || `Section ${i + 1}`
+          li.appendChild(a)
+          list.appendChild(li)
+        })
+      }
+    }
+
+    // Cache TOC links mapped strictly to real h2[id] headings
+    interface SpyEntry {
+      link: HTMLAnchorElement
+      heading: HTMLHeadingElement
+    }
+
+    const spyEntries: SpyEntry[] = []
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      for (const link of links) {
+        const hash = link.getAttribute('href')
+        if (!hash || hash.length < 2) continue
+        const target = document.getElementById(hash.slice(1))
+        if (target && target.tagName === 'H2' && target.id) {
+          spyEntries.push({ link, heading: target as HTMLHeadingElement })
+        }
+      }
+    }
+
+    let currentActive: HTMLAnchorElement | null = null
+    let rafPending = false
+
+    const setActiveLink = (nextActive: HTMLAnchorElement | null) => {
+      if (nextActive === currentActive) return
+      if (currentActive) {
+        currentActive.classList.remove('active')
+        currentActive.removeAttribute('aria-current')
+      }
+      if (nextActive) {
+        nextActive.classList.add('active')
+        nextActive.setAttribute('aria-current', 'location')
+      }
+      currentActive = nextActive
+    }
+
+    const updateScrollState = () => {
+      rafPending = false
+      const total = document.documentElement.scrollHeight - window.innerHeight
+      const pct = total > 0 ? Math.max(0, Math.min(100, (window.scrollY / total) * 100)) : 0
+      const widthValue = `${pct}%`
+      if (tocBar) tocBar.style.width = widthValue
+      if (topBar) topBar.style.width = widthValue
+
+      if (spyEntries.length > 0) {
+        let active: HTMLAnchorElement = spyEntries[0].link
+        const threshold = 128
+        for (const entry of spyEntries) {
+          if (entry.heading.getBoundingClientRect().top <= threshold) {
+            active = entry.link
+          } else {
+            break
+          }
+        }
+        setActiveLink(active)
+      }
+    }
+
+    const scheduleScrollUpdate = () => {
+      if (rafPending) return
+      rafPending = true
+      window.requestAnimationFrame(updateScrollState)
+    }
+
+    updateScrollState()
+    window.addEventListener('scroll', scheduleScrollUpdate, { passive: true })
+    window.addEventListener('resize', scheduleScrollUpdate, { passive: true })
+
+    // Live mini-generator card
+    const miniCard = document.querySelector<HTMLElement>('[data-guide-mini]')
+    if (miniCard) {
+      const kind = miniCard.dataset.guideMini ?? 'strong'
+      const copyBtn = miniCard.querySelector<HTMLButtonElement>('[data-mini-copy]')
+      const valEl = miniCard.querySelector<HTMLElement>('[data-mini-val]')
+      const statusEl = miniCard.querySelector<HTMLElement>('[data-mini-status]')
+      const regenBtn = miniCard.querySelector<HTMLButtonElement>('[data-mini-regen]')
+      const toastEl = document.getElementById('rkg-guide-toast')
+      const toastMsgEl = document.getElementById('rkg-guide-toast-msg')
+      const toastCodeEl = document.getElementById('rkg-guide-toast-code')
+
+      let currentValue = ''
+      let copyTimer: number | null = null
+      let toastTimer: number | null = null
+
+      const generateValue = (): string => {
+        switch (kind) {
+          case 'wpa':
+            return generators.wpaPassword(20)
+          case 'master':
+            return generators.passphrase(5, '-')
+          case 'jwt':
+            return generators.jwtSecret('HS256')
+          case 'apikey':
+            return generators.apiToken('sk_live', 24)
+          case 'oauth':
+            return generators.urlSafeBase64(32)
+          case 'uuid':
+            return generators.uuid()
+          case 'hex256':
+            return generators.hex(32)
+          case 'salt':
+            return generators.salt(16)
+          case 'strong':
+          default:
+            return generators.password(16, true)
+        }
+      }
+
+      const showToast = (msg: string, snippet?: string) => {
+        if (!toastEl || !toastMsgEl || !toastCodeEl) return
+        if (toastTimer !== null) window.clearTimeout(toastTimer)
+        toastMsgEl.textContent = msg
+        if (snippet) {
+          toastCodeEl.textContent = snippet.length > 26 ? `${snippet.slice(0, 26)}…` : snippet
+          toastCodeEl.classList.remove('hidden')
+        } else {
+          toastCodeEl.textContent = ''
+          toastCodeEl.classList.add('hidden')
+        }
+        toastEl.classList.remove('hidden')
+        toastEl.classList.add('flex')
+        toastTimer = window.setTimeout(() => {
+          toastEl.classList.add('hidden')
+          toastEl.classList.remove('flex')
+          toastTimer = null
+        }, 1600)
+      }
+
+      const resetCopyState = () => {
+        if (copyTimer !== null) {
+          window.clearTimeout(copyTimer)
+          copyTimer = null
+        }
+        copyBtn?.classList.remove('is-copied')
+        if (statusEl) statusEl.textContent = 'Copy'
+      }
+
+      const populate = () => {
+        currentValue = generateValue()
+        if (valEl) renderColoredSecret(valEl, currentValue)
+        resetCopyState()
+      }
+
+      copyBtn?.addEventListener('click', async () => {
+        if (!currentValue) return
+        try {
+          await navigator.clipboard.writeText(currentValue)
+        } catch (err) {
+          console.error('Failed to copy:', err)
+          return
+        }
+        if (copyTimer !== null) window.clearTimeout(copyTimer)
+        copyBtn.classList.add('is-copied')
+        if (statusEl) statusEl.textContent = 'Copied ✓'
+        showToast('Copied', currentValue)
+        copyTimer = window.setTimeout(() => {
+          copyBtn.classList.remove('is-copied')
+          if (statusEl) statusEl.textContent = 'Copy'
+          copyTimer = null
+        }, 1400)
+      })
+
+      regenBtn?.addEventListener('click', () => {
+        populate()
+      })
+
+      populate()
+    }
+  </script>
+</BaseLayout>

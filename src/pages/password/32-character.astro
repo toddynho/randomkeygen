@@ -1,0 +1,30 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import PasswordLengthClient from '@/components/preact/password/PasswordLengthClient'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Password Generators', url: '/passwords' },
+  { name: '32 Character Passwords', url: '/password/32-character' },
+]
+---
+
+<BaseLayout
+  title="32 Character Password Generator - High-Entropy Passwords | RandomKeygen"
+  description="Generate secure 32 character passwords with high entropy. Customize letters, numbers, and symbols; generation stays entirely in your browser."
+  keywords={['32 character password generator', '32 character password', '32 char password', 'high entropy password']}
+  canonical="https://randomkeygen.com/password/32-character"
+  ogTitle="32 Character Password Generator"
+  ogDescription="Generate high-entropy random passwords that are exactly 32 characters long."
+  ogUrl="https://randomkeygen.com/password/32-character"
+>
+  <PasswordLengthClient
+    client:load
+    title="32 Character Password Generator"
+    description="Generate high-entropy 32-character passwords. This length provides excellent security for critical secrets, API credentials, and vault master keys."
+    breadcrumbItems={breadcrumbItems}
+    fixedLength={32}
+    showExcludeAmbiguous
+    csvFilename="passwords-32-character.csv"
+  />
+</BaseLayout>

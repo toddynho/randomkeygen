@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import RandomStringPageClient from '../components/tools/dev/RandomStringPageClient'
+---
+
+<BaseLayout
+  title="Random String Generator - Secure Custom Strings | RandomKeygen"
+  description="Generate secure random strings from 8 to 256 characters. Choose alphanumeric, numeric, hexadecimal, URL-safe, or a custom character set."
+  keywords={[
+    'random string generator',
+    'random string',
+    'generate random string',
+    'alphanumeric generator',
+    'hex string generator',
+    'secure random',
+  ]}
+  canonical="https://randomkeygen.com/random-string"
+  ogTitle="Random String Generator - Secure Custom Strings"
+  ogDescription="Generate secure random strings with custom length and alphanumeric, numeric, hex, URL-safe, or custom character sets."
+  ogUrl="https://randomkeygen.com/random-string"
+>
+  <RandomStringPageClient client:load />
+</BaseLayout>

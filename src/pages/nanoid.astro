@@ -1,0 +1,905 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Developer Generators', url: '/developer' },
+  { name: 'NanoID Generator', url: '/nanoid' },
+]
+
+const nanoidSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'NanoID Generator & Collision Probability Calculator',
+  alternateName: 'URL-Safe Short ID Generator',
+  description:
+    'Generate compact, URL-safe NanoIDs using unbiased Web Crypto rejection sampling with configurable length (8–64), alphabet presets, custom alphabets, and a live birthday-bound collision calculator.',
+  url: 'https://randomkeygen.com/nanoid',
+  applicationCategory: 'DeveloperApplication',
+  applicationSubCategory: 'Database & Identifier Tool',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+    availability: 'https://schema.org/InStock',
+  },
+  featureList: [
+    'Unbiased Web Crypto rejection-sampled NanoID generation',
+    'Configurable length from 8 to 64 characters (default 21)',
+    'URL-safe 64, Alphanumeric 62, Lowercase+Digits, No-lookalikes, and Custom alphabets',
+    'Live birthday-bound collision probability calculator',
+    'Entropy meter and crack-time estimate',
+    'Bulk CSV export (100 NanoIDs)',
+    '100% client-side generation',
+  ],
+}
+
+const INITIAL_ROWS = [0, 1, 2, 3, 4, 5]
+---
+
+<BaseLayout
+  title="NanoID Generator & Collision Calculator - URL-Safe Short IDs | RandomKeygen"
+  description="Generate unbiased, cryptographically secure NanoIDs with custom length (8–64) and alphabet presets. Includes a live birthday-bound collision probability calculator and code snippets."
+  keywords={[
+    'NanoID generator',
+    'nanoid',
+    'URL-safe short ID',
+    'nanoid collision calculator',
+    'compact random ID',
+    'custom alphabet ID generator',
+    'nanoid vs uuid',
+  ]}
+  canonical="https://randomkeygen.com/nanoid"
+  ogTitle="NanoID Generator & Collision Calculator - URL-Safe Short IDs"
+  ogDescription="Generate compact URL-safe NanoIDs using Web Crypto rejection sampling with a live collision probability calculator."
+  ogUrl="https://randomkeygen.com/nanoid"
+  schemas={[nanoidSchema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Local-only · Unbiased Web Crypto
+      </p>
+      <h1>NanoID Generator</h1>
+      <p class="lede">
+        Compact, URL-safe unique string IDs — 21 characters by default deliver 126 bits of entropy (stronger than UUID v4's 122 bits) using unbiased rejection sampling.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="gen-main min-w-0">
+        <section id="generator" class="glass card unit">
+          <div class="unit-head">
+            <h2>NanoID</h2>
+            <select id="nid-preset" class="unit-select" aria-label="Alphabet preset">
+              <option value="urlsafe" selected>URL-safe (64 chars)</option>
+              <option value="alnum">Alphanumeric (62 chars)</option>
+              <option value="lowerdigits">Lowercase + digits (36)</option>
+              <option value="nolookalikes">No lookalikes (49)</option>
+              <option value="custom">Custom alphabet</option>
+            </select>
+            <select id="nid-count" class="unit-select" aria-label="Number of NanoIDs">
+              <option value="4">4 values</option>
+              <option value="6" selected>6 values</option>
+              <option value="10">10 values</option>
+            </select>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="nid-copy-all" type="button" class="btn-sm">Copy all</button>
+            <button id="nid-regen" type="button" class="btn-dark">↻ Regenerate</button>
+          </div>
+
+          <div class="unit-controls space-y-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <label for="nid-length" class="text-[13px] font-semibold text-[var(--foreground)]">
+                Length: <span id="nid-length-label" class="font-mono text-[var(--accent-strong)]">21</span>
+              </label>
+              <input
+                id="nid-length"
+                type="range"
+                min="8"
+                max="64"
+                value="21"
+                class="min-w-[160px] flex-1 accent-[var(--accent)]"
+                aria-label="NanoID length"
+              />
+              <input
+                id="nid-length-num"
+                type="number"
+                min="8"
+                max="64"
+                value="21"
+                class="form-input w-20 py-1 text-center font-mono text-sm"
+                aria-label="NanoID exact length"
+              />
+            </div>
+
+            <div id="nid-custom-wrap" class="hidden">
+              <label for="nid-custom-alphabet" class="form-label mb-1 block">
+                Custom alphabet (unique characters, minimum 2)
+              </label>
+              <input
+                id="nid-custom-alphabet"
+                type="text"
+                value="346789ABCDEFGHJKLMNPQRTUVWXYabcdefghijkmnpqrtwxyz"
+                class="form-input w-full font-mono text-sm"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <p id="nid-custom-note" class="mt-1 text-xs text-[var(--muted)]">
+                Duplicate characters are automatically deduplicated so draws stay uniform.
+              </p>
+            </div>
+          </div>
+
+          <div id="nid-rows" class="unit-rows" role="list" aria-label="Generated NanoID values">
+            {INITIAL_ROWS.map((index) => (
+              <button
+                type="button"
+                role="listitem"
+                class="unit-row"
+                data-nid-row={index}
+                aria-label={`Copy NanoID ${index + 1}`}
+              >
+                <code class="unit-val secret-val" data-row-val></code>
+                <span class="unit-copy" data-row-copy>Copy</span>
+              </button>
+            ))}
+          </div>
+
+          <div class="unit-foot meter-foot">
+            <div>
+              <div id="nid-meter" class="meter" aria-hidden="true">
+                <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i>
+              </div>
+              <div class="meter-scale">
+                <span>0</span>
+                <span>weak 40</span>
+                <span>ok 64</span>
+                <span>strong 80</span>
+                <span>128+ bits</span>
+              </div>
+            </div>
+            <div class="right">
+              <b id="nid-strength-label">Strong</b> · <span id="nid-entropy-bits">126 bits</span>
+              <small id="nid-crack-time">Calculating…</small>
+            </div>
+          </div>
+
+          <div class="unit-foot">
+            <span>Click a value to copy · <b>R</b> regenerates</span>
+            <button id="nid-export-csv" type="button" class="btn-sm">Export 100 as CSV</button>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Entropy</small>
+            <strong id="nid-stat-entropy">126 bits</strong>
+            <small id="nid-stat-entropy-sub">21 chars × 6.00 bits/char</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Alphabet size</small>
+            <strong id="nid-stat-alphabet">64 chars</strong>
+            <small id="nid-stat-alphabet-sub">A-Za-z0-9_- (URL-safe)</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>1% collision @ 1,000 IDs/sec</small>
+            <strong id="nid-stat-collision">~41.2M years</strong>
+            <small id="nid-stat-collision-sub">Birthday bound estimate</small>
+          </div>
+        </div>
+
+        <h2 id="calculator">Collision Probability Calculator</h2>
+        <p class="sub">Adjust your generation speed to see how long before a 1% collision probability is reached.</p>
+        <div class="glass card p-5 md:p-6">
+          <div class="grid gap-5 lg:grid-cols-2">
+            <div class="min-w-0 space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="form-label" for="nid-rate">Generation speed</label>
+                  <input
+                    id="nid-rate"
+                    type="number"
+                    min="1"
+                    max="1000000000"
+                    value="1000"
+                    class="form-input w-full font-mono text-sm"
+                  />
+                </div>
+                <div>
+                  <label class="form-label" for="nid-rate-unit">Time unit</label>
+                  <select id="nid-rate-unit" class="form-select w-full">
+                    <option value="second" selected>IDs per second</option>
+                    <option value="hour">IDs per hour</option>
+                    <option value="day">IDs per day</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="form-label" for="nid-prob">Target collision probability</label>
+                <select id="nid-prob" class="form-select w-full">
+                  <option value="0.01" selected>1% chance of at least one collision</option>
+                  <option value="0.001">0.1% chance of at least one collision</option>
+                  <option value="0.5">50% chance (birthday paradox midpoint)</option>
+                </select>
+              </div>
+            </div>
+            <div class="min-w-0">
+              <label class="form-label">Calculated time to collision</label>
+              <div
+                id="nid-calc-output"
+                class="rounded-[10px] border border-[var(--border)] bg-[var(--glass-subtle)] p-4 font-mono text-sm"
+                aria-live="polite"
+              >
+                <div class="text-[var(--muted)]">Calculating…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h2 id="code">Use it in code</h2>
+        <p class="sub">One block, pick your stack — live-synced to your current length, alphabet, and first NanoID.</p>
+        <div class="glass code-tabs-card" data-tabs-root>
+          <div class="gen-tabs" role="tablist" aria-label="NanoID code examples">
+            <button type="button" role="tab" id="nid-tab-js" aria-controls="nid-panel-js" data-tab="js" aria-selected="true">
+              JavaScript
+            </button>
+            <button type="button" role="tab" id="nid-tab-py" aria-controls="nid-panel-py" data-tab="py" aria-selected="false">
+              Python
+            </button>
+            <button type="button" role="tab" id="nid-tab-go" aria-controls="nid-panel-go" data-tab="go" aria-selected="false">
+              Go
+            </button>
+            <button type="button" role="tab" id="nid-tab-sh" aria-controls="nid-panel-sh" data-tab="sh" aria-selected="false">
+              Terminal
+            </button>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="nid-copy-code" type="button" class="btn-sm">Copy</button>
+          </div>
+          <pre id="nid-panel-js" role="tabpanel" aria-labelledby="nid-tab-js" data-panel="js"><code id="nid-code-js"></code></pre>
+          <pre id="nid-panel-py" role="tabpanel" aria-labelledby="nid-tab-py" data-panel="py" hidden><code id="nid-code-py"></code></pre>
+          <pre id="nid-panel-go" role="tabpanel" aria-labelledby="nid-tab-go" data-panel="go" hidden><code id="nid-code-go"></code></pre>
+          <pre id="nid-panel-sh" role="tabpanel" aria-labelledby="nid-tab-sh" data-panel="sh" hidden><code id="nid-code-sh"></code></pre>
+        </div>
+
+        <div class="related">
+          <div class="related-grid three-up">
+            <a class="glass-lite" href="/uuid-v7">
+              <strong>UUID v7 generator →</strong>
+              <small>Time-ordered RFC 9562 database keys</small>
+            </a>
+            <a class="glass-lite" href="/ulid">
+              <strong>ULID generator →</strong>
+              <small>26-char sortable Crockford Base32 IDs</small>
+            </a>
+            <a class="glass-lite" href="/random-string">
+              <strong>Random string generator →</strong>
+              <small>Custom charset tokens &amp; slugs</small>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="gen-rail" aria-label="NanoID navigation and related tools">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">On this page</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+            <li><a href="#calculator">Collision calculator</a></li>
+            <li><a href="#code">Use it in code</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">Other identifiers</p>
+          <a href="/uuid">UUID v4<span>122 random bits</span></a>
+          <a href="/uuid-v7">UUID v7<span>RFC 9562 sortable</span></a>
+          <a href="/ulid">ULID<span>26-char Base32</span></a>
+          <a href="/random-string">Random String<span>custom charset</span></a>
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Avoid modulo bias.</b> Naive <code>byte % alphabet.length</code> skews short alphabets. This generator uses
+          Web Crypto rejection sampling so every character has identical probability. Need API credentials?{' '}
+          <a href="/api-key">API key generator ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div
+    id="rkg-nid-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-nid-toast-msg">Copied</span>
+    <code id="rkg-nid-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+
+  <script>
+    import { calculateEntropy, crackTime, getSecureRandomInt } from '@/lib/crypto'
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    type AlphabetPreset = 'urlsafe' | 'alnum' | 'lowerdigits' | 'nolookalikes' | 'custom'
+
+    const PRESETS: Record<Exclude<AlphabetPreset, 'custom'>, { alphabet: string; label: string }> = {
+      urlsafe: {
+        alphabet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',
+        label: 'A-Za-z0-9_- (standard URL-safe)',
+      },
+      alnum: {
+        alphabet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',
+        label: 'A-Za-z0-9 (alphanumeric)',
+      },
+      lowerdigits: {
+        alphabet: 'abcdefghijklmnopqrstuvwxyz0123456789',
+        label: 'a-z0-9 (lowercase + digits)',
+      },
+      nolookalikes: {
+        alphabet: '346789ABCDEFGHJKLMNPQRTUVWXYabcdefghijkmnpqrtwxyz',
+        label: '49 unambiguous characters',
+      },
+    }
+
+    const presetSelect = document.getElementById('nid-preset') as HTMLSelectElement | null
+    const countSelect = document.getElementById('nid-count') as HTMLSelectElement | null
+    const lengthRange = document.getElementById('nid-length') as HTMLInputElement | null
+    const lengthNum = document.getElementById('nid-length-num') as HTMLInputElement | null
+    const lengthLabel = document.getElementById('nid-length-label')
+    const customWrap = document.getElementById('nid-custom-wrap')
+    const customInput = document.getElementById('nid-custom-alphabet') as HTMLInputElement | null
+    const customNote = document.getElementById('nid-custom-note')
+    const copyAllBtn = document.getElementById('nid-copy-all') as HTMLButtonElement | null
+    const regenBtn = document.getElementById('nid-regen') as HTMLButtonElement | null
+    const exportCsvBtn = document.getElementById('nid-export-csv') as HTMLButtonElement | null
+    const rowsList = document.getElementById('nid-rows') as HTMLElement | null
+
+    const meterEl = document.getElementById('nid-meter')
+    const strengthLabelEl = document.getElementById('nid-strength-label')
+    const entropyBitsEl = document.getElementById('nid-entropy-bits')
+    const crackTimeEl = document.getElementById('nid-crack-time')
+
+    const statEntropyEl = document.getElementById('nid-stat-entropy')
+    const statEntropySubEl = document.getElementById('nid-stat-entropy-sub')
+    const statAlphabetEl = document.getElementById('nid-stat-alphabet')
+    const statAlphabetSubEl = document.getElementById('nid-stat-alphabet-sub')
+    const statCollisionEl = document.getElementById('nid-stat-collision')
+    const statCollisionSubEl = document.getElementById('nid-stat-collision-sub')
+
+    const rateInput = document.getElementById('nid-rate') as HTMLInputElement | null
+    const rateUnitSelect = document.getElementById('nid-rate-unit') as HTMLSelectElement | null
+    const probSelect = document.getElementById('nid-prob') as HTMLSelectElement | null
+    const calcOutputEl = document.getElementById('nid-calc-output')
+
+    const codeJsEl = document.getElementById('nid-code-js')
+    const codePyEl = document.getElementById('nid-code-py')
+    const codeGoEl = document.getElementById('nid-code-go')
+    const codeShEl = document.getElementById('nid-code-sh')
+    const copyCodeBtn = document.getElementById('nid-copy-code') as HTMLButtonElement | null
+
+    const toastEl = document.getElementById('rkg-nid-toast')
+    const toastMsgEl = document.getElementById('rkg-nid-toast-msg')
+    const toastCodeEl = document.getElementById('rkg-nid-toast-code')
+
+    let preset: AlphabetPreset = 'urlsafe'
+    let length = 21
+    let count = 6
+    let values: string[] = []
+    let copiedIndex = -1
+    let copiedTimer: number | null = null
+    let codeCopyTimer: number | null = null
+    let toastTimer: number | null = null
+
+    function showToast(msg: string, snippet?: string): void {
+      if (!toastEl || !toastMsgEl || !toastCodeEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastMsgEl.textContent = msg
+      if (snippet) {
+        toastCodeEl.textContent = snippet.length > 26 ? `${snippet.slice(0, 26)}…` : snippet
+        toastCodeEl.classList.remove('hidden')
+      } else {
+        toastCodeEl.textContent = ''
+        toastCodeEl.classList.add('hidden')
+      }
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1700)
+    }
+
+    function getActiveAlphabet(): { chars: string; label: string } {
+      if (preset !== 'custom') {
+        const p = PRESETS[preset]
+        return { chars: p.alphabet, label: p.label }
+      }
+      const raw = customInput?.value ?? ''
+      const unique = Array.from(new Set(Array.from(raw))).join('')
+      if (unique.length >= 2) {
+        return { chars: unique, label: `Custom (${unique.length} unique chars)` }
+      }
+      return { chars: PRESETS.urlsafe.alphabet, label: 'Fallback URL-safe (enter ≥ 2 unique chars)' }
+    }
+
+    function generateNanoId(len: number, alphabet: string): string {
+      const chars = Array.from(alphabet)
+      let out = ''
+      for (let i = 0; i < len; i++) {
+        out += chars[getSecureRandomInt(chars.length)]
+      }
+      return out
+    }
+
+    function strengthMeta(bits: number): { label: string; segs: number } {
+      if (bits >= 128) return { label: 'Excellent', segs: 8 }
+      if (bits >= 100) return { label: 'Strong', segs: 7 }
+      if (bits >= 80) return { label: 'Good', segs: 6 }
+      if (bits >= 64) return { label: 'Fair', segs: 4 }
+      if (bits >= 40) return { label: 'Weak', segs: 2 }
+      return { label: 'Very Weak', segs: 1 }
+    }
+
+    // Log2-space birthday bound: returns log2(seconds) to reach collision probability p at ratePerSec
+    function collisionLog2Seconds(entropyBits: number, ratePerSec: number, prob: number): { log2Ids: number; log2Secs: number } {
+      const factor = -2 * Math.log(1 - prob)
+      const log2Ids = 0.5 * (entropyBits + Math.log2(factor))
+      const log2Secs = log2Ids - Math.log2(Math.max(ratePerSec, 1e-9))
+      return { log2Ids, log2Secs }
+    }
+
+    function formatDurationFromLog2Seconds(log2Secs: number): string {
+      if (log2Secs < 0) return '< 1 second'
+      if (log2Secs < 100) {
+        const secs = Math.pow(2, log2Secs)
+        if (secs < 60) return `~${Math.max(1, Math.round(secs))} seconds`
+        if (secs < 3600) return `~${Math.round(secs / 60)} minutes`
+        if (secs < 86400) return `~${Math.round(secs / 3600)} hours`
+        if (secs < 31557600) return `~${Math.round(secs / 86400)} days`
+        const years = secs / 31557600
+        if (years < 1e3) return `~${Math.round(years).toLocaleString('en-US')} years`
+        if (years < 1e6) return `~${(years / 1e3).toFixed(1)}K years`
+        if (years < 1e9) return `~${(years / 1e6).toFixed(1)}M years`
+        if (years < 1e12) return `~${(years / 1e9).toFixed(1)}B years`
+        if (years < 1e15) return `~${(years / 1e12).toFixed(1)}T years`
+      }
+      const log10Years = (log2Secs - Math.log2(31557600)) * Math.LOG10E
+      const exp = Math.floor(log10Years)
+      const mantissa = Math.pow(10, log10Years - exp)
+      return `~${mantissa.toFixed(1)}×10^${exp} years`
+    }
+
+    function formatCountFromLog2(log2Ids: number): string {
+      if (log2Ids < 50) {
+        return Math.round(Math.pow(2, log2Ids)).toLocaleString('en-US')
+      }
+      const log10 = log2Ids * Math.LOG10E
+      const exp = Math.floor(log10)
+      const mantissa = Math.pow(10, log10 - exp)
+      return `${mantissa.toFixed(2)}×10^${exp}`
+    }
+
+    function renderCalculator(): void {
+      if (!calcOutputEl) return
+      const { chars } = getActiveAlphabet()
+      const poolSize = Array.from(chars).length
+      const exactBits = length * Math.log2(poolSize)
+
+      const rawRate = Number(rateInput?.value ?? '1000')
+      const rate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 1000
+      const unit = rateUnitSelect?.value ?? 'second'
+      const prob = Number(probSelect?.value ?? '0.01') || 0.01
+
+      const ratePerSec = unit === 'hour' ? rate / 3600 : unit === 'day' ? rate / 86400 : rate
+      const { log2Ids, log2Secs } = collisionLog2Seconds(exactBits, ratePerSec, prob)
+      const durationStr = formatDurationFromLog2Seconds(log2Secs)
+      const idsStr = formatCountFromLog2(log2Ids)
+      const probPct = prob === 0.5 ? '50%' : prob === 0.001 ? '0.1%' : '1%'
+
+      const log2Years = log2Secs - Math.log2(31557600)
+      let verdictCls = 'text-[var(--accent-strong)]'
+      let verdict = '✓ Safe for global production scale'
+      if (log2Years < 0) {
+        verdictCls = 'text-[var(--danger-text)]'
+        verdict = '✗ High collision risk — increase length or alphabet size'
+      } else if (log2Years < 10) {
+        verdictCls = 'text-[var(--warn-text)]'
+        verdict = 'ⓘ Moderate margin — consider 21+ chars for high-volume IDs'
+      }
+
+      const wrap = document.createElement('div')
+      wrap.className = 'space-y-1.5'
+      const lines: Array<[string, string]> = [
+        [verdictCls, verdict],
+        ['text-[var(--foreground)]', `Time to ${probPct}:  ${durationStr}`],
+        ['text-[var(--body)]', `IDs needed:   ~${idsStr} IDs`],
+        ['text-[var(--muted)]', `Entropy:      ${exactBits.toFixed(1)} bits (${length} chars, pool ${poolSize})`],
+      ]
+      for (const [cls, text] of lines) {
+        const div = document.createElement('div')
+        div.className = cls
+        div.textContent = text
+        wrap.appendChild(div)
+      }
+      calcOutputEl.replaceChildren(wrap)
+    }
+
+    function renderStatsAndCode(): void {
+      const { chars, label } = getActiveAlphabet()
+      const poolSize = Array.from(chars).length
+      const bits = calculateEntropy(length, poolSize)
+      const exactBits = length * Math.log2(poolSize)
+      const meta = strengthMeta(bits)
+      const firstId = values[0] ?? ''
+
+      if (meterEl) {
+        const bars = meterEl.querySelectorAll('i')
+        bars.forEach((bar, idx) => bar.classList.toggle('on', idx < meta.segs))
+      }
+      if (strengthLabelEl) strengthLabelEl.textContent = meta.label
+      if (entropyBitsEl) entropyBitsEl.textContent = `${bits} bits`
+      if (crackTimeEl) crackTimeEl.textContent = crackTime(bits)
+
+      if (statEntropyEl) statEntropyEl.textContent = `${bits} bits`
+      if (statEntropySubEl) {
+        statEntropySubEl.textContent = `${length} chars × ${Math.log2(poolSize).toFixed(2)} bits/char`
+      }
+      if (statAlphabetEl) statAlphabetEl.textContent = `${poolSize} chars`
+      if (statAlphabetSubEl) statAlphabetSubEl.textContent = label
+
+      const defaultCollision = collisionLog2Seconds(exactBits, 1000, 0.01)
+      if (statCollisionEl) {
+        statCollisionEl.textContent = formatDurationFromLog2Seconds(defaultCollision.log2Secs)
+      }
+      if (statCollisionSubEl) {
+        statCollisionSubEl.textContent = `~${formatCountFromLog2(defaultCollision.log2Ids)} IDs before 1% chance`
+      }
+
+      if (customNote && preset === 'custom') {
+        const rawLen = Array.from(customInput?.value ?? '').length
+        const uniqueLen = Array.from(new Set(Array.from(customInput?.value ?? ''))).length
+        customNote.textContent =
+          uniqueLen < 2
+            ? 'Enter at least 2 unique characters (using URL-safe fallback until valid).'
+            : rawLen !== uniqueLen
+              ? `Using ${uniqueLen} unique characters (${rawLen - uniqueLen} duplicate removed).`
+              : `Using ${uniqueLen} unique characters (${Math.log2(uniqueLen).toFixed(2)} bits per char).`
+      }
+
+      const isStandard = preset === 'urlsafe'
+      const escapedAlpha = chars.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+
+      if (codeJsEl) {
+        codeJsEl.textContent = isStandard
+          ? `// npm install nanoid
+import { nanoid } from 'nanoid';
+
+const id = nanoid(${length === 21 ? '' : length});
+// → '${firstId}'`
+          : `// npm install nanoid
+import { customAlphabet } from 'nanoid';
+
+const generateId = customAlphabet('${escapedAlpha}', ${length});
+const id = generateId();
+// → '${firstId}'`
+      }
+
+      if (codePyEl) {
+        codePyEl.textContent = isStandard
+          ? `# pip install nanoid
+from nanoid import generate
+
+id_value = generate(size=${length})
+# → '${firstId}'`
+          : `# pip install nanoid
+from nanoid import generate
+
+id_value = generate('${escapedAlpha}', size=${length})
+# → '${firstId}'`
+      }
+
+      if (codeGoEl) {
+        codeGoEl.textContent = isStandard
+          ? `// go get github.com/matoous/go-nanoid/v2
+package main
+
+import (
+  "fmt"
+  gonanoid "github.com/matoous/go-nanoid/v2"
+)
+
+func main() {
+  id, _ := gonanoid.New(${length === 21 ? '' : length})
+  fmt.Println(id)
+  // → ${firstId}
+}`
+          : `// go get github.com/matoous/go-nanoid/v2
+package main
+
+import (
+  "fmt"
+  gonanoid "github.com/matoous/go-nanoid/v2"
+)
+
+func main() {
+  id, _ := gonanoid.Generate("${chars.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}", ${length})
+  fmt.Println(id)
+  // → ${firstId}
+}`
+      }
+
+      if (codeShEl) {
+        codeShEl.textContent = `# Run directly with npx (Node.js)
+npx nanoid --size ${length}${isStandard ? '' : ` --alphabet "${chars.replace(/"/g, '\\"')}"`}
+
+# Sample output
+# ${firstId}`
+      }
+
+      renderCalculator()
+    }
+
+    function syncRowLabels(): void {
+      if (!rowsList) return
+      const items = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-nid-row]'))
+      items.forEach((item, idx) => {
+        const isCopied = idx === copiedIndex
+        item.classList.toggle('is-copied', isCopied)
+        item.classList.toggle('copied', isCopied)
+        const copyEl = item.querySelector<HTMLElement>('[data-row-copy]')
+        if (copyEl) copyEl.textContent = isCopied ? 'Copied ✓' : 'Copy'
+      })
+    }
+
+    function createRowElement(index: number): HTMLButtonElement {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.setAttribute('role', 'listitem')
+      btn.className = 'unit-row'
+      btn.dataset.nidRow = String(index)
+      btn.setAttribute('aria-label', `Copy NanoID ${index + 1}`)
+
+      const code = document.createElement('code')
+      code.className = 'unit-val secret-val'
+      code.dataset.rowVal = ''
+
+      const copySpan = document.createElement('span')
+      copySpan.className = 'unit-copy'
+      copySpan.dataset.rowCopy = ''
+      copySpan.textContent = 'Copy'
+
+      btn.appendChild(code)
+      btn.appendChild(copySpan)
+      return btn
+    }
+
+    function ensureRowCount(target: number): void {
+      if (!rowsList) return
+      const existing = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-nid-row]'))
+      while (existing.length < target) {
+        const el = createRowElement(existing.length)
+        rowsList.appendChild(el)
+        existing.push(el)
+      }
+      while (existing.length > target) {
+        const last = existing.pop()
+        last?.remove()
+      }
+    }
+
+    function regenerate(announce = false): void {
+      if (!rowsList) return
+      const { chars } = getActiveAlphabet()
+      ensureRowCount(count)
+      values = Array.from({ length: count }, () => generateNanoId(length, chars))
+      copiedIndex = -1
+      if (copiedTimer !== null) {
+        window.clearTimeout(copiedTimer)
+        copiedTimer = null
+      }
+
+      const items = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-nid-row]'))
+      items.forEach((item, idx) => {
+        const valEl = item.querySelector<HTMLElement>('[data-row-val]')
+        if (valEl) renderColoredSecret(valEl, values[idx] ?? '')
+      })
+
+      syncRowLabels()
+      renderStatsAndCode()
+      if (announce) showToast('Generated new NanoIDs')
+    }
+
+    function setLength(next: number): void {
+      const clamped = Math.min(64, Math.max(8, Math.round(next) || 21))
+      length = clamped
+      if (lengthRange) lengthRange.value = String(clamped)
+      if (lengthNum) lengthNum.value = String(clamped)
+      if (lengthLabel) lengthLabel.textContent = String(clamped)
+      regenerate(false)
+    }
+
+    function export100Csv(): void {
+      const { chars } = getActiveAlphabet()
+      const bits = calculateEntropy(length, Array.from(chars).length)
+      const batch = Array.from({ length: 100 }, () => generateNanoId(length, chars))
+      const quote = (cell: string | number) => `"${String(cell).replace(/"/g, '""')}"`
+      const csv = [
+        ['nanoid', 'length', 'entropy_bits'].map(quote).join(','),
+        ...batch.map((v) => [quote(v), quote(length), quote(bits)].join(',')),
+      ].join('\n')
+      const blob = new Blob([csv], { type: 'text/csv' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'nanoids.csv'
+      a.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      showToast('Exported 100 NanoIDs', 'nanoids.csv')
+    }
+
+    rowsList?.addEventListener('click', async (event) => {
+      const target = event.target as HTMLElement | null
+      const row = target?.closest<HTMLButtonElement>('[data-nid-row]')
+      if (!row) return
+      const index = Number(row.dataset.nidRow)
+      const value = values[index]
+      if (!value) return
+
+      try {
+        await navigator.clipboard.writeText(value)
+        copiedIndex = index
+        if (copiedTimer !== null) window.clearTimeout(copiedTimer)
+        syncRowLabels()
+        showToast('Copied', value)
+        copiedTimer = window.setTimeout(() => {
+          copiedIndex = -1
+          syncRowLabels()
+          copiedTimer = null
+        }, 1500)
+      } catch (err) {
+        console.error('Failed to copy NanoID:', err)
+      }
+    })
+
+    presetSelect?.addEventListener('change', () => {
+      preset = presetSelect.value as AlphabetPreset
+      customWrap?.classList.toggle('hidden', preset !== 'custom')
+      regenerate(false)
+    })
+
+    countSelect?.addEventListener('change', () => {
+      count = Number(countSelect.value) || 6
+      regenerate(false)
+    })
+
+    lengthRange?.addEventListener('input', () => setLength(Number(lengthRange.value)))
+    lengthNum?.addEventListener('change', () => setLength(Number(lengthNum.value)))
+    customInput?.addEventListener('input', () => regenerate(false))
+
+    rateInput?.addEventListener('input', () => renderCalculator())
+    rateUnitSelect?.addEventListener('change', () => renderCalculator())
+    probSelect?.addEventListener('change', () => renderCalculator())
+
+    copyAllBtn?.addEventListener('click', async () => {
+      if (values.length === 0) return
+      try {
+        await navigator.clipboard.writeText(values.join('\n'))
+        showToast(`Copied all ${values.length} NanoIDs`)
+      } catch (err) {
+        console.error('Failed to copy NanoIDs:', err)
+      }
+    })
+
+    regenBtn?.addEventListener('click', () => regenerate(true))
+    exportCsvBtn?.addEventListener('click', () => export100Csv())
+
+    // Code block tabs + live Copy button
+    const codeCard = document.querySelector<HTMLElement>('.code-tabs-card[data-tabs-root]')
+    if (codeCard) {
+      const tabs = Array.from(codeCard.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+      const panels = Array.from(codeCard.querySelectorAll<HTMLElement>('[data-panel]'))
+
+      codeCard.addEventListener('click', (event) => {
+        const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-tab]')
+        if (!btn) return
+        const targetId = btn.dataset.tab
+        tabs.forEach((tab) => {
+          tab.setAttribute('aria-selected', tab === btn ? 'true' : 'false')
+        })
+        panels.forEach((panel) => {
+          panel.hidden = panel.dataset.panel !== targetId
+        })
+      })
+
+      copyCodeBtn?.addEventListener('click', async () => {
+        const activePanel = panels.find((panel) => !panel.hidden)
+        const text = activePanel?.textContent ?? ''
+        if (!text) return
+        try {
+          await navigator.clipboard.writeText(text)
+          if (codeCopyTimer !== null) window.clearTimeout(codeCopyTimer)
+          copyCodeBtn.textContent = 'Copied ✓'
+          showToast('Copied code snippet')
+          codeCopyTimer = window.setTimeout(() => {
+            copyCodeBtn.textContent = 'Copy'
+            codeCopyTimer = null
+          }, 1600)
+        } catch (err) {
+          console.error('Failed to copy code snippet:', err)
+        }
+      })
+    }
+
+    // Scroll-spy for sticky rail TOC
+    const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      const entries = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1) ?? ''
+          const target = id ? document.getElementById(id) : null
+          return target ? { link, target } : null
+        })
+        .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+      let activeLink: HTMLAnchorElement | null = links[0] ?? null
+      let rafId = 0
+
+      const updateToc = () => {
+        rafId = 0
+        if (entries.length === 0) return
+        let next = entries[0].link
+        for (const entry of entries) {
+          if (entry.target.getBoundingClientRect().top <= 132) {
+            next = entry.link
+          } else {
+            break
+          }
+        }
+        if (next !== activeLink) {
+          if (activeLink) {
+            activeLink.classList.remove('active')
+            activeLink.removeAttribute('aria-current')
+          }
+          next.classList.add('active')
+          next.setAttribute('aria-current', 'location')
+          activeLink = next
+        }
+      }
+
+      const scheduleToc = () => {
+        if (rafId) return
+        rafId = window.requestAnimationFrame(updateToc)
+      }
+
+      window.addEventListener('scroll', scheduleToc, { passive: true })
+      window.addEventListener('resize', scheduleToc, { passive: true })
+      updateToc()
+    }
+
+    // `R` hotkey
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'r' && event.key !== 'R') return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.matches('input, select, textarea') || target.isContentEditable)) return
+      regenerate(true)
+    })
+
+    regenerate(false)
+  </script>
+</BaseLayout>

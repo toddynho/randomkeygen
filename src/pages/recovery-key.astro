@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import RecoveryKeyClient from '@/components/tools/passwords/RecoveryKeyClient'
+---
+
+<BaseLayout
+  title="Recovery Key Generator - Account Recovery Keys | RandomKeygen"
+  description="Generate secure recovery keys like Apple and Google style. Used for account recovery when you lose access to your password or 2FA."
+  keywords={['recovery key', 'account recovery key', 'apple recovery key', 'google recovery key', 'emergency access key']}
+  canonical="https://randomkeygen.com/recovery-key"
+  ogTitle="Recovery Key Generator"
+  ogDescription="Generate secure recovery keys for account backup."
+  ogUrl="https://randomkeygen.com/recovery-key"
+>
+  <RecoveryKeyClient client:load />
+</BaseLayout>

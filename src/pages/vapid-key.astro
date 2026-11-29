@@ -1,0 +1,40 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import VapidKeyPageClient from '@/components/tools/crypto/VapidKeyPageClient'
+
+const softwareApplicationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'VAPID Key Generator',
+  description:
+    'Free VAPID key generator for Web Push notifications. Generate ECDSA P-256 public and private key pairs for the Voluntary Application Server Identification protocol.',
+  url: 'https://randomkeygen.com/vapid-key',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+}
+---
+
+<BaseLayout
+  title="VAPID Key Generator - Generate Web Push Keys | RandomKeygen"
+  description="Free VAPID key generator for Web Push notifications. Generate ECDSA P-256 public and private key pairs for the Voluntary Application Server Identification protocol."
+  keywords={[
+    'vapid key generator',
+    'web push keys',
+    'push notification keys',
+    'applicationServerKey',
+    'ECDSA P-256',
+    'service worker push',
+  ]}
+  canonical="https://randomkeygen.com/vapid-key"
+  ogTitle="VAPID Key Generator - Generate Web Push Keys"
+  ogDescription="Generate VAPID key pairs for Web Push notifications."
+  ogUrl="https://randomkeygen.com/vapid-key"
+  schemas={[softwareApplicationSchema]}
+>
+  <VapidKeyPageClient client:load />
+</BaseLayout>

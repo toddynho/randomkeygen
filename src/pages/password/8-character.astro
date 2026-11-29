@@ -1,0 +1,54 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import EightCharacterClient from '@/components/tools/passwords/EightCharacterClient'
+
+const webApplicationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: '8 Character Password Generator',
+  url: 'https://randomkeygen.com/password/8-character',
+  description:
+    'Generate cryptographically secure 8-character passwords that meet minimum system requirements. Perfect for legacy systems and security policies requiring exactly 8 characters.',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Web Browser',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  featureList: [
+    'Exactly 8 characters long',
+    'Mixed case letters, numbers, symbols',
+    'Cryptographically secure generation',
+    'Meets minimum password requirements',
+    'Instant generation',
+    'Copy to clipboard',
+  ],
+}
+---
+
+<BaseLayout
+  title="8 Character Password Generator & Examples | RandomKeygen"
+  description="Generate random 8-character passwords with uppercase and lowercase letters, numbers, symbols, optional ambiguous-character exclusion, and bulk output."
+  keywords={[
+    '8 character password generator',
+    '8 character password',
+    'password generator 8 characters',
+    'minimum length password',
+    'secure 8 char password',
+    '8-digit password',
+    'eight character password',
+  ]}
+  canonical="https://randomkeygen.com/password/8-character"
+  ogTitle="8 Character Password Generator & Examples"
+  ogDescription="Generate random 8-character passwords with configurable letters, numbers, symbols, and bulk output."
+  ogUrl="https://randomkeygen.com/password/8-character"
+  schemas={[webApplicationSchema]}
+>
+  <EightCharacterClient client:load />
+</BaseLayout>

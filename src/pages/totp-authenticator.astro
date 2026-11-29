@@ -1,0 +1,1435 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Developer Generators', url: '/developer' },
+  { name: 'TOTP Authenticator Generator', url: '/totp-authenticator' },
+]
+
+const totpAuthenticatorAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'TOTP Authenticator Generator',
+  alternateName: '2FA QR Code Generator',
+  description:
+    'Generate TOTP authenticator secrets with QR codes for Google Authenticator, Authy, and other 2FA apps. Complete setup tool for two-factor authentication.',
+  url: 'https://randomkeygen.com/totp-authenticator',
+  applicationCategory: 'SecurityApplication',
+  applicationSubCategory: 'Two-Factor Authentication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  featureList: [
+    'Generate TOTP secret keys',
+    'Create QR codes for easy scanning',
+    'Google Authenticator compatible',
+    'Authy app compatible',
+    'Microsoft Authenticator compatible',
+    'Custom service name and account settings',
+    'RFC 6238 compliant generation',
+    'Real-time TOTP code preview',
+  ],
+  keywords: [
+    'totp authenticator generator',
+    '2fa qr code generator',
+    'google authenticator setup',
+    'totp generator',
+    'authenticator app setup',
+    'two factor authentication',
+    'otp generator',
+    '2fa secret key',
+    'authenticator qr code',
+  ],
+}
+
+const totpAuthenticatorHowToSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: 'How to Set Up TOTP Authenticator',
+  description: 'Complete guide to setting up two-factor authentication with authenticator apps',
+  step: [
+    {
+      '@type': 'HowToStep',
+      name: 'Generate TOTP secret',
+      text: 'Enter your service name and account details, then generate a secure TOTP secret key',
+      url: 'https://randomkeygen.com/totp-authenticator#generate',
+    },
+    {
+      '@type': 'HowToStep',
+      name: 'Scan QR code',
+      text: 'Open your authenticator app (Google Authenticator, Authy, etc.) and scan the generated QR code',
+      url: 'https://randomkeygen.com/totp-authenticator#qr',
+    },
+    {
+      '@type': 'HowToStep',
+      name: 'Verify setup',
+      text: 'Enter the 6-digit code from your authenticator app to verify the setup works correctly',
+      url: 'https://randomkeygen.com/totp-authenticator#verify',
+    },
+    {
+      '@type': 'HowToStep',
+      name: 'Save backup secret',
+      text: 'Store the secret key securely as a backup in case you lose access to your authenticator device',
+      url: 'https://randomkeygen.com/totp-authenticator#backup',
+    },
+  ],
+  totalTime: 'PT3M',
+  supply: [
+    {
+      '@type': 'HowToSupply',
+      name: 'Authenticator app (Google Authenticator, Authy, Microsoft Authenticator)',
+    },
+    {
+      '@type': 'HowToSupply',
+      name: 'Smartphone or device with camera for QR scanning',
+    },
+  ],
+  tool: [
+    {
+      '@type': 'HowToTool',
+      name: 'Web browser with JavaScript enabled',
+    },
+  ],
+}
+
+const APP_COMPATIBILITY = [
+  {
+    app: '1Password',
+    support: 'SHA-1, SHA-256, SHA-512 · 6 or 8 digits · 30s or 60s',
+    note: 'Syncs across devices; auto-fills TOTP codes on desktop & mobile',
+  },
+  {
+    app: 'Google Authenticator',
+    support: 'SHA-1 · 6 digits · 30s (ignores non-default params on some versions)',
+    note: 'Stick to SHA-1, 6 digits, 30s for widest user compatibility',
+  },
+  {
+    app: 'Apple Passwords',
+    support: 'SHA-1, SHA-256, SHA-512 · 6 or 8 digits · 30s or 60s',
+    note: 'Built into iOS, iPadOS & macOS Keychain with native camera scanning',
+  },
+  {
+    app: 'Bitwarden',
+    support: 'SHA-1, SHA-256, SHA-512 · 6 or 8 digits · 30s or 60s',
+    note: 'Full RFC 6238 support across vault apps and standalone Bitwarden Authenticator',
+  },
+  {
+    app: 'Authy',
+    support: 'SHA-1 · 6, 7, or 8 digits · 30s or 60s',
+    note: 'Defaults to SHA-1; avoid SHA-256/512 if your users rely on Authy',
+  },
+] as const
+
+type CodePart =
+  | { type: 'text'; value: string }
+  | { type: 'secret' }
+  | { type: 'issuer' }
+  | { type: 'account' }
+  | { type: 'digits' }
+  | { type: 'period' }
+  | { type: 'alg' }
+  | { type: 'pyAlg' }
+  | { type: 'goAlg' }
+
+function parseCodeTemplate(code: string): CodePart[] {
+  const parts: CodePart[] = []
+  const re = /%%(SECRET|ISSUER|ACCOUNT|DIGITS|PERIOD|ALG|PY_ALG|GO_ALG)%%/g
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = re.exec(code)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: 'text', value: code.slice(lastIndex, match.index) })
+    }
+    const token = match[1]
+    if (token === 'SECRET') parts.push({ type: 'secret' })
+    else if (token === 'ISSUER') parts.push({ type: 'issuer' })
+    else if (token === 'ACCOUNT') parts.push({ type: 'account' })
+    else if (token === 'DIGITS') parts.push({ type: 'digits' })
+    else if (token === 'PERIOD') parts.push({ type: 'period' })
+    else if (token === 'ALG') parts.push({ type: 'alg' })
+    else if (token === 'PY_ALG') parts.push({ type: 'pyAlg' })
+    else parts.push({ type: 'goAlg' })
+    lastIndex = re.lastIndex
+  }
+  if (lastIndex < code.length) {
+    parts.push({ type: 'text', value: code.slice(lastIndex) })
+  }
+  return parts
+}
+
+const CODE_TABS: Array<{ id: string; label: string; code: string }> = [
+  {
+    id: 'node',
+    label: 'Node.js',
+    code: `// npm install otpauth
+import * as OTPAuth from 'otpauth';
+
+const totp = new OTPAuth.TOTP({
+  issuer: '%%ISSUER%%',
+  label: '%%ACCOUNT%%',
+  algorithm: '%%ALG%%',
+  digits: %%DIGITS%%,
+  period: %%PERIOD%%,
+  secret: OTPAuth.Secret.fromBase32('%%SECRET%%'),
+});
+
+// Generate current code & verify user input (±1 step drift window)
+const currentCode = totp.generate();
+const delta = totp.validate({ token: currentCode, window: 1 });
+console.log({ currentCode, valid: delta !== null, uri: totp.toString() });`,
+  },
+  {
+    id: 'python',
+    label: 'Python',
+    code: `# pip install pyotp
+import hashlib
+import pyotp
+
+totp = pyotp.TOTP(
+    '%%SECRET%%',
+    digits=%%DIGITS%%,
+    interval=%%PERIOD%%,
+    digest=hashlib.%%PY_ALG%%,
+)
+
+# Build provisioning URI & verify a code (±1 window tolerance)
+uri = totp.provisioning_uri(name='%%ACCOUNT%%', issuer_name='%%ISSUER%%')
+current_code = totp.now()
+is_valid = totp.verify(current_code, valid_window=1)
+print(current_code, is_valid)`,
+  },
+  {
+    id: 'go',
+    label: 'Go',
+    code: `// go get github.com/pquerna/otp/totp
+package main
+
+import (
+    "fmt"
+    "time"
+    "github.com/pquerna/otp"
+    "github.com/pquerna/otp/totp"
+)
+
+func main() {
+    secret := "%%SECRET%%"
+    opts := totp.ValidateOpts{
+        Period:    %%PERIOD%%,
+        Skew:      1,
+        Digits:    otp.Digits(%%DIGITS%%),
+        Algorithm: otp.%%GO_ALG%%,
+    }
+
+    code, _ := totp.GenerateCodeCustom(secret, time.Now(), opts)
+    valid, _ := totp.ValidateCustom(code, secret, time.Now(), opts)
+    fmt.Printf("code=%s valid=%v\\n", code, valid)
+}`,
+  },
+]
+---
+
+<BaseLayout
+  title="TOTP Authenticator Generator - 2FA QR Code & Secret Key | RandomKeygen"
+  description="Generate TOTP authenticator secrets with QR codes for Google Authenticator, Authy, and other 2FA apps. Complete two-factor authentication setup tool."
+  keywords={[
+    'totp authenticator generator',
+    '2fa qr code generator',
+    'google authenticator setup',
+    'totp generator',
+    'authenticator app setup',
+    'two factor authentication',
+    'otp generator',
+    '2fa secret key',
+  ]}
+  canonical="https://randomkeygen.com/totp-authenticator"
+  ogTitle="TOTP Authenticator Generator - 2FA QR Code & Secret"
+  ogDescription="Generate TOTP authenticator secrets with QR codes for 2FA apps."
+  ogUrl="https://randomkeygen.com/totp-authenticator"
+  schemas={[totpAuthenticatorAppSchema, totpAuthenticatorHowToSchema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Local-only · Web Crypto API
+      </p>
+      <h1>TOTP Authenticator Generator</h1>
+      <p class="lede">
+        Generate RFC 6238 TOTP secrets, live rotating 2FA codes, and scannable <code>otpauth://</code> QR codes
+        entirely in your browser — nothing leaves this device.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="gen-main min-w-0">
+        <section id="generator" class="glass card unit">
+          <div class="unit-head">
+            <h2>TOTP Authenticator</h2>
+            <select id="totp-digits" class="unit-select" aria-label="Code digits">
+              <option value="6" selected>6 digits</option>
+              <option value="8">8 digits</option>
+            </select>
+            <select id="totp-period" class="unit-select" aria-label="Time step period">
+              <option value="30" selected>30s</option>
+              <option value="60">60s</option>
+            </select>
+            <select id="totp-alg" class="unit-select" aria-label="HMAC hash algorithm">
+              <option value="SHA1" selected>SHA1</option>
+              <option value="SHA256">SHA256</option>
+              <option value="SHA512">SHA512</option>
+            </select>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="totp-new-secret" type="button" class="btn-dark">↻ New secret</button>
+          </div>
+
+          <!-- Live RFC 6238 TOTP Code Display + Smooth Countdown Ring -->
+          <div class="totp-live-stage" id="verify">
+            <button
+              id="totp-code-btn"
+              type="button"
+              class="totp-code-btn"
+              aria-label="Copy live TOTP code"
+            >
+              <span class="totp-code-label">Live RFC 6238 code · click to copy</span>
+              <code id="totp-live-code" class="totp-code-value secret-val">--- ---</code>
+              <span id="totp-code-status" class="totp-code-hint">Computed via Web Crypto HMAC</span>
+            </button>
+
+            <div class="totp-ring-wrap" aria-live="off">
+              <svg class="totp-ring" viewBox="0 0 64 64" width="68" height="68" aria-hidden="true">
+                <circle class="totp-ring-track" cx="32" cy="32" r="26" fill="none" stroke-width="5"></circle>
+                <circle
+                  id="totp-ring-progress"
+                  class="totp-ring-progress"
+                  cx="32"
+                  cy="32"
+                  r="26"
+                  fill="none"
+                  stroke-width="5"
+                  stroke-linecap="round"
+                  transform="rotate(-90 32 32)"
+                ></circle>
+              </svg>
+              <div class="totp-ring-center">
+                <span id="totp-seconds" class="totp-ring-sec">30s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Editable Issuer, Account & Base32 Secret Controls -->
+          <div class="unit-controls totp-fields" id="generate">
+            <div class="totp-field-row">
+              <div class="totp-field">
+                <label for="totp-issuer">Issuer</label>
+                <input
+                  id="totp-issuer"
+                  type="text"
+                  value="RandomKeygen"
+                  maxlength="64"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Service name"
+                />
+              </div>
+              <div class="totp-field">
+                <label for="totp-account">Account</label>
+                <input
+                  id="totp-account"
+                  type="text"
+                  value="user@example.com"
+                  maxlength="96"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="user@example.com"
+                />
+              </div>
+            </div>
+
+            <div class="totp-field totp-secret-field" id="backup">
+              <div class="totp-field-head">
+                <label for="totp-secret-input">Base32 Secret (RFC 4648)</label>
+                <button id="totp-copy-secret" type="button" class="totp-inline-copy">Copy secret</button>
+              </div>
+              <input
+                id="totp-secret-input"
+                type="text"
+                value=""
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Paste or generate a Base32 secret (A-Z, 2-7)"
+                class="font-mono"
+              />
+              <p id="totp-secret-error" class="totp-secret-error" hidden>
+                Enter valid Base32 characters (A–Z and 2–7; spaces and = padding are ignored).
+              </p>
+            </div>
+          </div>
+
+          <!-- Copyable otpauth:// URI row -->
+          <div class="unit-rows" role="list" aria-label="TOTP provisioning URI">
+            <button
+              id="totp-uri-row"
+              type="button"
+              role="listitem"
+              class="unit-row"
+              aria-label="Copy otpauth provisioning URI"
+            >
+              <span class="totp-row-tag">URI</span>
+              <code id="totp-uri-val" class="unit-val secret-val"></code>
+              <span id="totp-uri-copy" class="unit-copy">Copy URI</span>
+            </button>
+          </div>
+
+          <div class="unit-foot">
+            <span>RFC 6238 HMAC-<span id="totp-foot-alg">SHA1</span> · <span id="totp-foot-digits">6</span> digits · <span id="totp-foot-period">30s</span> step</span>
+            <span>Press <kbd class="totp-kbd">R</kbd> for a new 160-bit secret</span>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Key strength</small>
+            <strong id="totp-stat-bits">160-bit secret</strong>
+            <small id="totp-stat-bytes">20 random bytes · 32 Base32 chars</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Rotation step</small>
+            <strong id="totp-stat-window">30s window</strong>
+            <small>Synced to UTC Unix epoch time</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Specification</small>
+            <strong>RFC 6238</strong>
+            <small id="totp-stat-spec">HMAC-SHA1 · 6-digit TOTP</small>
+          </div>
+        </div>
+
+        <h2 id="setup">Set up your authenticator</h2>
+        <p class="sub">Three quick steps to enroll any 2FA app and verify the secret matches.</p>
+
+        <div class="steps">
+          <div class="glass-lite step">
+            <div class="step-n">01</div>
+            <strong>Configure &amp; generate</strong>
+            <small>Set your Issuer and Account label, or paste an existing Base32 secret to test its live code.</small>
+          </div>
+          <div class="glass-lite step">
+            <div class="step-n">02</div>
+            <strong>Scan the QR code</strong>
+            <small>Point your authenticator app at the QR card in the sidebar — built locally with zero external requests.</small>
+          </div>
+          <div class="glass-lite step">
+            <div class="step-n">03</div>
+            <strong>Verify &amp; store backup</strong>
+            <small>Confirm your phone shows the exact same live code above, then save the Base32 secret or backup codes offline.</small>
+          </div>
+        </div>
+
+        <div class="glass decision" aria-label="Authenticator app compatibility">
+          <div class="th">
+            <span>App</span>
+            <span>Parameter support</span>
+            <span>Compatibility note</span>
+          </div>
+          {APP_COMPATIBILITY.map((row) => (
+            <div>
+              <b>{row.app}</b>
+              <span>{row.support}</span>
+              <span class="warn">{row.note}</span>
+            </div>
+          ))}
+        </div>
+
+        <h2 id="code">Verify TOTP in code</h2>
+        <p class="sub">Live-synced to your current secret, issuer, algorithm, digits, and period.</p>
+
+        <div class="glass code-tabs-card" data-totp-code-tabs>
+          <div class="gen-tabs" role="tablist" aria-label="TOTP code examples">
+            {CODE_TABS.map((tab, index) => (
+              <button
+                type="button"
+                role="tab"
+                id={`totp-tab-${tab.id}`}
+                aria-controls={`totp-panel-${tab.id}`}
+                data-tab={tab.id}
+                aria-selected={index === 0 ? 'true' : 'false'}
+              >
+                {tab.label}
+              </button>
+            ))}
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="totp-copy-code" type="button" class="btn-sm">Copy</button>
+          </div>
+          {CODE_TABS.map((tab, index) => (
+            <pre
+              id={`totp-panel-${tab.id}`}
+              role="tabpanel"
+              aria-labelledby={`totp-tab-${tab.id}`}
+              data-panel={tab.id}
+              hidden={index !== 0}
+            ><code>{parseCodeTemplate(tab.code).map((part) => {
+              if (part.type === 'secret') return <span data-code-secret>JBSWY3DPEHPK3PXP</span>
+              if (part.type === 'issuer') return <span data-code-issuer>RandomKeygen</span>
+              if (part.type === 'account') return <span data-code-account>user@example.com</span>
+              if (part.type === 'digits') return <span data-code-digits>6</span>
+              if (part.type === 'period') return <span data-code-period>30</span>
+              if (part.type === 'alg') return <span data-code-alg>SHA1</span>
+              if (part.type === 'pyAlg') return <span data-code-py-alg>sha1</span>
+              if (part.type === 'goAlg') return <span data-code-go-alg>AlgorithmSHA1</span>
+              return part.value
+            })}</code></pre>
+          ))}
+        </div>
+
+        <div class="related">
+          <div class="related-grid three-up">
+            <a class="glass-lite" href="/totp-secret">
+              <strong>TOTP secret generator →</strong>
+              <small>Bulk Base32 secrets without QR setup</small>
+            </a>
+            <a class="glass-lite" href="/backup-codes">
+              <strong>2FA backup codes →</strong>
+              <small>Single-use recovery codes for lost devices</small>
+            </a>
+            <a class="glass-lite" href="/totp-generator">
+              <strong>TOTP code calculator →</strong>
+              <small>Quickly verify codes from any Base32 key</small>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="gen-rail" aria-label="2FA QR code and page navigation">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">On this page</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator &amp; live code</a></li>
+            <li><a href="#setup">Setup &amp; compatibility</a></li>
+            <li><a href="#code">Verify in code</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass qr-card" id="qr">
+          <div class="qr-card-head">
+            <p class="qr-card-title">Scan to add 2FA</p>
+            <small class="qr-card-sub">Encodes the live <code>otpauth://</code> URI locally — never uploaded.</small>
+          </div>
+          <div id="totp-qr-box" class="qr-box" role="img" aria-label="Scannable TOTP 2FA QR code"></div>
+          <div class="totp-qr-meta">
+            <strong id="totp-qr-issuer">RandomKeygen</strong>
+            <span id="totp-qr-account">user@example.com</span>
+          </div>
+          <div class="qr-actions">
+            <button id="totp-download-png" type="button" class="primary">Download QR PNG</button>
+          </div>
+        </div>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">2FA &amp; TOTP TOOLS</p>
+          <a href="/totp-secret">TOTP Secret<span>Base32 keys</span></a>
+          <a href="/totp-generator">TOTP Generator<span>code calculator</span></a>
+          <a href="/backup-codes">Backup Codes<span>recovery set</span></a>
+          <a href="/base32-encode">Base32 Encode<span>RFC 4648</span></a>
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Treat the secret like a password.</b> Anyone who scans this QR code can generate your 2FA codes. Always issue{' '}
+          <a href="/backup-codes">single-use backup codes ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div
+    id="rkg-totp-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-totp-toast-msg">Copied</span>
+    <code id="rkg-totp-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+
+  <script>
+    import { encode } from 'uqr'
+    import { generators } from '@/lib/crypto'
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    type TotpAlgorithm = 'SHA1' | 'SHA256' | 'SHA512'
+
+    const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+    const SVG_NS = 'http://www.w3.org/2000/svg'
+    const RING_RADIUS = 26
+    const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
+
+    const digitsSelect = document.getElementById('totp-digits') as HTMLSelectElement | null
+    const periodSelect = document.getElementById('totp-period') as HTMLSelectElement | null
+    const algSelect = document.getElementById('totp-alg') as HTMLSelectElement | null
+    const newSecretBtn = document.getElementById('totp-new-secret') as HTMLButtonElement | null
+
+    const issuerInput = document.getElementById('totp-issuer') as HTMLInputElement | null
+    const accountInput = document.getElementById('totp-account') as HTMLInputElement | null
+    const secretInput = document.getElementById('totp-secret-input') as HTMLInputElement | null
+    const secretErrorEl = document.getElementById('totp-secret-error')
+    const copySecretBtn = document.getElementById('totp-copy-secret') as HTMLButtonElement | null
+
+    const codeBtn = document.getElementById('totp-code-btn') as HTMLButtonElement | null
+    const liveCodeEl = document.getElementById('totp-live-code')
+    const codeStatusEl = document.getElementById('totp-code-status')
+    const ringProgressEl = document.getElementById('totp-ring-progress') as SVGCircleElement | null
+    const secondsEl = document.getElementById('totp-seconds')
+
+    const uriRow = document.getElementById('totp-uri-row') as HTMLButtonElement | null
+    const uriValEl = document.getElementById('totp-uri-val')
+    const uriCopyEl = document.getElementById('totp-uri-copy')
+
+    const footAlgEl = document.getElementById('totp-foot-alg')
+    const footDigitsEl = document.getElementById('totp-foot-digits')
+    const footPeriodEl = document.getElementById('totp-foot-period')
+
+    const statBitsEl = document.getElementById('totp-stat-bits')
+    const statBytesEl = document.getElementById('totp-stat-bytes')
+    const statWindowEl = document.getElementById('totp-stat-window')
+    const statSpecEl = document.getElementById('totp-stat-spec')
+
+    const qrBox = document.getElementById('totp-qr-box')
+    const qrIssuerEl = document.getElementById('totp-qr-issuer')
+    const qrAccountEl = document.getElementById('totp-qr-account')
+    const downloadPngBtn = document.getElementById('totp-download-png') as HTMLButtonElement | null
+
+    const toastEl = document.getElementById('rkg-totp-toast')
+    const toastMsgEl = document.getElementById('rkg-totp-toast-msg')
+    const toastCodeEl = document.getElementById('rkg-totp-toast-code')
+
+    let digits: 6 | 8 = 6
+    let period: 30 | 60 = 30
+    let algorithm: TotpAlgorithm = 'SHA1'
+    let rawSecret = ''
+    let currentCode = ''
+    let currentUri = ''
+    let lastCounter = -1
+    let computeVersion = 0
+    let toastTimer: number | null = null
+    let uriCopyTimer: number | null = null
+    let secretCopyTimer: number | null = null
+
+    if (ringProgressEl) {
+      ringProgressEl.style.strokeDasharray = `${RING_CIRCUMFERENCE}`
+      ringProgressEl.style.strokeDashoffset = '0'
+    }
+
+    function showToast(msg: string, snippet?: string): void {
+      if (!toastEl || !toastMsgEl || !toastCodeEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastMsgEl.textContent = msg
+      if (snippet) {
+        toastCodeEl.textContent = snippet.length > 28 ? `${snippet.slice(0, 28)}…` : snippet
+        toastCodeEl.classList.remove('hidden')
+      } else {
+        toastCodeEl.textContent = ''
+        toastCodeEl.classList.add('hidden')
+      }
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1700)
+    }
+
+    function normalizeBase32(input: string): string {
+      return input.toUpperCase().replace(/[\s\-=]+/g, '')
+    }
+
+    function decodeBase32(input: string): Uint8Array | null {
+      const clean = normalizeBase32(input)
+      if (!clean) return null
+      let bits = 0
+      let value = 0
+      const out: number[] = []
+
+      for (let i = 0; i < clean.length; i++) {
+        const idx = BASE32_ALPHABET.indexOf(clean[i])
+        if (idx === -1) return null
+        value = (value << 5) | idx
+        bits += 5
+        if (bits >= 8) {
+          bits -= 8
+          out.push((value >>> bits) & 0xff)
+        }
+      }
+
+      if (out.length === 0) return null
+      return new Uint8Array(out)
+    }
+
+    function webCryptoHashName(alg: TotpAlgorithm): 'SHA-1' | 'SHA-256' | 'SHA-512' {
+      if (alg === 'SHA256') return 'SHA-256'
+      if (alg === 'SHA512') return 'SHA-512'
+      return 'SHA-1'
+    }
+
+    async function computeTotpCode(
+      keyBytes: Uint8Array,
+      counter: number,
+      codeDigits: 6 | 8,
+      alg: TotpAlgorithm,
+    ): Promise<string> {
+      const counterBuf = new ArrayBuffer(8)
+      const view = new DataView(counterBuf)
+      view.setUint32(0, Math.floor(counter / 0x100000000), false)
+      view.setUint32(4, counter >>> 0, false)
+
+      const keyBuffer = new Uint8Array(keyBytes).buffer
+      const cryptoKey = await crypto.subtle.importKey(
+        'raw',
+        keyBuffer,
+        { name: 'HMAC', hash: { name: webCryptoHashName(alg) } },
+        false,
+        ['sign'],
+      )
+
+      const signature = await crypto.subtle.sign('HMAC', cryptoKey, counterBuf)
+      const hmac = new Uint8Array(signature)
+      const offset = hmac[hmac.length - 1] & 0x0f
+      const binary =
+        ((hmac[offset] & 0x7f) << 24) |
+        ((hmac[offset + 1] & 0xff) << 16) |
+        ((hmac[offset + 2] & 0xff) << 8) |
+        (hmac[offset + 3] & 0xff)
+
+      const mod = codeDigits === 8 ? 100_000_000 : 1_000_000
+      return String(binary % mod).padStart(codeDigits, '0')
+    }
+
+    function formatDisplayCode(code: string): string {
+      if (code.length === 8) return `${code.slice(0, 4)} ${code.slice(4)}`
+      if (code.length === 6) return `${code.slice(0, 3)} ${code.slice(3)}`
+      return code
+    }
+
+    function buildOtpAuthUri(cleanSecret: string): string {
+      const issuer = (issuerInput?.value.trim() || 'RandomKeygen')
+      const account = (accountInput?.value.trim() || 'user@example.com')
+      const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(account)}`
+      const params = new URLSearchParams({
+        secret: cleanSecret,
+        issuer,
+        algorithm,
+        digits: String(digits),
+        period: String(period),
+      })
+      return `otpauth://totp/${label}?${params.toString()}`
+    }
+
+    function renderQrSvg(uri: string): void {
+      if (!qrBox) return
+      if (!uri) {
+        qrBox.textContent = ''
+        const msg = document.createElement('code')
+        msg.textContent = 'Enter a valid Base32 secret to render QR'
+        qrBox.appendChild(msg)
+        return
+      }
+
+      const qr = encode(uri, { ecc: 'M', border: 4 })
+      const size = qr.size
+
+      const svg = document.createElementNS(SVG_NS, 'svg')
+      svg.setAttribute('viewBox', `0 0 ${size} ${size}`)
+      svg.setAttribute('width', '100%')
+      svg.setAttribute('height', '100%')
+      svg.setAttribute('shape-rendering', 'crispEdges')
+      svg.setAttribute('aria-hidden', 'true')
+
+      const bg = document.createElementNS(SVG_NS, 'rect')
+      bg.setAttribute('x', '0')
+      bg.setAttribute('y', '0')
+      bg.setAttribute('width', String(size))
+      bg.setAttribute('height', String(size))
+      bg.setAttribute('fill', '#ffffff')
+      svg.appendChild(bg)
+
+      const pathParts: string[] = []
+      for (let y = 0; y < size; y++) {
+        const row = qr.data[y]
+        for (let x = 0; x < size; x++) {
+          if (row[x]) pathParts.push(`M${x},${y}h1v1h-1z`)
+        }
+      }
+
+      const path = document.createElementNS(SVG_NS, 'path')
+      path.setAttribute('d', pathParts.join(''))
+      path.setAttribute('fill', '#111318')
+      svg.appendChild(path)
+
+      qrBox.textContent = ''
+      qrBox.appendChild(svg)
+      const issuer = issuerInput?.value.trim() || 'RandomKeygen'
+      qrBox.setAttribute('aria-label', `TOTP 2FA QR code for ${issuer}`)
+    }
+
+    function syncCodeExamples(cleanSecret: string): void {
+      const issuer = issuerInput?.value.trim() || 'RandomKeygen'
+      const account = accountInput?.value.trim() || 'user@example.com'
+      const pyAlg = algorithm === 'SHA256' ? 'sha256' : algorithm === 'SHA512' ? 'sha512' : 'sha1'
+      const goAlg =
+        algorithm === 'SHA256' ? 'AlgorithmSHA256' : algorithm === 'SHA512' ? 'AlgorithmSHA512' : 'AlgorithmSHA1'
+
+      document.querySelectorAll<HTMLElement>('[data-code-secret]').forEach((el) => {
+        el.textContent = cleanSecret || 'JBSWY3DPEHPK3PXP'
+      })
+      document.querySelectorAll<HTMLElement>('[data-code-issuer]').forEach((el) => {
+        el.textContent = issuer.replace(/['"\\]/g, '')
+      })
+      document.querySelectorAll<HTMLElement>('[data-code-account]').forEach((el) => {
+        el.textContent = account.replace(/['"\\]/g, '')
+      })
+      document.querySelectorAll<HTMLElement>('[data-code-digits]').forEach((el) => {
+        el.textContent = String(digits)
+      })
+      document.querySelectorAll<HTMLElement>('[data-code-period]').forEach((el) => {
+        el.textContent = String(period)
+      })
+      document.querySelectorAll<HTMLElement>('[data-code-alg]').forEach((el) => {
+        el.textContent = algorithm
+      })
+      document.querySelectorAll<HTMLElement>('[data-code-py-alg]').forEach((el) => {
+        el.textContent = pyAlg
+      })
+      document.querySelectorAll<HTMLElement>('[data-code-go-alg]').forEach((el) => {
+        el.textContent = goAlg
+      })
+    }
+
+    function updateMetadataAndStats(keyBytes: Uint8Array | null, cleanSecret: string): void {
+      const issuer = issuerInput?.value.trim() || 'RandomKeygen'
+      const account = accountInput?.value.trim() || 'user@example.com'
+
+      if (qrIssuerEl) qrIssuerEl.textContent = issuer
+      if (qrAccountEl) qrAccountEl.textContent = account
+
+      if (footAlgEl) footAlgEl.textContent = algorithm
+      if (footDigitsEl) footDigitsEl.textContent = String(digits)
+      if (footPeriodEl) footPeriodEl.textContent = `${period}s`
+
+      if (statWindowEl) statWindowEl.textContent = `${period}s window`
+      if (statSpecEl) statSpecEl.textContent = `HMAC-${algorithm} · ${digits}-digit TOTP`
+
+      if (keyBytes) {
+        const bits = keyBytes.length * 8
+        if (statBitsEl) statBitsEl.textContent = `${bits}-bit secret`
+        if (statBytesEl) statBytesEl.textContent = `${keyBytes.length} random bytes · ${cleanSecret.length} Base32 chars`
+      } else {
+        if (statBitsEl) statBitsEl.textContent = 'Invalid secret'
+        if (statBytesEl) statBytesEl.textContent = 'Requires valid RFC 4648 Base32'
+      }
+    }
+
+    async function refreshTotpCode(force = false): Promise<void> {
+      const nowSec = Math.floor(Date.now() / 1000)
+      const counter = Math.floor(nowSec / period)
+      if (!force && counter === lastCounter && currentCode) return
+
+      const keyBytes = decodeBase32(rawSecret)
+      if (!keyBytes) {
+        currentCode = ''
+        lastCounter = -1
+        if (liveCodeEl) liveCodeEl.textContent = digits === 8 ? '---- ----' : '--- ---'
+        if (codeStatusEl) codeStatusEl.textContent = 'Fix Base32 secret to compute live code'
+        return
+      }
+
+      lastCounter = counter
+      const version = ++computeVersion
+      try {
+        const code = await computeTotpCode(keyBytes, counter, digits, algorithm)
+        if (version !== computeVersion) return
+        currentCode = code
+        if (liveCodeEl) {
+          renderColoredSecret(liveCodeEl, formatDisplayCode(code))
+        }
+        if (codeStatusEl) {
+          codeStatusEl.textContent = `HMAC-${algorithm} · step #${counter.toLocaleString('en-US')}`
+        }
+      } catch (err) {
+        console.error('Failed to compute TOTP code:', err)
+        if (liveCodeEl) liveCodeEl.textContent = 'Error'
+      }
+    }
+
+    function syncAll(forceCode = true): void {
+      const cleanSecret = normalizeBase32(rawSecret)
+      const keyBytes = decodeBase32(rawSecret)
+      const isValid = keyBytes !== null
+
+      if (secretErrorEl) {
+        secretErrorEl.hidden = isValid || rawSecret.trim().length === 0
+      }
+
+      currentUri = isValid ? buildOtpAuthUri(cleanSecret) : ''
+      if (uriValEl) {
+        if (currentUri) {
+          renderColoredSecret(uriValEl, currentUri)
+        } else {
+          uriValEl.textContent = 'Enter a valid Base32 secret to build otpauth:// URI'
+        }
+      }
+
+      updateMetadataAndStats(keyBytes, cleanSecret)
+      renderQrSvg(currentUri)
+      syncCodeExamples(isValid ? cleanSecret : '')
+      void refreshTotpCode(forceCode)
+    }
+
+    function generateNewSecret(announce = false): void {
+      rawSecret = generators.totpSecret(20)
+      if (secretInput) secretInput.value = rawSecret
+      syncAll(true)
+      if (announce) showToast('Generated new 160-bit TOTP secret')
+    }
+
+    function tickCountdown(): void {
+      const nowMs = Date.now()
+      const periodMs = period * 1000
+      const elapsedMs = nowMs % periodMs
+      const remainingMs = periodMs - elapsedMs
+      const remainingSec = Math.max(1, Math.ceil(remainingMs / 1000))
+      const fraction = remainingMs / periodMs
+
+      if (ringProgressEl) {
+        const offset = RING_CIRCUMFERENCE * (1 - fraction)
+        ringProgressEl.style.strokeDashoffset = `${offset}`
+        ringProgressEl.classList.toggle('is-expiring', remainingSec <= 5)
+      }
+
+      if (secondsEl) {
+        secondsEl.textContent = `${remainingSec}s`
+        secondsEl.classList.toggle('is-expiring', remainingSec <= 5)
+      }
+
+      const counter = Math.floor(nowMs / 1000 / period)
+      if (counter !== lastCounter) {
+        void refreshTotpCode(false)
+      }
+
+      window.requestAnimationFrame(tickCountdown)
+    }
+
+    function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+      if (ctx.measureText(text).width <= maxWidth) return [text]
+      const lines: string[] = []
+      let current = ''
+      for (const ch of text) {
+        if (ctx.measureText(current + ch).width > maxWidth && current.length > 0) {
+          lines.push(current)
+          current = ch
+        } else {
+          current += ch
+        }
+      }
+      if (current) lines.push(current)
+      return lines
+    }
+
+    function downloadQrPng(): void {
+      if (!currentUri) {
+        showToast('Enter a valid Base32 secret first')
+        return
+      }
+      const cleanSecret = normalizeBase32(rawSecret)
+      const issuer = issuerInput?.value.trim() || 'RandomKeygen'
+      const account = accountInput?.value.trim() || 'user@example.com'
+      const qr = encode(currentUri, { ecc: 'M', border: 4 })
+
+      const width = 600
+      const height = 720
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, width, height)
+
+      ctx.strokeStyle = '#e5e7eb'
+      ctx.lineWidth = 2
+      ctx.strokeRect(18, 18, width - 36, height - 36)
+
+      ctx.fillStyle = '#0b6b4a'
+      ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText('SCAN TO ADD 2FA', width / 2, 58)
+
+      ctx.fillStyle = '#111318'
+      ctx.font = '700 26px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+      const titleText = issuer.length > 28 ? `${issuer.slice(0, 28)}…` : issuer
+      ctx.fillText(titleText, width / 2, 92)
+
+      ctx.fillStyle = '#5e626d'
+      ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+      const subText = account.length > 40 ? `${account.slice(0, 40)}…` : account
+      ctx.fillText(subText, width / 2, 118)
+
+      const maxQrPx = 396
+      const modulePx = Math.max(4, Math.floor(maxQrPx / qr.size))
+      const qrPx = modulePx * qr.size
+      const originX = Math.floor((width - qrPx) / 2)
+      const originY = 140
+
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(originX, originY, qrPx, qrPx)
+      ctx.fillStyle = '#111318'
+      for (let y = 0; y < qr.size; y++) {
+        const row = qr.data[y]
+        for (let x = 0; x < qr.size; x++) {
+          if (row[x]) {
+            ctx.fillRect(originX + x * modulePx, originY + y * modulePx, modulePx, modulePx)
+          }
+        }
+      }
+
+      const captionY = originY + qrPx + 28
+      ctx.fillStyle = '#5e626d'
+      ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+      ctx.fillText(`BASE32 SECRET · ${algorithm} · ${digits} DIGITS · ${period}S`, width / 2, captionY)
+
+      ctx.fillStyle = '#111318'
+      ctx.font = '600 16px ui-monospace, SFMono-Regular, Menlo, monospace'
+      const secretLines = wrapLines(ctx, cleanSecret, width - 96).slice(0, 2)
+      secretLines.forEach((line, idx) => {
+        ctx.fillText(line, width / 2, captionY + 26 + idx * 22)
+      })
+
+      ctx.fillStyle = '#6c707c'
+      ctx.font = '500 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+      ctx.fillText('Keep this backup card private — scan with any RFC 6238 authenticator app', width / 2, height - 34)
+
+      canvas.toBlob((blob) => {
+        if (!blob) return
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = 'totp-2fa-qr.png'
+        a.click()
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+        showToast('Downloaded', 'totp-2fa-qr.png')
+      }, 'image/png')
+    }
+
+    digitsSelect?.addEventListener('change', () => {
+      digits = digitsSelect.value === '8' ? 8 : 6
+      syncAll(true)
+    })
+
+    periodSelect?.addEventListener('change', () => {
+      period = periodSelect.value === '60' ? 60 : 30
+      lastCounter = -1
+      syncAll(true)
+    })
+
+    algSelect?.addEventListener('change', () => {
+      const val = algSelect.value
+      algorithm = val === 'SHA256' || val === 'SHA512' ? val : 'SHA1'
+      syncAll(true)
+    })
+
+    newSecretBtn?.addEventListener('click', () => generateNewSecret(true))
+
+    issuerInput?.addEventListener('input', () => syncAll(false))
+    accountInput?.addEventListener('input', () => syncAll(false))
+    secretInput?.addEventListener('input', () => {
+      rawSecret = secretInput.value
+      syncAll(true)
+    })
+
+    codeBtn?.addEventListener('click', async () => {
+      if (!currentCode) return
+      try {
+        await navigator.clipboard.writeText(currentCode)
+        showToast('Copied TOTP code', formatDisplayCode(currentCode))
+      } catch (err) {
+        console.error('Failed to copy TOTP code:', err)
+      }
+    })
+
+    copySecretBtn?.addEventListener('click', async () => {
+      const clean = normalizeBase32(rawSecret)
+      if (!clean) return
+      try {
+        await navigator.clipboard.writeText(clean)
+        if (secretCopyTimer !== null) window.clearTimeout(secretCopyTimer)
+        copySecretBtn.textContent = 'Copied ✓'
+        showToast('Copied Base32 secret', clean)
+        secretCopyTimer = window.setTimeout(() => {
+          copySecretBtn.textContent = 'Copy secret'
+          secretCopyTimer = null
+        }, 1600)
+      } catch (err) {
+        console.error('Failed to copy Base32 secret:', err)
+      }
+    })
+
+    uriRow?.addEventListener('click', async () => {
+      if (!currentUri) return
+      try {
+        await navigator.clipboard.writeText(currentUri)
+        if (uriCopyTimer !== null) window.clearTimeout(uriCopyTimer)
+        uriRow.classList.add('is-copied')
+        if (uriCopyEl) uriCopyEl.textContent = 'Copied ✓'
+        showToast('Copied otpauth:// URI')
+        uriCopyTimer = window.setTimeout(() => {
+          uriRow.classList.remove('is-copied')
+          if (uriCopyEl) uriCopyEl.textContent = 'Copy URI'
+          uriCopyTimer = null
+        }, 1600)
+      } catch (err) {
+        console.error('Failed to copy URI:', err)
+      }
+    })
+
+    downloadPngBtn?.addEventListener('click', () => downloadQrPng())
+
+    // Code tabs + copy button
+    const codeTabsRoot = document.querySelector<HTMLElement>('[data-totp-code-tabs]')
+    const copyCodeBtn = document.getElementById('totp-copy-code') as HTMLButtonElement | null
+    if (codeTabsRoot) {
+      const tabBtns = Array.from(codeTabsRoot.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+      const panels = Array.from(codeTabsRoot.querySelectorAll<HTMLElement>('[data-panel]'))
+      codeTabsRoot.addEventListener('click', (event) => {
+        const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-tab]')
+        if (!btn) return
+        const target = btn.dataset.tab
+        tabBtns.forEach((t) => t.setAttribute('aria-selected', String(t === btn)))
+        panels.forEach((p) => {
+          p.hidden = p.dataset.panel !== target
+        })
+      })
+    }
+
+    copyCodeBtn?.addEventListener('click', async () => {
+      if (!codeTabsRoot) return
+      const activePanel = codeTabsRoot.querySelector<HTMLElement>('[data-panel]:not([hidden])')
+      const text = activePanel?.textContent ?? ''
+      if (!text) return
+      try {
+        await navigator.clipboard.writeText(text)
+        copyCodeBtn.textContent = 'Copied ✓'
+        showToast('Copied code snippet')
+        window.setTimeout(() => {
+          copyCodeBtn.textContent = 'Copy'
+        }, 1600)
+      } catch (err) {
+        console.error('Failed to copy code:', err)
+      }
+    })
+
+    // Scroll-spy for sticky rail TOC
+    const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      const entries = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1) ?? ''
+          const target = id ? document.getElementById(id) : null
+          return target ? { link, target } : null
+        })
+        .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+      let activeLink: HTMLAnchorElement | null = links[0] ?? null
+      let rafId = 0
+
+      const updateToc = () => {
+        rafId = 0
+        if (entries.length === 0) return
+        let next = entries[0].link
+        for (const entry of entries) {
+          if (entry.target.getBoundingClientRect().top <= 132) {
+            next = entry.link
+          } else {
+            break
+          }
+        }
+        if (next !== activeLink) {
+          if (activeLink) {
+            activeLink.classList.remove('active')
+            activeLink.removeAttribute('aria-current')
+          }
+          next.classList.add('active')
+          next.setAttribute('aria-current', 'location')
+          activeLink = next
+        }
+      }
+
+      const scheduleToc = () => {
+        if (rafId) return
+        rafId = window.requestAnimationFrame(updateToc)
+      }
+
+      window.addEventListener('scroll', scheduleToc, { passive: true })
+      window.addEventListener('resize', scheduleToc, { passive: true })
+      updateToc()
+    }
+
+    // `R` hotkey for new secret
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'r' && event.key !== 'R') return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.matches('input, select, textarea') || target.isContentEditable)) return
+      generateNewSecret(true)
+    })
+
+    generateNewSecret(false)
+    window.requestAnimationFrame(tickCountdown)
+  </script>
+
+  <style>
+    .totp-live-stage {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--hairline);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 55%, transparent), transparent);
+    }
+
+    .totp-code-btn {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 8px 12px;
+      margin: -8px -12px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+
+    .totp-code-btn:hover {
+      background: var(--tint-hover);
+    }
+
+    .totp-code-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .totp-code-value {
+      font-family: var(--font-ibm-plex-mono), monospace;
+      font-size: clamp(2.125rem, 5vw, 3rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.06em;
+      color: var(--foreground);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'liga' 0, 'calt' 0, 'zero' 1;
+    }
+
+    .totp-code-hint {
+      font-size: 0.78125rem;
+      color: var(--muted);
+    }
+
+    .totp-ring-wrap {
+      position: relative;
+      flex-shrink: 0;
+      width: 68px;
+      height: 68px;
+      display: grid;
+      place-items: center;
+    }
+
+    .totp-ring {
+      display: block;
+    }
+
+    .totp-ring-track {
+      stroke: var(--hairline);
+    }
+
+    .totp-ring-progress {
+      stroke: var(--accent);
+      transition: stroke 200ms ease;
+    }
+
+    .totp-ring-progress.is-expiring {
+      stroke: var(--destructive);
+    }
+
+    .totp-ring-center {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .totp-ring-sec {
+      font-family: var(--font-ibm-plex-mono), monospace;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--foreground);
+    }
+
+    .totp-ring-sec.is-expiring {
+      color: var(--danger-text);
+    }
+
+    .totp-fields {
+      display: grid;
+      gap: 12px;
+      padding: 16px 20px;
+    }
+
+    .totp-field-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .totp-field {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .totp-field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .totp-field label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .totp-field input {
+      width: 100%;
+      min-width: 0;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--input-bg);
+      color: var(--foreground);
+      font-size: 0.90625rem;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+
+    .totp-field input:focus {
+      border-color: var(--accent);
+    }
+
+    .totp-inline-copy {
+      border: 0;
+      background: transparent;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.78125rem;
+      font-weight: 600;
+      color: var(--accent-strong);
+      cursor: pointer;
+    }
+
+    .totp-inline-copy:hover {
+      background: var(--accent-soft);
+    }
+
+    .totp-secret-error {
+      margin: 2px 0 0;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--danger-text);
+    }
+
+    .totp-row-tag {
+      flex-shrink: 0;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-family: var(--font-space-grotesk), system-ui, sans-serif;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .totp-kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      background: var(--glass-lite);
+      font-family: var(--font-ibm-plex-mono), monospace;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--foreground);
+    }
+
+    .totp-qr-meta {
+      padding: 10px 18px 0;
+      text-align: center;
+    }
+
+    .totp-qr-meta strong {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--foreground);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .totp-qr-meta span {
+      display: block;
+      font-size: 0.78125rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 639px) {
+      .totp-live-stage {
+        padding: 16px 14px;
+      }
+
+      .totp-fields {
+        padding: 14px;
+      }
+
+      .totp-field-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</BaseLayout>

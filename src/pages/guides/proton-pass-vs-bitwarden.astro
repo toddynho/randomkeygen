@@ -1,0 +1,706 @@
+---
+import GuideLayout from '@/layouts/GuideLayout.astro'
+import GuideCallout from '@/components/astro/GuideCallout.astro'
+import GuideCodeBlock from '@/components/astro/GuideCodeBlock.astro'
+
+const toc = [
+  { id: 'verdict', label: 'The short answer' },
+  { id: 'at-a-glance', label: 'Architecture comparison at a glance' },
+  { id: 'cryptography', label: 'Cryptographic architecture: key hierarchy and ciphers' },
+  { id: 'metadata', label: 'Encrypted metadata and why URLs matter' },
+  { id: 'aliases', label: 'Hide-My-Email aliases vs external alias hooks' },
+  { id: 'open-source-jurisdiction', label: 'Open source, audits, jurisdiction, and self-hosting' },
+  { id: 'passkeys-totp', label: 'Passkeys, TOTP, and free vs paid boundaries' },
+  { id: 'cli-developer', label: 'CLI and developer ergonomics' },
+  { id: 'portability', label: 'Import, export, and exit portability' },
+  { id: 'decision-matrix', label: 'Which one should you choose?' },
+  { id: 'sources', label: 'Primary sources' },
+  { id: 'faq', label: 'Frequently asked questions' },
+]
+
+const comparisonRows = [
+  {
+    dimension: 'Key derivation (KDF)',
+    proton: 'bcrypt (OpenPGP User Key) + SRP auth; HKDF-SHA256 subkeys; Argon2id for Extra Password',
+    bitwarden: 'PBKDF2-HMAC-SHA256 (600,000 default) or user-selectable Argon2id + HKDF-Expand',
+  },
+  {
+    dimension: 'Vault & item encryption',
+    proton: 'AES-256-GCM with unique 256-bit per-item keys wrapped by a 256-bit Vault Key (OpenPGP-wrapped)',
+    bitwarden: 'AES-256-CBC + HMAC-SHA256 (Encrypt-then-MAC) using a 512-bit User Symmetric Key',
+  },
+  {
+    dimension: 'URL & metadata encryption',
+    proton: 'All item fields (including URLs, titles, notes, TOTP seeds) serialized and encrypted inside one AES-GCM Protobuf blob',
+    bitwarden: 'URIs, titles, usernames, passwords, notes, and TOTP seeds encrypted client-side; optional website icons proxy domains unless disabled',
+  },
+  {
+    dimension: 'Email aliases',
+    proton: 'Built-in Hide-My-Email powered by SimpleLogin (10 free; unlimited on paid plans)',
+    bitwarden: 'No built-in relay; username generator connects via API to SimpleLogin, addy.io, Fastmail, DuckDuckGo, Firefox Relay, or ForwardEmail',
+  },
+  {
+    dimension: 'Open source scope',
+    proton: 'Clients open source (GPLv3); server backend proprietary',
+    bitwarden: 'Both client apps and server stack open source (GPLv3 / AGPLv3)',
+  },
+  {
+    dimension: 'Independent security audits',
+    proton: 'Cure53 audits covering apps, cryptography, and sharing (published)',
+    bitwarden: 'Annual third-party audits by Cure53 and Insight Risk Consulting (published)',
+  },
+  {
+    dimension: 'Jurisdiction & hosting',
+    proton: 'Switzerland (Proton AG); hosted cloud only, no self-hosting',
+    bitwarden: 'United States (US or EU cloud regions) plus official Docker self-hosting and Vaultwarden compatibility',
+  },
+  {
+    dimension: 'Passkeys & integrated TOTP',
+    proton: 'Passkeys free; integrated TOTP generator requires paid Pass Plus / Unlimited',
+    bitwarden: 'Passkeys free; integrated vault TOTP requires Bitwarden Premium (standalone authenticator app is free)',
+  },
+  {
+    dimension: 'Developer CLI & automation',
+    proton: 'Newer pass-cli with narrower CI/CD and enterprise secrets tooling',
+    bitwarden: 'Mature bw CLI, Secrets Manager (bws), CI/CD integrations, and desktop SSH agent',
+  },
+  {
+    dimension: 'Export formats',
+    proton: 'Plaintext JSON, PGP-encrypted ZIP, CSV',
+    bitwarden: 'Plaintext JSON, password-protected encrypted JSON, CSV',
+  },
+]
+
+const cryptoFlowCode = `# Proton Pass — Per-item AES-256-GCM hierarchy
+Account Password ─► SRP (auth) + bcrypt S2K ─► OpenPGP User Key
+OpenPGP User Key ─► decrypts 256-bit Vault Key (per vault)
+Vault Key + HKDF(domain) ─► decrypts 256-bit Item Key (per item)
+Item Key + AES-256-GCM ─► decrypts Protobuf payload (title, URL, user, pass, TOTP, notes)
+
+# Bitwarden — Stretched master key + Encrypt-then-MAC
+Master Password + email salt ─► Argon2id (or PBKDF2-SHA256) ─► 256-bit Master Key
+Master Key + HKDF-Expand ─► 512-bit Stretched Master Key (Enc + MAC)
+Stretched Master Key ─► decrypts 512-bit User Symmetric Key (Enc + MAC)
+User Symmetric Key + AES-256-CBC + HMAC-SHA256 ─► decrypts vault item fields`
+
+const bitwardenCliCode = `# Bitwarden CLI: unlock into a session token and pull a secret cleanly
+export BW_SESSION="$(bw unlock --raw)"
+bw sync
+bw get password "prod-postgres-readonly"
+
+# Lock the local vault session when finished
+bw lock`
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: 'Proton Pass vs Bitwarden: Cryptographic Architecture, Aliases, Audits, and Trade-Offs',
+  description: 'An engineering-level comparison of Proton Pass and Bitwarden covering key derivation, AES-GCM vs AES-CBC+HMAC, metadata encryption, email aliases, Swiss vs US jurisdiction, self-hosting, and CLI ergonomics.',
+  datePublished: '2026-11-28',
+  dateModified: '2026-11-28',
+  author: {
+    '@type': 'Person',
+    name: 'Todd Garland',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  mainEntityOfPage: 'https://randomkeygen.com/guides/proton-pass-vs-bitwarden',
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Does Bitwarden leave website URLs unencrypted like LastPass did?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Bitwarden encrypts item URIs, titles, usernames, passwords, TOTP seeds, custom fields, and notes client-side before upload. The main URL-adjacent privacy leak to watch in Bitwarden is the optional Website Icons feature, which fetches favicons via Bitwarden’s icon proxy unless you disable Website Icons in client settings.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is Proton Pass AES-256-GCM cryptography objectively stronger than Bitwarden’s AES-256-CBC with HMAC-SHA256?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Both constructions provide authenticated encryption when implemented correctly. Proton Pass gains cleaner key isolation through per-item AES-256-GCM keys and domain-separated HKDF subkeys, plus single-blob Protobuf encryption that reduces field-level structural metadata. Bitwarden’s Encrypt-then-MAC (AES-256-CBC + HMAC-SHA256) is cryptographically sound and offers direct user selection of Argon2id for master key derivation.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can you self-host Proton Pass the way you can self-host Bitwarden?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Proton Pass publishes open-source client applications under GPLv3, but its backend infrastructure is proprietary and hosted exclusively by Proton AG in Switzerland. Bitwarden publishes both client and server source code and supports official Docker self-hosting as well as third-party compatible servers such as Vaultwarden.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I use SimpleLogin email aliases inside Bitwarden without switching to Proton Pass?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Bitwarden’s username generator supports native API integrations for SimpleLogin, addy.io, Fastmail, DuckDuckGo Email Protection, Firefox Relay, and ForwardEmail. The difference is friction: Proton Pass manages, toggles, and monitors aliases directly inside the vault UI with one account and billing relationship, whereas Bitwarden calls an external alias service via your API key.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Which is better for developers who script credentials or run CI/CD workflows?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Bitwarden has a substantial lead for developer automation. Its cross-platform bw CLI is mature and scriptable, Bitwarden Desktop includes an SSH agent, and Bitwarden Secrets Manager (bws) targets server and CI/CD secret injection. Proton Pass is stronger for personal privacy hygiene and email aliasing, while its CLI tooling is newer and narrower.',
+      },
+    },
+  ],
+}
+---
+
+<GuideLayout
+  slug="proton-pass-vs-bitwarden"
+  title="Proton Pass vs Bitwarden (2026): Security & Architecture | RandomKeygen"
+  description="An independent, source-backed engineering comparison of Proton Pass vs Bitwarden: key derivation, AES-GCM vs AES-CBC+HMAC, URL/metadata encryption, Hide-My-Email aliases, audits, self-hosting, and CLI workflows."
+  keywords={[
+    'Proton Pass vs Bitwarden',
+    'Bitwarden vs Proton Pass',
+    'Proton Pass security model',
+    'Bitwarden encryption',
+    'Argon2id password manager',
+    'encrypted metadata password manager',
+    'self-hosted password manager',
+    'SimpleLogin Bitwarden',
+  ]}
+  canonical="https://randomkeygen.com/guides/proton-pass-vs-bitwarden"
+  ogTitle="Proton Pass vs Bitwarden: Cryptographic Architecture & Engineering Trade-Offs"
+  ogDescription="Compare Proton Pass and Bitwarden by key hierarchy, metadata protection, email aliases, open-source audits, jurisdiction, self-hosting, and developer CLI workflows."
+  ogUrl="https://randomkeygen.com/guides/proton-pass-vs-bitwarden"
+  schemas={[articleSchema, faqSchema]}
+  toc={toc}
+>
+  <Fragment slot="header">
+    <h1>Proton Pass vs Bitwarden</h1>
+    <p class="guide-deck">
+      Two credible open-source-client password managers with very different priorities:
+      Swiss privacy bundling and native email aliases versus full-stack open source,
+      Argon2id control, self-hosting, and mature developer tooling.
+    </p>
+    <div class="guide-byline">
+      <span class="guide-avatar" aria-hidden="true">TG</span>
+      <span>13 min read · <time datetime="2026-11-28">Updated November 28, 2026</time> · By <a href="https://x.com/toddo">Todd Garland</a></span>
+    </div>
+  </Fragment>
+
+  <GuideCallout kind="warning" label="Editorial independence:">
+    This comparison contains zero affiliate links, zero referral tracking, and zero vendor
+    sponsorships. Every architectural claim below is verified against Proton Pass&apos;s
+    published security model, Cure53 audit reports, and the Bitwarden Security Whitepaper.
+    RandomKeygen does not accept payment for placement or recommendations.
+  </GuideCallout>
+
+  <h2 id="verdict">The short answer</h2>
+  <p>
+    Both Proton Pass and Bitwarden implement genuine client-side, zero-knowledge encryption
+    backed by published third-party audits. Neither is a compromised choice, so the decision
+    comes down to architecture and operational fit rather than marketing checklists.
+  </p>
+  <ul>
+    <li>
+      <strong>Choose Proton Pass</strong> if you want native Hide-My-Email aliases tightly
+      integrated into every login record, per-item AES-256-GCM cryptography with single-blob
+      metadata minimization, Swiss legal jurisdiction, or unified billing with Proton Mail,
+      VPN, and Drive.
+    </li>
+    <li>
+      <strong>Choose Bitwarden</strong> if you want full client-and-server open source,
+      explicit control over Argon2id master key derivation, the option to self-host your own
+      vault server, a mature developer CLI and SSH agent, or a lower-cost standalone paid tier
+      without bundling an email or VPN suite.
+    </li>
+  </ul>
+  <p>
+    If you are still narrowing down the broader field before committing to either model,
+    start with our{' '}
+    <a href="/guides/choosing-a-password-manager">password manager selection checklist</a> or
+    read how{' '}
+    <a href="/guides/1password-vs-bitwarden">1Password compares against Bitwarden</a> and{' '}
+    <a href="/guides/1password-vs-proton-pass">1Password compares against Proton Pass</a>.
+  </p>
+
+  <h2 id="at-a-glance">Architecture comparison at a glance</h2>
+  <p>
+    The table below summarizes verified architectural differences from vendor security
+    whitepapers and technical documentation.
+  </p>
+  <div class="overflow-x-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Dimension</th>
+          <th>Proton Pass</th>
+          <th>Bitwarden</th>
+        </tr>
+      </thead>
+      <tbody>
+        {comparisonRows.map((row) => (
+          <tr>
+            <td><strong>{row.dimension}</strong></td>
+            <td>{row.proton}</td>
+            <td>{row.bitwarden}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="cryptography">Cryptographic architecture: key hierarchy and ciphers</h2>
+  <p>
+    Both managers rely on client-side encryption so the server never receives plaintext vault
+    records or a usable decryption key. Underneath that shared principle, their key
+    hierarchies reflect two distinct eras of cryptographic design. For a foundational primer
+    on KDFs, salts, and authenticated encryption modes, see{' '}
+    <a href="/guides/how-password-managers-work">how password managers work</a> and our deep
+    dive into{' '}
+    <a href="/guides/password-manager-cryptography">password manager cryptography</a>.
+  </p>
+
+  <h3>Proton Pass: OpenPGP account keys, HKDF, and per-item AES-256-GCM</h3>
+  <p>
+    Proton Pass sits inside Proton&apos;s broader cryptographic identity system. When you
+    sign in, the client authenticates using the Secure Remote Password (SRP) protocol so
+    your plaintext password never crosses the wire. Locally, your account password (or your
+    dedicated mailbox/data password if you enable Two-Password Mode) runs through salted{' '}
+    <code>bcrypt</code> S2K to unlock your OpenPGP User Key.
+  </p>
+  <p>
+    Rather than encrypting vault items directly with slow asymmetric OpenPGP operations,
+    Proton Pass uses a three-tier symmetric hierarchy built for speed and vault sharing:
+  </p>
+  <ol class="list-decimal pl-6">
+    <li>
+      <strong>Vault Key:</strong> Each vault receives a randomly generated 256-bit symmetric
+      key encrypted and signed with your OpenPGP User Key. Sharing a vault only requires
+      re-encrypting this Vault Key to the recipient&apos;s verified OpenPGP public key.
+    </li>
+    <li>
+      <strong>Item Key:</strong> Every individual login, note, or alias gets its own
+      randomly generated 256-bit key, encrypted with the Vault Key using{' '}
+      <strong>AES-256-GCM</strong> and domain-separated <strong>HKDF-SHA256</strong>{' '}
+      associated context strings (such as <code>itemkey</code> and <code>itemcontent</code>)
+      so a ciphertext from one layer cannot be replayed in another.
+    </li>
+    <li>
+      <strong>Extra Password hardening:</strong> If you enable Proton Pass&apos;s optional
+      Extra Password to separate vault unlock from your main Proton account password, Proton
+      uses <strong>Argon2id</strong> (a memory-hard KDF) to derive the additional protection
+      key.
+    </li>
+  </ol>
+
+  <h3>Bitwarden: Argon2id/PBKDF2, HKDF-Expand, and AES-256-CBC + HMAC-SHA256</h3>
+  <p>
+    Bitwarden derives a 256-bit <strong>Master Key</strong> from your master password and
+    normalized email address (used as the salt) via either{' '}
+    <strong>PBKDF2-HMAC-SHA256</strong> (600,000 iterations by default for new accounts) or{' '}
+    <strong>Argon2id</strong> (user-selectable in Web Vault settings, recommended at 64 MiB
+    memory, 3 iterations, and 4 threads of parallelism). One extra round of PBKDF2-SHA256
+    over the Master Key produces the <strong>Master Password Hash</strong> sent to the server
+    for authentication—meaning the server receives an authentication proof distinct from the
+    decryption material.
+  </p>
+  <p>
+    Locally, Bitwarden expands the 256-bit Master Key via <strong>HKDF-Expand (SHA-256)</strong>{' '}
+    into a 512-bit Stretched Master Key (256-bit encryption key + 256-bit MAC key). That
+    stretched key decrypts your randomly generated 512-bit <strong>User Symmetric Key</strong>,
+    which encrypts individual vault fields using <strong>AES-256-CBC</strong> paired with{' '}
+    <strong>HMAC-SHA256</strong> in an Encrypt-then-MAC construction. Shared organization
+    collections wrap collection symmetric keys using RSA-2048 OAEP.
+  </p>
+
+  <GuideCodeBlock label="Key derivation & vault encryption flow" code={cryptoFlowCode} />
+
+  <h3>Practical cryptographic trade-offs</h3>
+  <p>
+    Neither cipher suite is broken. AES-256-CBC combined with Encrypt-then-MAC HMAC-SHA256
+    provides authenticated encryption and protects against padding-oracle and tampering
+    attacks just as AES-256-GCM does. Still, two real engineering differences stand out:
+  </p>
+  <ul>
+    <li>
+      <strong>Memory-hard primary KDF:</strong> Bitwarden lets every user switch their core
+      vault KDF directly to <strong>Argon2id</strong>, raising GPU and ASIC offline cracking
+      costs substantially if a vault database is ever exfiltrated. Proton&apos;s primary
+      OpenPGP account key relies on <code>bcrypt</code> (strong against fast hashes, though
+      limited to a fixed 4 KiB state and a 72-byte input ceiling unless pre-hashed, whereas
+      Argon2id scales to tens of megabytes of RAM). Enabling Proton Pass&apos;s Extra
+      Password adds Argon2id on top, and pairing either manager with a high-entropy{' '}
+      <a href="/master-password">master password</a> or 5-to-6-word{' '}
+      <a href="/diceware-password-generator">Diceware passphrase</a> remains the decisive
+      defense against offline brute force. You can model how KDF cost and entropy interact
+      with our <a href="/password-crack-time-calculator">password crack time calculator</a>.
+    </li>
+    <li>
+      <strong>Per-item key isolation:</strong> Proton Pass&apos;s per-item 256-bit keys and
+      HKDF domain separation limit nonce-reuse blast radius and allow fine-grained future
+      item sharing without rotating an entire vault key. Bitwarden&apos;s single User
+      Symmetric Key per personal vault is simpler, though Bitwarden has been incrementally
+      migrating toward modern key-management primitives as documented in its security roadmap.
+    </li>
+  </ul>
+
+  <h2 id="metadata">Encrypted metadata and why URLs matter</h2>
+  <p>
+    After the 2022 LastPass breach—where attackers stole vaults whose website URLs were stored
+    in plaintext—metadata encryption became a front-line evaluation criterion. Plaintext URLs
+    reveal which banks, crypto exchanges, healthcare portals, employers, and SaaS dashboards
+    a person uses, enabling hyper-targeted spear phishing even when passwords stay
+    encrypted.
+  </p>
+  <p>
+    A common misconception online is that only Proton Pass encrypts URLs while Bitwarden
+    leaves them exposed. <strong>That claim is false.</strong> Both Proton Pass and
+    Bitwarden encrypt website URLs/URIs, item titles, usernames, passwords, TOTP seeds, and
+    notes client-side before syncing to the server.
+  </p>
+  <p>
+    The real difference is <em>granularity and auxiliary leakage</em>:
+  </p>
+  <ul>
+    <li>
+      <strong>Envelope structure:</strong> Proton Pass serializes an item&apos;s fields into
+      a single Protocol Buffers structure and encrypts the whole blob under its per-item
+      AES-256-GCM key. The server cannot distinguish whether an item has two URLs or ten
+      custom fields—only the total padded/encrypted payload size, vault ID, item ID, and
+      timestamps. Bitwarden encrypts each field (name, username, password, each URI entry,
+      notes, custom field names and values) individually as separate cipher strings, while
+      retaining unencrypted structural metadata such as item type (login vs card vs note),
+      folder ID, favorite flag, and creation/revision timestamps.
+    </li>
+    <li>
+      <strong>Website favicon leakage in Bitwarden:</strong> By default, Bitwarden clients
+      display site favicons by querying Bitwarden&apos;s icon server
+      (<code>icons.bitwarden.net/&lt;domain&gt;/icon.png</code>). Although the server does
+      not store URLs in your vault table, requesting uncached icons from a client reveals the
+      domains in your vault to the icon proxy over network traffic. Security-conscious
+      Bitwarden users should disable <em>Website Icons</em> in client settings. Proton Pass
+      routes optional website icons through Proton&apos;s privacy-preserving proxy and lets
+      you disable icon loading entirely in settings.
+    </li>
+  </ul>
+
+  <GuideCallout kind="success" label="Metadata hygiene tip:">
+    Regardless of whether you choose Proton Pass or Bitwarden, disabling automatic website
+    favicon fetching removes an unnecessary domain-disclosure side channel whenever your
+    client renders a vault list.
+  </GuideCallout>
+
+  <h2 id="aliases">Hide-My-Email aliases vs external alias hooks</h2>
+  <p>
+    Email aliasing is Proton Pass&apos;s sharpest everyday differentiator. Because Proton
+    acquired SimpleLogin in 2022, Hide-My-Email aliases are first-class vault objects rather
+    than bolted-on random strings.
+  </p>
+  <p>
+    When you register for a new site in Proton Pass, the extension can generate a unique
+    forwarding alias (for example, <code>merchant.random42@passmail.net</code> or a custom
+    domain you connect through SimpleLogin), link it directly to the login entry, and let you
+    disable the alias with one toggle if that vendor sells your address or suffers a breach.
+    You can also reply from an alias without exposing your real inbox. The free tier includes
+    up to 10 aliases; paid Pass Plus and Proton Unlimited tiers unlock unlimited aliases,
+    multiple forwarding mailboxes, and custom domains.
+  </p>
+  <p>
+    Bitwarden takes a modular Unix-style approach. Bitwarden does not operate an email relay
+    of its own. Instead, its built-in username generator exposes direct API integrations for{' '}
+    <strong>SimpleLogin, addy.io (AnonAddy), Fastmail Masked Email, DuckDuckGo Email
+    Protection, Firefox Relay, and ForwardEmail</strong>. Once you paste an API key from your
+    preferred alias provider into Bitwarden, generating a fresh alias during signup takes one
+    click—and you avoid locking your email identity to your password manager vendor.
+  </p>
+  <p>
+    The trade-off is lifecycle management: in Bitwarden, toggling, blocking, or inspecting
+    alias bounce logs requires opening your alias provider&apos;s dashboard (or SimpleLogin
+    app), whereas Proton Pass keeps alias status and login credentials in a single pane.
+  </p>
+
+  <h2 id="open-source-jurisdiction">Open source, audits, jurisdiction, and self-hosting</h2>
+  <p>
+    Both vendors publish open-source client code and commission independent cryptography
+    reviews, but their trust boundaries diverge sharply on the server side.
+  </p>
+
+  <h3>Client vs full-stack open source</h3>
+  <p>
+    Proton Pass publishes its web, browser extension, iOS, Android, and desktop client code
+    under GPLv3, and commissioned <strong>Cure53</strong> to audit the apps, cryptographic
+    design, and vault-sharing implementation. However, Proton&apos;s backend server code is
+    closed source and cannot be self-hosted. You can verify that your client encrypts data
+    correctly before upload, while trusting Proton AG to operate the sync, rate-limiting, and
+    account infrastructure.
+  </p>
+  <p>
+    Bitwarden publishes <strong>both</strong> its client applications and its backend server
+    codebase, and undergoes annual third-party security assessments by{' '}
+    <strong>Cure53</strong> and <strong>Insight Risk Consulting</strong> (with full reports
+    linked from Bitwarden&apos;s compliance page). Because the server is open and the API is
+    well documented, you can deploy the official Bitwarden server via Docker on your own
+    VPS or home lab, or run the lightweight, community-maintained Rust implementation{' '}
+    <strong>Vaultwarden</strong> behind a reverse proxy or Tailscale/WireGuard VPN.
+  </p>
+
+  <h3>Jurisdiction and legal threat models</h3>
+  <p>
+    Proton AG is incorporated in Geneva, <strong>Switzerland</strong>, operating under the
+    Swiss Federal Data Protection Act and outside US and EU intelligence-sharing alliances.
+    For users whose threat model includes broad administrative subpoenas or metadata
+    collection under US law, Swiss jurisdiction plus Proton&apos;s strict zero-access posture
+    is a tangible benefit—though remember that strong client-side encryption is what protects
+    vault contents in <em>any</em> jurisdiction.
+  </p>
+  <p>
+    Bitwarden Inc. is headquartered in California, <strong>United States</strong>, while
+    offering a choice between US (<code>vault.bitwarden.com</code>) and EU
+    (<code>vault.bitwarden.eu</code>) cloud data residency at account creation. If your
+    compliance or privacy policy requires keeping ciphertext off third-party clouds entirely,
+    Bitwarden&apos;s self-hosting support (or an offline local manager covered in{' '}
+    <a href="/guides/bitwarden-vs-keepassxc">Bitwarden vs KeePassXC</a>) eliminates vendor
+    hosting jurisdiction altogether.
+  </p>
+
+  <h2 id="passkeys-totp">Passkeys, TOTP, and free vs paid boundaries</h2>
+  <p>
+    Both Proton Pass and Bitwarden offer unusually generous free tiers compared to commercial
+    competitors: unlimited logins, unlimited devices, and built-in{' '}
+    <a href="/guides/passkeys-vs-passwords">passkey</a> storage and autofill are available on
+    the free plan of both products.
+  </p>
+  <p>
+    Where the paywall sits is strikingly similar, with a few important nuances:
+  </p>
+  <ul>
+    <li>
+      <strong>Integrated TOTP 2FA codes:</strong> Both products gate in-vault TOTP
+      generation/autofill behind their paid tiers (Proton Pass Plus / Unlimited vs Bitwarden
+      Premium). Bitwarden does publish a separate, free <em>Bitwarden Authenticator</em>{' '}
+      mobile app if you prefer keeping TOTP codes isolated from your password vault—which
+      many security engineers favor anyway so a single vault compromise does not expose both
+      factors.
+    </li>
+    <li>
+      <strong>Hardware security keys for vault 2FA:</strong> Bitwarden supports FIDO2
+      WebAuthn security keys (such as YubiKeys) on its <strong>free</strong> tier, whereas
+      YubiKey OTP and Duo require Premium. Proton supports FIDO2 security keys across Proton
+      accounts (requiring TOTP enabled first as a fallback method).
+    </li>
+    <li>
+      <strong>Vault sharing and emergency access:</strong> Proton Pass Free allows limited
+      vault sharing (up to a small number of vaults/members, expanded in Pass Plus/Family).
+      Bitwarden Free supports a two-person organization with two collections; Emergency Access
+      (designating a trusted contact who can request vault takeover after a configurable
+      waiting period) is a Bitwarden Premium feature. Proton Pass handles account recovery
+      via a 12-word recovery phrase or recovery file—read our{' '}
+      <a href="/guides/password-manager-emergency-kit">emergency kit guide</a> to build a
+      tested offline backup regardless of vendor.
+    </li>
+    <li>
+      <strong>Standalone cost vs ecosystem value:</strong> Bitwarden Premium has historically
+      been one of the lowest-cost standalone paid plans in the industry, making it easy to
+      adopt purely for passwords. Proton Pass Plus costs more standalone, but becomes high
+      value if you already subscribe to Proton Unlimited or replace a separate SimpleLogin
+      subscription. Always confirm current pricing on each vendor&apos;s official site before
+      committing.
+    </li>
+  </ul>
+
+  <h2 id="cli-developer">CLI and developer ergonomics</h2>
+  <p>
+    If your workflow stops at browser autofill and mobile apps, both managers feel responsive
+    and modern—in fact, many users find Proton Pass&apos;s newer UI cleaner out of the box
+    than Bitwarden&apos;s denser interface. Once you move into terminals, servers, and CI/CD
+    pipelines, Bitwarden pulls clearly ahead.
+  </p>
+  <GuideCodeBlock label="Bitwarden CLI workflow" code={bitwardenCliCode} />
+  <ul>
+    <li>
+      <strong>Bitwarden CLI &amp; Secrets Manager:</strong> Bitwarden&apos;s{' '}
+      <code>bw</code> CLI runs natively on Linux, macOS, and Windows, outputs structured JSON
+      for <code>jq</code> pipelines, supports API-key login for headless machines, and pairs
+      with <strong>Bitwarden Secrets Manager</strong> (<code>bws</code>) for injecting
+      machine-to-machine credentials into GitHub Actions, Kubernetes, and Ansible without
+      touching your personal vault. Bitwarden Desktop also ships an integrated{' '}
+      <strong>SSH agent</strong> for managing SSH keys alongside logins.
+    </li>
+    <li>
+      <strong>Proton Pass developer tooling:</strong> Proton introduced <code>pass-cli</code>{' '}
+      for fetching secrets from the terminal, which closes the gap for basic local scripting,
+      but it lacks Bitwarden&apos;s years of ecosystem integrations, dedicated enterprise
+      secrets manager, and desktop SSH key agent. For power-user developer workflows, compare
+      Bitwarden against 1Password&apos;s <code>op</code> CLI and SSH agent in{' '}
+      <a href="/guides/1password-vs-bitwarden">1Password vs Bitwarden</a>.
+    </li>
+  </ul>
+
+  <h2 id="portability">Import, export, and exit portability</h2>
+  <p>
+    A password manager should never act as a one-way trap. Both Proton Pass and Bitwarden
+    support straightforward onboarding and clean exits:
+  </p>
+  <ul>
+    <li>
+      <strong>Imports:</strong> Both import directly from each other, 1Password, Dashlane,
+      KeePass, Chrome, Firefox, and Apple Passwords. Bitwarden&apos;s importer handles a
+      wider variety of legacy enterprise formats; Proton Pass&apos;s importer cleanly maps
+      SimpleLogin aliases and multi-vault structures.
+    </li>
+    <li>
+      <strong>Exports:</strong> Bitwarden exports to plaintext JSON, CSV, and{' '}
+      <strong>password-protected encrypted JSON</strong> (which can be restored into another
+      Bitwarden account or decrypted offline with open-source tools). Proton Pass exports to
+      plaintext JSON, CSV, and <strong>PGP-encrypted ZIP</strong> archives (including
+      attachments).
+    </li>
+    <li>
+      <strong>Portability caveats:</strong> Two items still resist frictionless migration
+      between any two cloud managers today. First, <strong>passkeys</strong> cannot yet be
+      universally exported and imported until FIDO Alliance Credential Exchange Protocol
+      (CXP/CXF) support rolls out across both source and destination apps. Second, if you
+      build hundreds of logins around Proton Pass&apos;s <code>@passmail.net</code> aliases,
+      leaving Proton later requires keeping your SimpleLogin/Proton account active—unless you
+      attach a <strong>custom domain</strong> you own to your aliases from day one.
+    </li>
+  </ul>
+
+  <h2 id="decision-matrix">Which one should you choose?</h2>
+  <p>
+    Pick the architecture whose trade-offs match your real threat model and workflow:
+  </p>
+  <ul>
+    <li>
+      <strong>Pick Proton Pass</strong> if native Hide-My-Email aliases will meaningfully
+      improve your everyday privacy hygiene, you prefer Swiss jurisdiction and Proton&apos;s
+      single-blob per-item AES-GCM vault format, or you already live inside Proton Mail, VPN,
+      and Drive.
+    </li>
+    <li>
+      <strong>Pick Bitwarden</strong> if you want full-stack open source with self-hosting
+      optionality, direct Argon2id KDF control on your core vault key, a mature CLI and SSH
+      agent for engineering workflows, or a minimal-cost standalone vault that does not tie
+      your email aliases to one vendor.
+    </li>
+  </ul>
+  <p>
+    Before migrating your production credentials, generate a fresh, high-entropy{' '}
+    <a href="/passphrase">account passphrase</a> locally, test recovery on a spare device,
+    and run a ten-item import/export dry run.
+  </p>
+
+  <h2 id="sources">Primary sources</h2>
+  <p>
+    Technical details in this comparison were verified against official vendor security
+    documentation and independent audit publications as of November 28, 2026:
+  </p>
+  <ul>
+    <li>
+      <a href="https://proton.me/blog/proton-pass-security-model" target="_blank" rel="noopener noreferrer">
+        Proton Pass security model and cryptographic architecture
+      </a>
+    </li>
+    <li>
+      <a href="https://proton.me/blog/proton-pass-security-audit" target="_blank" rel="noopener noreferrer">
+        Proton Pass independent Cure53 security audit overview
+      </a>
+    </li>
+    <li>
+      <a href="https://bitwarden.com/help/bitwarden-security-white-paper/" target="_blank" rel="noopener noreferrer">
+        Bitwarden Security Whitepaper
+      </a>
+    </li>
+    <li>
+      <a href="https://bitwarden.com/help/what-encryption-is-used/" target="_blank" rel="noopener noreferrer">
+        Bitwarden encryption and KDF documentation (PBKDF2 and Argon2id)
+      </a>
+    </li>
+    <li>
+      <a href="https://bitwarden.com/help/is-bitwarden-audited/" target="_blank" rel="noopener noreferrer">
+        Bitwarden third-party security audits (Cure53 &amp; Insight Risk Consulting)
+      </a>
+    </li>
+    <li>
+      <a href="https://bitwarden.com/help/cli/" target="_blank" rel="noopener noreferrer">
+        Bitwarden CLI documentation
+      </a>
+    </li>
+  </ul>
+
+  <h2 id="faq">Frequently asked questions</h2>
+
+  <h3>Does Bitwarden leave website URLs unencrypted like LastPass did?</h3>
+  <p>
+    No. Bitwarden encrypts item URIs, titles, usernames, passwords, TOTP seeds, custom
+    fields, and notes client-side before syncing. The main URL-adjacent metadata channel to
+    watch in Bitwarden is the optional Website Icons feature, which fetches favicons via
+    Bitwarden&apos;s icon proxy unless you disable Website Icons in settings.
+  </p>
+
+  <h3>Is Proton Pass AES-256-GCM cryptography objectively stronger than Bitwarden&apos;s AES-256-CBC with HMAC-SHA256?</h3>
+  <p>
+    Both provide authenticated encryption when implemented properly. Proton Pass gains
+    cleaner per-item key isolation via unique 256-bit AES-256-GCM item keys, domain-separated
+    HKDF subkeys, and single-blob Protobuf encryption that trims structural field metadata.
+    Bitwarden&apos;s AES-256-CBC + HMAC-SHA256 (Encrypt-then-MAC) is cryptographically sound
+    and gives every user direct Argon2id key derivation on the primary master key.
+  </p>
+
+  <h3>Can you self-host Proton Pass the way you can self-host Bitwarden?</h3>
+  <p>
+    No. Proton Pass publishes open-source clients under GPLv3, but its backend services are
+    closed source and hosted solely on Proton&apos;s Swiss infrastructure. Bitwarden
+    publishes both client and server repositories and supports official Docker self-hosting
+    alongside compatible third-party servers like Vaultwarden.
+  </p>
+
+  <h3>Can I use SimpleLogin email aliases inside Bitwarden without switching to Proton Pass?</h3>
+  <p>
+    Yes. Bitwarden&apos;s username generator includes built-in API hooks for SimpleLogin,
+    addy.io, Fastmail, DuckDuckGo Email Protection, Firefox Relay, and ForwardEmail. Proton
+    Pass wins on native convenience—letting you create, toggle, and manage aliases inline
+    under one subscription—while Bitwarden preserves modularity between your vault and email
+    relay.
+  </p>
+
+  <h3>Which is better for developers who script credentials or run CI/CD workflows?</h3>
+  <p>
+    Bitwarden is noticeably more mature for developer automation. Its <code>bw</code> CLI is
+    battle-tested across Linux, macOS, and Windows, Bitwarden Desktop includes an SSH agent,
+    and Bitwarden Secrets Manager (<code>bws</code>) separates production machine secrets
+    from personal logins. Proton Pass excels at personal privacy and aliasing, with a younger
+    and narrower CLI ecosystem.
+  </p>
+
+  <section class="guide-related" aria-labelledby="related-tools-title">
+    <h2 id="related-tools-title">Related guides and generators</h2>
+    <p>
+      Harden your vault with a locally generated master passphrase or compare adjacent
+      password manager architectures.
+    </p>
+    <div class="guide-card-grid">
+      <a href="/master-password">
+        <strong>Master password generator →</strong>
+        <span>Create a high-entropy passphrase locally in your browser.</span>
+      </a>
+      <a href="/guides/1password-vs-proton-pass">
+        <strong>1Password vs Proton Pass →</strong>
+        <span>Compare 1Password&apos;s 128-bit Secret Key against Proton&apos;s Swiss ecosystem.</span>
+      </a>
+      <a href="/guides/1password-vs-bitwarden">
+        <strong>1Password vs Bitwarden →</strong>
+        <span>2SKD cryptography and developer polish vs open-source flexibility.</span>
+      </a>
+      <a href="/guides/bitwarden-vs-keepassxc">
+        <strong>Bitwarden vs KeePassXC →</strong>
+        <span>Cloud-synced or self-hosted vault vs local-first KDBX database.</span>
+      </a>
+    </div>
+  </section>
+</GuideLayout>

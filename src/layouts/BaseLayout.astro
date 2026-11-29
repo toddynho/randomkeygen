@@ -1,0 +1,208 @@
+---
+import '@fontsource/space-grotesk/latin-400.css'
+import '@fontsource/space-grotesk/latin-500.css'
+import '@fontsource/space-grotesk/latin-600.css'
+import '@fontsource/space-grotesk/latin-700.css'
+import '@fontsource/jetbrains-mono/latin-400.css'
+import '@fontsource/jetbrains-mono/latin-500.css'
+import '@fontsource/jetbrains-mono/latin-600.css'
+import '../styles/globals.css'
+import '../styles/palette-themes.css'
+import Header from '../components/astro/Header.astro'
+import Footer from '../components/astro/Footer.astro'
+import CommandPalette from '../components/astro/CommandPalette.astro'
+import { categoryHrefs } from '../lib/tool-directory'
+
+export interface Props {
+  title: string
+  description: string
+  canonical: string
+  keywords?: string[]
+  ogTitle?: string
+  ogDescription?: string
+  ogUrl?: string
+  ogImage?: string
+  twitterTitle?: string
+  twitterDescription?: string
+  noindex?: boolean
+  schemas?: Record<string, unknown>[]
+}
+
+const {
+  title,
+  description,
+  canonical,
+  keywords,
+  ogTitle,
+  ogDescription,
+  ogUrl,
+  ogImage,
+  twitterTitle,
+  twitterDescription,
+  noindex = false,
+  schemas = [],
+} = Astro.props
+
+const SITE_ORIGIN = 'https://randomkeygen.com'
+const FEATURED_OG_SLUGS = new Set([
+  'wifi-password',
+  'uuid',
+  'uuid-v7',
+  'ulid',
+  'nanoid',
+  'password',
+  'passphrase',
+  'diceware-password-generator',
+  'password-crack-time-calculator',
+  'api-key',
+  'jwt-secret',
+  'encryption-key',
+  'env-generator',
+  'totp-authenticator',
+  'hash-generator',
+  'ssh-key',
+  'wireguard-key',
+])
+
+const FEATURED_GUIDE_OG_SLUGS = new Set([
+  '1password-vs-bitwarden',
+  'password-manager-cryptography',
+  'passkeys-vs-passwords',
+])
+
+const rawPath = Astro.url.pathname.replace(/\.html$/, '')
+const pathname = rawPath === '/index' || rawPath === '' ? '/' : rawPath.replace(/\/$/, '') || '/'
+const pageSlug = pathname.replace(/^\//, '')
+
+function resolveDefaultOgPath(path: string, slug: string): string {
+  if (FEATURED_OG_SLUGS.has(slug)) {
+    return `/og/${slug}.png`
+  }
+  if (path.startsWith('/guides/')) {
+    const guideSlug = path.slice('/guides/'.length)
+    if (FEATURED_GUIDE_OG_SLUGS.has(guideSlug)) {
+      return `/og/${guideSlug}.png`
+    }
+    return '/og/guides.png'
+  }
+  if (path === '/guides') {
+    return '/og/guides.png'
+  }
+  const passwordRoutes = categoryHrefs('passwords')
+  if (
+    passwordRoutes.some((r) => path === r || path.startsWith(`${r}/`)) ||
+    path.startsWith('/password')
+  ) {
+    return '/og/passwords.png'
+  }
+  const developerRoutes = [
+    ...categoryHrefs('developer'),
+    '/keygen-hub',
+    '/nextauth-secret',
+    '/webhook-secret',
+  ]
+  if (developerRoutes.some((r) => path === r || path.startsWith(`${r}/`))) {
+    return '/og/developer.png'
+  }
+  const encryptionRoutes = categoryHrefs('encryption')
+  if (encryptionRoutes.some((r) => path === r || path.startsWith(`${r}/`))) {
+    return '/og/encryption.png'
+  }
+  return '/og/default.png'
+}
+
+const fullOgImage = ogImage
+  ? /^https?:\/\//i.test(ogImage)
+    ? ogImage
+    : `${SITE_ORIGIN}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`
+  : `${SITE_ORIGIN}${resolveDefaultOgPath(pathname, pageSlug)}`
+
+const organizationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'RandomKeygen',
+  url: 'https://randomkeygen.com',
+  logo: 'https://randomkeygen.com/randomkeygen-icon-512.png',
+  description:
+    'Professional toolkit for generating cryptographically secure passwords, API keys, UUIDs, JWT secrets, and encryption keys.',
+  foundingDate: '2020',
+  sameAs: ['https://github.com/toddynho/randomkeygen'],
+  contactPoint: {
+    '@type': 'ContactPoint',
+    contactType: 'customer service',
+    url: 'https://github.com/toddynho/randomkeygen/issues',
+  },
+  knowsAbout: [
+    'Cryptographic key generation',
+    'Password security',
+    'API key generation',
+    'Two-factor authentication',
+    'Encryption key generation',
+    'JWT token generation',
+    'UUID generation',
+    'Hash generation',
+    'Web security',
+  ],
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="RandomKeygen" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    {keywords && keywords.length > 0 && <meta name="keywords" content={keywords.join(', ')} />}
+    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow'} />
+    <link rel="canonical" href={canonical} />
+
+    <meta property="og:title" content={ogTitle ?? title} />
+    <meta property="og:description" content={ogDescription ?? description} />
+    <meta property="og:url" content={ogUrl ?? canonical} />
+    <meta property="og:image" content={fullOgImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:site_name" content="RandomKeygen" />
+    <meta property="og:type" content="website" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={twitterTitle ?? ogTitle ?? title} />
+    <meta name="twitter:description" content={twitterDescription ?? ogDescription ?? description} />
+    <meta name="twitter:image" content={fullOgImage} />
+
+    <link rel="icon" href="/randomkeygen-icon.svg?v=2" type="image/svg+xml" />
+    <link rel="shortcut icon" href="/randomkeygen-icon.svg?v=2" />
+    <link rel="apple-touch-icon" href="/randomkeygen-icon-192.png?v=2" />
+
+    <!-- Apply persisted appearance settings before first paint to avoid a flash.
+         System/default preferences are represented by absent attributes. -->
+    <script is:inline>
+      (function(){try{var r=document.documentElement,t=localStorage.getItem('rkg-theme'),p=localStorage.getItem('rkg-palette');if(t==='dark'||t==='light')r.setAttribute('data-theme',t);if(['ocean-breeze','forest-walk','berry-smoothie','lavender-fields','midnight-sky'].indexOf(p)>-1)r.setAttribute('data-palette',p)}catch(e){}})()
+    </script>
+
+    <!-- Enhanced Organization Schema -->
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
+
+    {schemas.map((schema) => (
+      <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
+  </head>
+  <body class="antialiased min-h-screen flex flex-col">
+    <Header />
+    <main class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+    <CommandPalette />
+    <script is:inline>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+      }
+    </script>
+  </body>
+</html>

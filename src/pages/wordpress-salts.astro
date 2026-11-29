@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import WordPressSaltsPageClient from '../components/tools/dev/WordPressSaltsPageClient'
+---
+
+<BaseLayout
+  title="WordPress Salt Generator - Security Keys & Salts | RandomKeygen"
+  description="Generate all 8 WordPress security keys and salts for wp-config.php. AUTH_KEY, SECURE_AUTH_KEY, LOGGED_IN_KEY, NONCE_KEY and their corresponding salts."
+  keywords={[
+    'WordPress salts',
+    'WordPress security keys',
+    'wp-config.php',
+    'AUTH_KEY',
+    'WordPress security',
+    'WordPress generator',
+  ]}
+  canonical="https://randomkeygen.com/wordpress-salts"
+  ogTitle="WordPress Salt Generator - Security Keys & Salts"
+  ogDescription="Generate all 8 WordPress security keys and salts for wp-config.php."
+  ogUrl="https://randomkeygen.com/wordpress-salts"
+>
+  <WordPressSaltsPageClient client:load />
+</BaseLayout>

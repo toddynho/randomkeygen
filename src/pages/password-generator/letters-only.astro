@@ -1,0 +1,51 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import PasswordLengthClient from '@/components/preact/password/PasswordLengthClient'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Password Generators', url: '/passwords' },
+  { name: 'Letters Only', url: '/password-generator/letters-only' },
+]
+
+const relatedLinks = [
+  { href: '/password', label: 'Full Character Set' },
+  { href: '/password-generator/no-special-characters', label: 'Alphanumeric' },
+  { href: '/password-generator/numbers-only', label: 'Numbers Only' },
+  { href: '/pronounceable-password', label: 'Pronounceable' },
+]
+---
+
+<BaseLayout
+  title="Letters Only Password Generator - Alphabetic Passwords | RandomKeygen"
+  description="Generate secure passwords using only letters (A-Z, a-z). No numbers or symbols. Perfect for systems with strict alphabetic-only requirements."
+  keywords={['letters only password', 'alphabetic password', 'no numbers password', 'password letters only', 'alpha password generator']}
+  canonical="https://randomkeygen.com/password-generator/letters-only"
+  ogTitle="Letters Only Password Generator"
+  ogDescription="Generate secure passwords using only letters - no numbers or symbols."
+  ogUrl="https://randomkeygen.com/password-generator/letters-only"
+>
+  <PasswordLengthClient
+    client:load
+    title="Letters Only Password Generator"
+    description="Generate passwords using only alphabetic characters. No numbers or symbols - just letters from A to Z."
+    breadcrumbItems={breadcrumbItems}
+    lengthRange={{ min: 8, max: 64, initial: 20 }}
+    charsetOptions={['lowercase', 'uppercase']}
+    csvFilename="passwords-letters-only.csv"
+  >
+    <section class="mb-8 mt-8 border-t border-[var(--border)] pt-8">
+      <h2 class="mb-4 text-lg font-semibold">Other Password Types</h2>
+      <div class="flex flex-wrap gap-2">
+        {relatedLinks.map((link) => (
+          <a
+            href={link.href}
+            class="rounded-lg border border-[var(--border)] px-4 py-2 text-sm transition-colors hover:border-[var(--accent)]"
+          >
+            {link.label}
+          </a>
+        ))}
+      </div>
+    </section>
+  </PasswordLengthClient>
+</BaseLayout>

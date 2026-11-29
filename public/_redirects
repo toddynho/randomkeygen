@@ -1,0 +1,7 @@
+/base32-encoder /base32-encode 301
+/hmac-generator /hmac-key 301
+/md5-generator /md5-hash 301
+/uuid-generator /uuid 301
+/jwt-token /jwt-generator 301
+/all-tools /keygen-hub 301
+/guides/storing-secrets-securely /guides/api-key-best-practices 301

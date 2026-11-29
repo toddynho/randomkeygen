@@ -1,0 +1,987 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Encryption Key Generators', url: '/encryption' },
+  { name: 'WireGuard Key Generator', url: '/wireguard-key' },
+]
+---
+
+<BaseLayout
+  title="WireGuard Key Generator Guide - VPN Key Commands | RandomKeygen"
+  description="Learn how to generate WireGuard VPN keys locally using wg commands. Guide for key pair generation, preshared keys, and configuration examples."
+  keywords={[
+    'WireGuard key generator',
+    'WireGuard VPN',
+    'wg genkey',
+    'VPN key',
+    'WireGuard config',
+    'preshared key',
+  ]}
+  canonical="https://randomkeygen.com/wireguard-key"
+  ogTitle="WireGuard Key Generator Guide - VPN Key Commands"
+  ogDescription="Learn how to generate WireGuard VPN keys locally."
+  ogUrl="https://randomkeygen.com/wireguard-key"
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Local-only · RFC 7748 X25519
+      </p>
+      <h1>WireGuard Key Generation</h1>
+      <p class="lede">
+        Generate real Curve25519 (X25519) WireGuard keypairs and optional PresharedKeys locally in your browser, with a
+        live <code>wg0.conf</code> builder and copyable <code>wg</code> CLI commands. Keys never leave this device.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="gen-main min-w-0">
+        <section id="generator" class="glass card unit">
+          <div class="unit-head">
+            <h2>WireGuard keypair</h2>
+            <label class="wg-toggle" for="wg-psk-toggle">
+              <input id="wg-psk-toggle" type="checkbox" checked />
+              <span>Include PresharedKey</span>
+            </label>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="wg-copy-all" type="button" class="btn-sm">Copy all</button>
+            <button id="wg-regen" type="button" class="btn-dark">↻ Generate Keypair</button>
+          </div>
+
+          <div class="unit-rows" role="list" aria-label="Generated WireGuard keys">
+            <div class="wg-key-item" role="listitem">
+              <button
+                id="wg-row-priv"
+                type="button"
+                class="unit-row wg-row-btn"
+                data-wg-copy="private"
+                aria-label="Copy WireGuard PrivateKey"
+              >
+                <span class="wg-key-tag wg-tag-priv">PrivateKey</span>
+                <code id="wg-val-priv" class="unit-val secret-val"></code>
+                <span class="unit-copy" data-copy-label>Copy</span>
+              </button>
+              <button
+                id="wg-regen-pair-inline"
+                type="button"
+                class="wg-mini-regen"
+                title="Regenerate PrivateKey and PublicKey"
+                aria-label="Regenerate PrivateKey and PublicKey"
+              >
+                ↻
+              </button>
+            </div>
+
+            <div class="wg-key-item" role="listitem">
+              <button
+                id="wg-row-pub"
+                type="button"
+                class="unit-row wg-row-btn"
+                data-wg-copy="public"
+                aria-label="Copy WireGuard PublicKey"
+              >
+                <span class="wg-key-tag wg-tag-pub">PublicKey</span>
+                <code id="wg-val-pub" class="unit-val secret-val"></code>
+                <span class="unit-copy" data-copy-label>Copy</span>
+              </button>
+            </div>
+
+            <div id="wg-psk-item" class="wg-key-item" role="listitem">
+              <button
+                id="wg-row-psk"
+                type="button"
+                class="unit-row wg-row-btn"
+                data-wg-copy="psk"
+                aria-label="Copy WireGuard PresharedKey"
+              >
+                <span class="wg-key-tag wg-tag-psk">PresharedKey</span>
+                <code id="wg-val-psk" class="unit-val secret-val"></code>
+                <span class="unit-copy" data-copy-label>Copy</span>
+              </button>
+              <button
+                id="wg-regen-psk"
+                type="button"
+                class="wg-mini-regen"
+                title="Regenerate PresharedKey only"
+                aria-label="Regenerate PresharedKey only"
+              >
+                ↻
+              </button>
+            </div>
+          </div>
+
+          <div class="unit-foot">
+            <span>Click any key to copy · <b>R</b> regenerates</span>
+            <span>Clamped RFC 7748 scalar · <code>wg pubkey</code> compatible</span>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Key exchange</small>
+            <strong>Curve25519 (X25519)</strong>
+            <small>RFC 7748 Montgomery ladder (~128-bit security)</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Format</small>
+            <strong>44-char Base64</strong>
+            <small>32 raw key bytes encoded as standard Base64 with = pad</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Protocol</small>
+            <strong>Noise_IKpsk2</strong>
+            <small>PresharedKey adds post-quantum symmetric protection</small>
+          </div>
+        </div>
+
+        <h2 id="config">Ready-to-paste wg0.conf builder</h2>
+        <p class="sub">Adjust your tunnel settings below — both client and server blocks stay synced with your keys.</p>
+
+        <div class="glass code-tabs-card" data-tabs-root>
+          <div class="wg-builder-fields">
+            <label class="wg-field" for="wg-cfg-address">
+              <span>Interface Address</span>
+              <input
+                id="wg-cfg-address"
+                type="text"
+                value="10.0.0.2/32"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="10.0.0.2/32"
+              />
+            </label>
+            <label class="wg-field" for="wg-cfg-dns">
+              <span>DNS</span>
+              <input
+                id="wg-cfg-dns"
+                type="text"
+                value="1.1.1.1"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="1.1.1.1"
+              />
+            </label>
+            <label class="wg-field" for="wg-cfg-endpoint">
+              <span>Endpoint</span>
+              <input
+                id="wg-cfg-endpoint"
+                type="text"
+                value="vpn.example.com:51820"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="vpn.example.com:51820"
+              />
+            </label>
+            <label class="wg-field" for="wg-cfg-allowed">
+              <span>AllowedIPs</span>
+              <input
+                id="wg-cfg-allowed"
+                type="text"
+                value="0.0.0.0/0"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="0.0.0.0/0"
+              />
+            </label>
+          </div>
+
+          <div class="gen-tabs" role="tablist" aria-label="WireGuard configuration blocks">
+            <button
+              type="button"
+              role="tab"
+              id="wg-tab-client"
+              aria-controls="wg-panel-client"
+              data-tab="client"
+              aria-selected="true"
+            >
+              Client wg0.conf
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="wg-tab-server"
+              aria-controls="wg-panel-server"
+              data-tab="server"
+              aria-selected="false"
+            >
+              Server [Peer] block
+            </button>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="wg-copy-config" type="button" class="btn-sm">Copy</button>
+            <button id="wg-dl-config" type="button" class="btn-sm">Download wg0.conf</button>
+          </div>
+
+          <pre id="wg-panel-client" role="tabpanel" aria-labelledby="wg-tab-client" data-panel="client"></pre>
+          <pre id="wg-panel-server" role="tabpanel" aria-labelledby="wg-tab-server" data-panel="server" hidden></pre>
+        </div>
+
+        <h2 id="cli">CLI &amp; server commands</h2>
+        <p class="sub">Generate keys directly on Linux or macOS, or manage interfaces with <code>wg-quick</code>.</p>
+
+        <div class="glass code-tabs-card" data-tabs-root>
+          <div class="gen-tabs" role="tablist" aria-label="WireGuard CLI commands">
+            <button
+              type="button"
+              role="tab"
+              id="wg-cli-tab-wg"
+              aria-controls="wg-cli-panel-wg"
+              data-tab="wg"
+              aria-selected="true"
+            >
+              Linux / macOS (wg)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="wg-cli-tab-srv"
+              aria-controls="wg-cli-panel-srv"
+              data-tab="srv"
+              aria-selected="false"
+            >
+              Docker / Server
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="wg-cli-tab-psk"
+              aria-controls="wg-cli-panel-psk"
+              data-tab="psk"
+              aria-selected="false"
+            >
+              PresharedKey
+            </button>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="wg-copy-cli" type="button" class="btn-sm">Copy</button>
+          </div>
+
+          <pre id="wg-cli-panel-wg" role="tabpanel" aria-labelledby="wg-cli-tab-wg" data-panel="wg"># Install wireguard-tools
+# macOS:   brew install wireguard-tools
+# Ubuntu:  sudo apt install wireguard
+# Fedora:  sudo dnf install wireguard-tools
+
+# Generate keypair with restrictive file permissions
+umask 077
+wg genkey | tee privatekey | wg pubkey &gt; publickey
+
+# Start, inspect, and stop wg0
+sudo wg-quick up wg0
+sudo wg show
+sudo wg-quick down wg0</pre>
+
+          <pre id="wg-cli-panel-srv" role="tabpanel" aria-labelledby="wg-cli-tab-srv" data-panel="srv" hidden># Lock down config permissions on the server
+sudo chmod 600 /etc/wireguard/wg0.conf
+
+# Enable WireGuard tunnel on boot (systemd)
+sudo systemctl enable --now wg-quick@wg0
+
+# Hot-reload peers without dropping active tunnels
+sudo wg syncconf wg0 &lt;(wg-quick strip wg0)
+
+# Generate a keypair inside an ephemeral Docker container
+docker run --rm linuxserver/wireguard wg genkey</pre>
+
+          <pre id="wg-cli-panel-psk" role="tabpanel" aria-labelledby="wg-cli-tab-psk" data-panel="psk" hidden># Generate a 256-bit PresharedKey for post-quantum defense-in-depth
+umask 077
+wg genpsk &gt; preshared.key
+
+# Add the identical PresharedKey line under [Peer] on BOTH client and server:
+# PresharedKey = &lt;44-character base64 output&gt;
+
+# Derive public key from an existing private key at any time
+echo 'PRIVATE_KEY' | wg pubkey</pre>
+        </div>
+
+        <h2 id="setup">Deploy your WireGuard tunnel</h2>
+        <p class="sub">Three steps to bring up an encrypted peer-to-peer VPN tunnel.</p>
+
+        <div class="steps">
+          <div class="glass-lite step">
+            <div class="step-n">01</div>
+            <strong>Save wg0.conf with chmod 600</strong>
+            <small>
+              Place the downloaded client config at <code>/etc/wireguard/wg0.conf</code> (or import into the WireGuard
+              app) and replace <code>&lt;SERVER_PUBLIC_KEY&gt;</code>.
+            </small>
+          </div>
+          <div class="glass-lite step">
+            <div class="step-n">02</div>
+            <strong>Add [Peer] on the server</strong>
+            <small>
+              Paste the Server <code>[Peer]</code> block into your server's <code>wg0.conf</code>. Share only your{' '}
+              <code>PublicKey</code> — never the <code>PrivateKey</code>.
+            </small>
+          </div>
+          <div class="glass-lite step">
+            <div class="step-n">03</div>
+            <strong>Start wg0 &amp; verify handshake</strong>
+            <small>
+              Run <code>sudo wg-quick up wg0</code> and check <code>sudo wg show</code> to confirm latest handshake and
+              transfer counters.
+            </small>
+          </div>
+        </div>
+
+        <div class="related">
+          <div class="related-grid three-up">
+            <a class="glass-lite" href="/ssh-key">
+              <strong>SSH key generator →</strong>
+              <small>Browser-native Ed25519 &amp; RSA-4096 OpenSSH keypairs</small>
+            </a>
+            <a class="glass-lite" href="/encryption-key">
+              <strong>Encryption key generator →</strong>
+              <small>AES-256 &amp; ChaCha20 symmetric keys</small>
+            </a>
+            <a class="glass-lite" href="/guides/encryption-explained">
+              <strong>Encryption explained →</strong>
+              <small>Guide · symmetric vs asymmetric cryptography</small>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="gen-rail" aria-label="WireGuard navigation and related tools">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">On this page</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+            <li><a href="#config">wg0.conf builder</a></li>
+            <li><a href="#cli">CLI commands</a></li>
+            <li><a href="#setup">Setup steps</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">SSH, VPN &amp; KEYS</p>
+          <a href="/ssh-key">SSH Key<span>Ed25519 / RSA</span></a>
+          <a href="/pgp-key">PGP Key<span>OpenPGP guide</span></a>
+          <a href="/rsa-key">RSA Key<span>asymmetric PEM</span></a>
+          <a href="/encryption-key">Encryption Key<span>AES / ChaCha20</span></a>
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Keep PrivateKey secret;</b> share only <code>PublicKey</code> with peers. Lock every config file with{' '}
+          <code>chmod 600</code> and generate a unique keypair per device.
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div
+    id="rkg-wg-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-wg-toast-msg">Copied</span>
+    <code id="rkg-wg-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+
+  <script>
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    // --- Pure-TypeScript RFC 7748 X25519 (Curve25519 Montgomery ladder) ---
+    const P = (1n << 255n) - 19n
+    const A24 = 121665n
+    const BASEPOINT_9 = new Uint8Array(32)
+    BASEPOINT_9[0] = 9
+
+    function mod(a: bigint): bigint {
+      const r = a % P
+      return r >= 0n ? r : r + P
+    }
+
+    function modPow(base: bigint, exp: bigint): bigint {
+      let result = 1n
+      let b = mod(base)
+      let e = exp
+      while (e > 0n) {
+        if ((e & 1n) === 1n) result = (result * b) % P
+        b = (b * b) % P
+        e >>= 1n
+      }
+      return result
+    }
+
+    function decodeLittleEndian(bytes: Uint8Array): bigint {
+      let n = 0n
+      for (let i = bytes.length - 1; i >= 0; i--) {
+        n = (n << 8n) | BigInt(bytes[i])
+      }
+      return n
+    }
+
+    function encodeLittleEndian(u: bigint): Uint8Array {
+      const out = new Uint8Array(32)
+      let x = mod(u)
+      for (let i = 0; i < 32; i++) {
+        out[i] = Number(x & 0xffn)
+        x >>= 8n
+      }
+      return out
+    }
+
+    function clampScalar(bytes: Uint8Array): Uint8Array {
+      const k = new Uint8Array(bytes)
+      k[0] &= 248
+      k[31] &= 127
+      k[31] |= 64
+      return k
+    }
+
+    function x25519(scalarBytes: Uint8Array, uBytes: Uint8Array): Uint8Array {
+      const k = decodeLittleEndian(clampScalar(scalarBytes))
+      const uCopy = new Uint8Array(uBytes)
+      uCopy[31] &= 127
+      const x1 = mod(decodeLittleEndian(uCopy))
+
+      let x2 = 1n
+      let z2 = 0n
+      let x3 = x1
+      let z3 = 1n
+      let swap = 0n
+
+      for (let t = 254n; t >= 0n; t--) {
+        const kt = (k >> t) & 1n
+        swap ^= kt
+        if (swap === 1n) {
+          ;[x2, x3] = [x3, x2]
+          ;[z2, z3] = [z3, z2]
+        }
+        swap = kt
+
+        const A = mod(x2 + z2)
+        const AA = mod(A * A)
+        const B = mod(x2 - z2)
+        const BB = mod(B * B)
+        const E = mod(AA - BB)
+        const C = mod(x3 + z3)
+        const D = mod(x3 - z3)
+        const DA = mod(D * A)
+        const CB = mod(C * B)
+        const sum = mod(DA + CB)
+        const diff = mod(DA - CB)
+        x3 = mod(sum * sum)
+        z3 = mod(x1 * mod(diff * diff))
+        x2 = mod(AA * BB)
+        z2 = mod(E * mod(AA + mod(A24 * E)))
+      }
+
+      if (swap === 1n) {
+        ;[x2, x3] = [x3, x2]
+        ;[z2, z3] = [z3, z2]
+      }
+
+      return encodeLittleEndian(mod(x2 * modPow(z2, P - 2n)))
+    }
+
+    function bytesToBase64(bytes: Uint8Array): string {
+      let binary = ''
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i])
+      }
+      return btoa(binary)
+    }
+
+    function generateRandomBytes(length: number): Uint8Array {
+      const bytes = new Uint8Array(length)
+      crypto.getRandomValues(bytes)
+      return bytes
+    }
+
+    // --- DOM references ---
+    const pskToggle = document.getElementById('wg-psk-toggle') as HTMLInputElement | null
+    const copyAllBtn = document.getElementById('wg-copy-all') as HTMLButtonElement | null
+    const regenBtn = document.getElementById('wg-regen') as HTMLButtonElement | null
+    const regenPairInlineBtn = document.getElementById('wg-regen-pair-inline') as HTMLButtonElement | null
+    const regenPskBtn = document.getElementById('wg-regen-psk') as HTMLButtonElement | null
+
+    const privRowBtn = document.getElementById('wg-row-priv') as HTMLButtonElement | null
+    const pubRowBtn = document.getElementById('wg-row-pub') as HTMLButtonElement | null
+    const pskRowBtn = document.getElementById('wg-row-psk') as HTMLButtonElement | null
+    const pskItemEl = document.getElementById('wg-psk-item') as HTMLElement | null
+
+    const privValEl = document.getElementById('wg-val-priv')
+    const pubValEl = document.getElementById('wg-val-pub')
+    const pskValEl = document.getElementById('wg-val-psk')
+
+    const cfgAddressInput = document.getElementById('wg-cfg-address') as HTMLInputElement | null
+    const cfgDnsInput = document.getElementById('wg-cfg-dns') as HTMLInputElement | null
+    const cfgEndpointInput = document.getElementById('wg-cfg-endpoint') as HTMLInputElement | null
+    const cfgAllowedInput = document.getElementById('wg-cfg-allowed') as HTMLInputElement | null
+
+    const clientPanelEl = document.getElementById('wg-panel-client')
+    const serverPanelEl = document.getElementById('wg-panel-server')
+    const copyConfigBtn = document.getElementById('wg-copy-config') as HTMLButtonElement | null
+    const dlConfigBtn = document.getElementById('wg-dl-config') as HTMLButtonElement | null
+    const copyCliBtn = document.getElementById('wg-copy-cli') as HTMLButtonElement | null
+
+    const toastEl = document.getElementById('rkg-wg-toast')
+    const toastMsgEl = document.getElementById('rkg-wg-toast-msg')
+    const toastCodeEl = document.getElementById('rkg-wg-toast-code')
+
+    let privateKey = ''
+    let publicKey = ''
+    let presharedKey = ''
+    let includePsk = true
+
+    const copyTimers = new Map<HTMLElement, number>()
+    let toastTimer: number | null = null
+
+    function showToast(msg: string, snippet?: string): void {
+      if (!toastEl || !toastMsgEl || !toastCodeEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastMsgEl.textContent = msg
+      if (snippet) {
+        toastCodeEl.textContent = snippet.length > 26 ? `${snippet.slice(0, 26)}…` : snippet
+        toastCodeEl.classList.remove('hidden')
+      } else {
+        toastCodeEl.textContent = ''
+        toastCodeEl.classList.add('hidden')
+      }
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1700)
+    }
+
+    function flashButtonLabel(btn: HTMLButtonElement, defaultLabel: string, doneLabel = 'Copied ✓'): void {
+      const prev = copyTimers.get(btn)
+      if (prev !== undefined) window.clearTimeout(prev)
+      btn.textContent = doneLabel
+      const timer = window.setTimeout(() => {
+        btn.textContent = defaultLabel
+        copyTimers.delete(btn)
+      }, 1600)
+      copyTimers.set(btn, timer)
+    }
+
+    function flashRowCopied(rowBtn: HTMLButtonElement): void {
+      const prev = copyTimers.get(rowBtn)
+      if (prev !== undefined) window.clearTimeout(prev)
+      rowBtn.classList.add('is-copied')
+      const labelEl = rowBtn.querySelector<HTMLElement>('[data-copy-label]')
+      if (labelEl) labelEl.textContent = 'Copied ✓'
+      const timer = window.setTimeout(() => {
+        rowBtn.classList.remove('is-copied')
+        if (labelEl) labelEl.textContent = 'Copy'
+        copyTimers.delete(rowBtn)
+      }, 1600)
+      copyTimers.set(rowBtn, timer)
+    }
+
+    function deriveServerAllowedIp(clientAddress: string): string {
+      const trimmed = clientAddress.trim() || '10.0.0.2/32'
+      const first = trimmed.split(',')[0].trim()
+      const ip = first.split('/')[0].trim()
+      if (!ip) return '10.0.0.2/32'
+      return ip.includes(':') ? `${ip}/128` : `${ip}/32`
+    }
+
+    function buildClientConfig(): string {
+      const address = cfgAddressInput?.value.trim() || '10.0.0.2/32'
+      const dns = cfgDnsInput?.value.trim()
+      const endpoint = cfgEndpointInput?.value.trim() || 'vpn.example.com:51820'
+      const allowed = cfgAllowedInput?.value.trim() || '0.0.0.0/0'
+
+      const lines = [
+        '[Interface]',
+        `PrivateKey = ${privateKey}`,
+        `Address = ${address}`,
+      ]
+      if (dns) lines.push(`DNS = ${dns}`)
+      lines.push(
+        '',
+        '[Peer]',
+        '# Replace with your WireGuard server public key',
+        'PublicKey = <SERVER_PUBLIC_KEY>'
+      )
+      if (includePsk) lines.push(`PresharedKey = ${presharedKey}`)
+      lines.push(
+        `Endpoint = ${endpoint}`,
+        `AllowedIPs = ${allowed}`,
+        'PersistentKeepalive = 25'
+      )
+      return lines.join('\n')
+    }
+
+    function buildServerPeerBlock(): string {
+      const serverAllowed = deriveServerAllowedIp(cfgAddressInput?.value ?? '10.0.0.2/32')
+      const lines = [
+        '# Append this [Peer] section to your server /etc/wireguard/wg0.conf',
+        '[Peer]',
+        `PublicKey = ${publicKey}`,
+      ]
+      if (includePsk) lines.push(`PresharedKey = ${presharedKey}`)
+      lines.push(`AllowedIPs = ${serverAllowed}`)
+      return lines.join('\n')
+    }
+
+    function renderConfigs(): void {
+      if (clientPanelEl) clientPanelEl.textContent = buildClientConfig()
+      if (serverPanelEl) serverPanelEl.textContent = buildServerPeerBlock()
+    }
+
+    function renderKeys(): void {
+      if (privValEl) renderColoredSecret(privValEl, privateKey)
+      if (pubValEl) renderColoredSecret(pubValEl, publicKey)
+      if (pskValEl) renderColoredSecret(pskValEl, presharedKey)
+      if (pskItemEl) pskItemEl.hidden = !includePsk
+      renderConfigs()
+    }
+
+    function generateKeypair(announce = false, pskOnly = false): void {
+      if (!pskOnly) {
+        const privBytes = clampScalar(generateRandomBytes(32))
+        const pubBytes = x25519(privBytes, BASEPOINT_9)
+        privateKey = bytesToBase64(privBytes)
+        publicKey = bytesToBase64(pubBytes)
+      }
+      presharedKey = bytesToBase64(generateRandomBytes(32))
+      renderKeys()
+      if (announce) {
+        showToast(pskOnly ? 'Generated new PresharedKey' : 'Generated new WireGuard keypair')
+      }
+    }
+
+    function regeneratePairOnly(): void {
+      const privBytes = clampScalar(generateRandomBytes(32))
+      const pubBytes = x25519(privBytes, BASEPOINT_9)
+      privateKey = bytesToBase64(privBytes)
+      publicKey = bytesToBase64(pubBytes)
+      renderKeys()
+      showToast('Regenerated PrivateKey & PublicKey')
+    }
+
+    // --- Event wiring ---
+
+    pskToggle?.addEventListener('change', () => {
+      includePsk = pskToggle.checked
+      renderKeys()
+    })
+
+    regenBtn?.addEventListener('click', () => generateKeypair(true, false))
+    regenPairInlineBtn?.addEventListener('click', () => regeneratePairOnly())
+    regenPskBtn?.addEventListener('click', () => generateKeypair(true, true))
+
+    copyAllBtn?.addEventListener('click', async () => {
+      const lines = [`PrivateKey = ${privateKey}`, `PublicKey = ${publicKey}`]
+      if (includePsk) lines.push(`PresharedKey = ${presharedKey}`)
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'))
+        flashButtonLabel(copyAllBtn, 'Copy all')
+        showToast('Copied all WireGuard keys')
+      } catch (err) {
+        console.error('Failed to copy all WireGuard keys:', err)
+      }
+    })
+
+    const copyKeyRow = async (btn: HTMLButtonElement | null, label: string, getValue: () => string) => {
+      if (!btn) return
+      const val = getValue()
+      if (!val) return
+      try {
+        await navigator.clipboard.writeText(val)
+        flashRowCopied(btn)
+        showToast(`Copied ${label}`, val)
+      } catch (err) {
+        console.error(`Failed to copy ${label}:`, err)
+      }
+    }
+
+    privRowBtn?.addEventListener('click', () => void copyKeyRow(privRowBtn, 'PrivateKey', () => privateKey))
+    pubRowBtn?.addEventListener('click', () => void copyKeyRow(pubRowBtn, 'PublicKey', () => publicKey))
+    pskRowBtn?.addEventListener('click', () => void copyKeyRow(pskRowBtn, 'PresharedKey', () => presharedKey))
+
+    for (const input of [cfgAddressInput, cfgDnsInput, cfgEndpointInput, cfgAllowedInput]) {
+      input?.addEventListener('input', () => renderConfigs())
+    }
+
+    // Tab groups (config builder + CLI card)
+    for (const root of Array.from(document.querySelectorAll<HTMLElement>('[data-tabs-root]'))) {
+      const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+      const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-panel]'))
+      root.addEventListener('click', (event) => {
+        const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-tab]')
+        if (!btn) return
+        const targetId = btn.dataset.tab
+        tabs.forEach((tab) => {
+          tab.setAttribute('aria-selected', tab === btn ? 'true' : 'false')
+        })
+        panels.forEach((panel) => {
+          panel.hidden = panel.dataset.panel !== targetId
+        })
+      })
+    }
+
+    copyConfigBtn?.addEventListener('click', async () => {
+      const card = copyConfigBtn.closest<HTMLElement>('[data-tabs-root]')
+      const activePanel = card?.querySelector<HTMLElement>('[data-panel]:not([hidden])')
+      const text = activePanel?.textContent?.trim()
+      if (!text) return
+      try {
+        await navigator.clipboard.writeText(text)
+        flashButtonLabel(copyConfigBtn, 'Copy')
+        showToast('Copied WireGuard config')
+      } catch (err) {
+        console.error('Failed to copy WireGuard config:', err)
+      }
+    })
+
+    dlConfigBtn?.addEventListener('click', () => {
+      const content = `${buildClientConfig()}\n`
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'wg0.conf'
+      a.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      showToast('Downloaded', 'wg0.conf')
+    })
+
+    copyCliBtn?.addEventListener('click', async () => {
+      const card = copyCliBtn.closest<HTMLElement>('[data-tabs-root]')
+      const activePanel = card?.querySelector<HTMLElement>('[data-panel]:not([hidden])')
+      const text = activePanel?.textContent?.trim()
+      if (!text) return
+      try {
+        await navigator.clipboard.writeText(text)
+        flashButtonLabel(copyCliBtn, 'Copy')
+        showToast('Copied CLI commands')
+      } catch (err) {
+        console.error('Failed to copy CLI commands:', err)
+      }
+    })
+
+    // Scroll-spy for sticky rail TOC
+    const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      const entries = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1) ?? ''
+          const target = id ? document.getElementById(id) : null
+          return target ? { link, target } : null
+        })
+        .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+      let activeLink: HTMLAnchorElement | null = links[0] ?? null
+      let rafId = 0
+
+      const updateToc = () => {
+        rafId = 0
+        if (entries.length === 0) return
+        let next = entries[0].link
+        for (const entry of entries) {
+          if (entry.target.getBoundingClientRect().top <= 132) {
+            next = entry.link
+          } else {
+            break
+          }
+        }
+        if (next !== activeLink) {
+          if (activeLink) {
+            activeLink.classList.remove('active')
+            activeLink.removeAttribute('aria-current')
+          }
+          next.classList.add('active')
+          next.setAttribute('aria-current', 'location')
+          activeLink = next
+        }
+      }
+
+      const scheduleToc = () => {
+        if (rafId) return
+        rafId = window.requestAnimationFrame(updateToc)
+      }
+
+      window.addEventListener('scroll', scheduleToc, { passive: true })
+      window.addEventListener('resize', scheduleToc, { passive: true })
+      updateToc()
+    }
+
+    // `R` hotkey to regenerate keypair
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'r' && event.key !== 'R') return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.matches('input, select, textarea') || target.isContentEditable)) return
+      generateKeypair(true, false)
+    })
+
+    // Initial generation on load
+    generateKeypair(false, false)
+  </script>
+
+  <style>
+    .wg-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 38px;
+      padding: 6px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: var(--input-bg);
+      color: var(--foreground);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .wg-toggle:hover {
+      border-color: var(--accent-border);
+      background: var(--glass-hover);
+    }
+
+    .wg-toggle input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .wg-key-item {
+      display: flex;
+      align-items: stretch;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .wg-key-item:last-child,
+    .wg-key-item[hidden] {
+      border-bottom: 0;
+    }
+
+    .wg-key-item[hidden] {
+      display: none;
+    }
+
+    .wg-row-btn {
+      flex: 1;
+      min-width: 0;
+      border-bottom: 0 !important;
+    }
+
+    .wg-key-tag {
+      flex-shrink: 0;
+      min-width: 102px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      text-align: center;
+      font-family: var(--font-space-grotesk), system-ui, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .wg-tag-priv {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .wg-tag-pub {
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      border: 1px solid var(--accent-border);
+    }
+
+    .wg-tag-psk {
+      background: var(--info-bg);
+      color: var(--info-text);
+      border: 1px solid var(--info-border);
+    }
+
+    .wg-mini-regen {
+      flex-shrink: 0;
+      width: 44px;
+      border: 0;
+      border-left: 1px solid var(--hairline);
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .wg-mini-regen:hover {
+      background: var(--tint-hover);
+      color: var(--accent-strong);
+    }
+
+    .wg-builder-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--glass-subtle);
+    }
+
+    .wg-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .wg-field span {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .wg-field input {
+      width: 100%;
+      min-height: 36px;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--input-bg);
+      color: var(--foreground);
+      font-family: var(--font-ibm-plex-mono), monospace;
+      font-size: 0.8125rem;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+
+    .wg-field input:hover {
+      border-color: var(--accent-border);
+    }
+
+    .wg-field input:focus {
+      border-color: var(--accent);
+    }
+
+    @media (max-width: 767px) {
+      .wg-row-btn {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+      }
+
+      .wg-key-tag {
+        min-width: 0;
+      }
+
+      .wg-builder-fields {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 12px 14px;
+      }
+    }
+  </style>
+</BaseLayout>

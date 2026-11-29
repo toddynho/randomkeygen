@@ -1,0 +1,550 @@
+---
+type CodePart =
+  | { type: 'text'; value: string }
+  | { type: 'alg' }
+  | { type: 'goAlg' }
+  | { type: 'csAlg' }
+  | { type: 'secret' }
+  | { type: 'bytes' }
+  | { type: 'bits' }
+
+function parseTemplate(code: string): CodePart[] {
+  const parts: CodePart[] = []
+  const re = /%%(ALG|GO_ALG|CS_ALG|SECRET|BYTES|BITS)%%/g
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = re.exec(code)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: 'text', value: code.slice(lastIndex, match.index) })
+    }
+    const token = match[1]
+    if (token === 'ALG') parts.push({ type: 'alg' })
+    else if (token === 'GO_ALG') parts.push({ type: 'goAlg' })
+    else if (token === 'CS_ALG') parts.push({ type: 'csAlg' })
+    else if (token === 'SECRET') parts.push({ type: 'secret' })
+    else if (token === 'BYTES') parts.push({ type: 'bytes' })
+    else parts.push({ type: 'bits' })
+    lastIndex = re.lastIndex
+  }
+  if (lastIndex < code.length) {
+    parts.push({ type: 'text', value: code.slice(lastIndex) })
+  }
+  return parts
+}
+
+const ALGORITHM_MATRIX = [
+  {
+    alg: 'HS256',
+    goodFor: 'HMAC-SHA256 · 32-byte (256-bit) secret · fastest symmetric default for most web apps',
+    watchOut: 'All services that verify tokens also hold the signing key',
+  },
+  {
+    alg: 'HS384',
+    goodFor: 'HMAC-SHA384 · 48-byte (384-bit) secret · stronger digest margin for sensitive APIs',
+    watchOut: 'Requires at least 48 random bytes; slightly larger signatures',
+  },
+  {
+    alg: 'HS512',
+    goodFor: 'HMAC-SHA512 · 64-byte (512-bit) secret · maximum symmetric HMAC security',
+    watchOut: 'Larger token payload and slightly slower signing than HS256',
+  },
+  {
+    alg: 'RS256',
+    goodFor: 'RSA-SHA256 · asymmetric 2048+ bit key pair · public-key verification across services',
+    watchOut: 'Needs an RSA key pair (not a shared HMAC secret); slower signing',
+  },
+  {
+    alg: 'ES256',
+    goodFor: 'ECDSA P-256 · compact asymmetric signatures with fast verification',
+    watchOut: 'Needs an ECDSA key pair and careful curve/algorithm pinning',
+  },
+]
+
+const CODE_TABS: Array<{ id: string; label: string; code: string }> = [
+  {
+    id: 'node',
+    label: 'Node.js',
+    code: `// .env: JWT_SECRET=%%SECRET%%
+const jwt = require('jsonwebtoken');
+
+const JWT_SECRET = process.env.JWT_SECRET || '%%SECRET%%';
+const ALGORITHM = '%%ALG%%';
+
+function signToken(user) {
+  return jwt.sign(
+    { sub: user.id, role: user.role },
+    JWT_SECRET,
+    { algorithm: ALGORITHM, expiresIn: '1h', issuer: 'your-app', audience: 'your-api' }
+  );
+}
+
+function verifyToken(token) {
+  return jwt.verify(token, JWT_SECRET, {
+    algorithms: [ALGORITHM],
+    issuer: 'your-app',
+    audience: 'your-api',
+  });
+}`,
+  },
+  {
+    id: 'python',
+    label: 'Python',
+    code: `# .env: JWT_SECRET=%%SECRET%%
+import os
+from datetime import datetime, timedelta, timezone
+import jwt
+
+JWT_SECRET = os.getenv('JWT_SECRET', '%%SECRET%%')
+JWT_ALGORITHM = '%%ALG%%'
+
+def create_token(user_id: str, role: str) -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        'sub': user_id,
+        'role': role,
+        'iat': now,
+        'exp': now + timedelta(hours=1),
+        'iss': 'your-app',
+        'aud': 'your-api',
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+def verify_token(token: str) -> dict:
+    return jwt.decode(
+        token,
+        JWT_SECRET,
+        algorithms=[JWT_ALGORITHM],
+        issuer='your-app',
+        audience='your-api',
+    )`,
+  },
+  {
+    id: 'go',
+    label: 'Go',
+    code: `package auth
+
+import (
+    "errors"
+    "time"
+    "github.com/golang-jwt/jwt/v5"
+)
+
+var jwtSecret = []byte("%%SECRET%%")
+
+func SignToken(userID, role string) (string, error) {
+    claims := jwt.MapClaims{
+        "sub":  userID,
+        "role": role,
+        "iss":  "your-app",
+        "exp":  time.Now().Add(time.Hour).Unix(),
+        "iat":  time.Now().Unix(),
+    }
+    token := jwt.NewWithClaims(jwt.%%GO_ALG%%, claims)
+    return token.SignedString(jwtSecret)
+}
+
+func VerifyToken(tokenString string) (*jwt.Token, error) {
+    return jwt.Parse(tokenString, func(t *jwt.Token) (any, error) {
+        if t.Method.Alg() != "%%ALG%%" {
+            return nil, errors.New("unexpected signing algorithm")
+        }
+        return jwtSecret, nil
+    }, jwt.WithValidMethods([]string{"%%ALG%%"}))
+}`,
+  },
+  {
+    id: 'java',
+    label: 'Java',
+    code: `// application.properties: jwt.secret=%%SECRET%%
+import io.jsonwebtoken.*;
+import io.jsonwebtoken.security.Keys;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+
+public class JwtUtil {
+    private static final String SECRET = "%%SECRET%%";
+
+    public static String generateToken(String subject, String role) {
+        return Jwts.builder()
+            .setSubject(subject)
+            .claim("role", role)
+            .setIssuer("your-app")
+            .setIssuedAt(new Date())
+            .setExpiration(new Date(System.currentTimeMillis() + 3600_000))
+            .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)), SignatureAlgorithm.%%ALG%%)
+            .compact();
+    }
+
+    public static Claims verifyToken(String token) {
+        return Jwts.parserBuilder()
+            .requireIssuer("your-app")
+            .setSigningKey(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
+            .build()
+            .parseClaimsJws(token)
+            .getBody();
+    }
+}`,
+  },
+  {
+    id: 'csharp',
+    label: 'C#',
+    code: `using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+
+public class JwtService
+{
+    private readonly string _secret = "%%SECRET%%";
+
+    public string GenerateToken(string userId, string role)
+    {
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secret));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.%%CS_ALG%%);
+
+        var token = new JwtSecurityToken(
+            issuer: "your-app",
+            audience: "your-api",
+            claims: new[] { new Claim(JwtRegisteredClaimNames.Sub, userId), new Claim(ClaimTypes.Role, role) },
+            expires: DateTime.UtcNow.AddHours(1),
+            signingCredentials: creds
+        );
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    public ClaimsPrincipal ValidateToken(string token)
+    {
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secret));
+        return new JwtSecurityTokenHandler().ValidateToken(token, new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = key,
+            ValidAlgorithms = new[] { SecurityAlgorithms.%%CS_ALG%% },
+            ValidIssuer = "your-app",
+            ValidAudience = "your-api",
+            ClockSkew = TimeSpan.Zero,
+        }, out _);
+    }
+}`,
+  },
+  {
+    id: 'php',
+    label: 'PHP',
+    code: `<?php
+use Firebase\\JWT\\JWT;
+use Firebase\\JWT\\Key;
+
+class JwtHelper
+{
+    private static string $secret = '%%SECRET%%';
+    private static string $algorithm = '%%ALG%%';
+
+    public static function sign(string $userId, string $role): string
+    {
+        $now = time();
+        return JWT::encode([
+            'iss'  => 'your-app',
+            'aud'  => 'your-api',
+            'sub'  => $userId,
+            'role' => $role,
+            'iat'  => $now,
+            'exp'  => $now + 3600,
+        ], self::$secret, self::$algorithm);
+    }
+
+    public static function verify(string $token): array
+    {
+        return (array) JWT::decode($token, new Key(self::$secret, self::$algorithm));
+    }
+}`,
+  },
+  {
+    id: 'terminal',
+    label: 'Terminal',
+    code: `# Export the generated %%ALG%% secret to your shell
+export JWT_SECRET='%%SECRET%%'
+
+# Generate a fresh %%BITS%%-bit (%%BYTES%%-byte) secret locally with OpenSSL
+openssl rand -base64 %%BYTES%%
+openssl rand -hex %%BYTES%%
+
+# Python secrets module
+python3 -c "import secrets; print(secrets.token_urlsafe(%%BYTES%%))"
+
+# Node.js crypto
+node -e "console.log(require('crypto').randomBytes(%%BYTES%%).toString('base64'))"`,
+  },
+]
+
+const AUDIT_ITEMS = [
+  'Pin allowed algorithms explicitly (never trust the token header alg or allow none)',
+  'Validate iss (issuer), aud (audience), and exp (short TTL: 15m–1h) on every request',
+  'Store signing secrets in env vars or a secrets manager — never in git or client bundles',
+  'Use unique secrets per environment (dev, staging, production) and rotate every 90 days',
+  'Enforce HTTPS in production and rate-limit authentication and refresh endpoints',
+  'Keep payloads minimal — JWT payloads are Base64-encoded, not encrypted',
+]
+---
+
+<!-- 3-up Live Stats synced via rkg:jwt-state -->
+<div class="stats">
+  <div class="glass-lite stat">
+    <small>Algorithm</small>
+    <strong id="jwt-stat-alg">HS256</strong>
+    <small id="jwt-stat-alg-desc">HMAC with SHA-256 (most common)</small>
+  </div>
+  <div class="glass-lite stat">
+    <small>Key strength</small>
+    <strong id="jwt-stat-bits">256 bits</strong>
+    <small id="jwt-stat-type">Symmetric HMAC signing</small>
+  </div>
+  <div class="glass-lite stat">
+    <small>Recommended min</small>
+    <strong id="jwt-stat-bytes">32 bytes</strong>
+    <small id="jwt-stat-min-note">Matches SHA-256 output length</small>
+  </div>
+</div>
+
+<!-- Algorithm Matrix -->
+<h2 id="algorithms">HS256 vs HS384 vs HS512</h2>
+<p class="sub">Pick your signing algorithm — the highlighted row tracks your current selection.</p>
+<div class="glass decision">
+  <div class="th">
+    <span>Algorithm</span>
+    <span>Key length &amp; good for</span>
+    <span>Watch out</span>
+  </div>
+  {ALGORITHM_MATRIX.map((row) => (
+    <div
+      data-jwt-alg-row={row.alg}
+      class={row.alg === 'HS256' ? 'bg-[var(--accent-soft)]' : ''}
+    >
+      <b class="font-mono">{row.alg}</b>
+      <span>{row.goodFor}</span>
+      <span class="warn">{row.watchOut}</span>
+    </div>
+  ))}
+</div>
+<p id="jwt-alg-notice" class="mt-2.5 text-13 text-[var(--muted)]">
+  HS256 offers HMAC with SHA-256 (most common) with 256 bits of security. Perfect for most web applications.
+</p>
+
+<!-- Unified Tabbed Code Card -->
+<h2 id="code">Use it in code</h2>
+<p class="sub">One block, pick your language — synced live to your selected algorithm and generated secret.</p>
+<div class="glass code-tabs-card" data-jwt-code-tabs>
+  <div class="gen-tabs" role="tablist" aria-label="JWT implementation language">
+    {CODE_TABS.map((tab, index) => (
+      <button
+        type="button"
+        role="tab"
+        data-tab={tab.id}
+        aria-selected={index === 0 ? 'true' : 'false'}
+      >
+        {tab.label}
+      </button>
+    ))}
+    <span class="spacer"></span>
+    <button id="jwt-copy-code" type="button" class="btn-sm">Copy</button>
+  </div>
+  {CODE_TABS.map((tab, index) => (
+    <pre data-panel={tab.id} hidden={index !== 0}><code>{parseTemplate(tab.code).map((part) => {
+      if (part.type === 'alg') return <span data-jwt-alg>HS256</span>
+      if (part.type === 'goAlg') return <span data-jwt-go-alg>SigningMethodHS256</span>
+      if (part.type === 'csAlg') return <span data-jwt-cs-alg>HmacSha256</span>
+      if (part.type === 'secret') return <span data-jwt-secret>your-secret-here</span>
+      if (part.type === 'bytes') return <span data-jwt-bytes>32</span>
+      if (part.type === 'bits') return <span data-jwt-bits>256</span>
+      return part.value
+    })}</code></pre>
+  ))}
+</div>
+
+<!-- JWT Security Checklist -->
+<h2 id="security">JWT security checklist</h2>
+<p class="sub">Verify key storage, rotation, and signature enforcement before shipping to production.</p>
+
+<div class="glass compare mb-4">
+  <div>
+    <strong class="text-[var(--accent-strong)]">✓ Secret hygiene</strong>
+    <p>
+      Store secrets in environment variables or a dedicated vault (AWS Secrets Manager, HashiCorp Vault), isolate keys per environment, and support dual-key rotation every 90 days.
+    </p>
+  </div>
+  <div>
+    <strong class="text-[var(--danger-text)]">✗ Common mistakes</strong>
+    <p>
+      Never hardcode secrets in source code, never share one secret across dev and prod, never accept the <code>none</code> algorithm, and never put passwords or PII in JWT claims.
+    </p>
+  </div>
+  <div class="compare-mig">
+    <b>Quick security test:</b> reject <code>alg: "none"</code> · return <code>401</code> on expired tokens · fail verification on modified signatures · reject mismatched <code>iss</code>/<code>aud</code>.
+  </div>
+</div>
+
+<div class="glass card p-5">
+  <div class="space-y-2.5 text-sm">
+    <label class="flex cursor-pointer items-start gap-3">
+      <input type="checkbox" class="mt-0.5 h-4 w-4 shrink-0" />
+      <span id="jwt-audit-length">Secret meets minimum length (32+ bytes for HS256)</span>
+    </label>
+    {AUDIT_ITEMS.map((item) => (
+      <label class="flex cursor-pointer items-start gap-3">
+        <input type="checkbox" class="mt-0.5 h-4 w-4 shrink-0" />
+        <span>{item}</span>
+      </label>
+    ))}
+  </div>
+</div>
+
+<script>
+  import { algorithmInfo, type Algorithm } from './jwt-utils'
+
+  interface JwtStateDetail {
+    algorithm: Algorithm
+    secret: string
+    bytes: number
+    bits: number
+    format?: 'base64' | 'hex'
+  }
+
+  const ALG_SUMMARIES: Record<Algorithm, string> = {
+    HS256: 'Perfect for most web applications.',
+    HS384: 'Good balance of security and performance.',
+    HS512: 'Maximum security for sensitive applications.',
+    RS256: 'Ideal for distributed systems with public key verification.',
+    ES256: 'Modern choice with excellent performance and security.',
+  }
+
+  const GO_SIGNING_METHOD: Record<Algorithm, string> = {
+    HS256: 'SigningMethodHS256',
+    HS384: 'SigningMethodHS384',
+    HS512: 'SigningMethodHS512',
+    RS256: 'SigningMethodRS256',
+    ES256: 'SigningMethodES256',
+  }
+
+  const CS_SECURITY_ALG: Record<Algorithm, string> = {
+    HS256: 'HmacSha256',
+    HS384: 'HmacSha384',
+    HS512: 'HmacSha512',
+    RS256: 'RsaSha256',
+    ES256: 'EcdsaSha256',
+  }
+
+  function applyJwtState({ algorithm, secret, bytes, bits }: JwtStateDetail) {
+    const info = algorithmInfo[algorithm]
+
+    // Live 3-up stats
+    const statAlg = document.getElementById('jwt-stat-alg')
+    const statAlgDesc = document.getElementById('jwt-stat-alg-desc')
+    const statBits = document.getElementById('jwt-stat-bits')
+    const statType = document.getElementById('jwt-stat-type')
+    const statBytes = document.getElementById('jwt-stat-bytes')
+    const statMinNote = document.getElementById('jwt-stat-min-note')
+
+    if (statAlg) statAlg.textContent = algorithm
+    if (statAlgDesc && info) statAlgDesc.textContent = info.description
+    if (statBits) statBits.textContent = `${bits} bits`
+    if (statType && info) {
+      statType.textContent =
+        info.type === 'HMAC' ? 'Symmetric HMAC signing' : `Asymmetric ${info.type} key pair`
+    }
+    if (statBytes && info) statBytes.textContent = `${info.bytes} bytes`
+    if (statMinNote && info) {
+      statMinNote.textContent =
+        info.type === 'HMAC'
+          ? `Matches ${algorithm.replace('HS', 'SHA-')} output length`
+          : 'Requires public/private key pair'
+    }
+
+    // Highlight active row in algorithm matrix
+    document.querySelectorAll<HTMLElement>('[data-jwt-alg-row]').forEach((row) => {
+      row.classList.toggle('bg-[var(--accent-soft)]', row.dataset.jwtAlgRow === algorithm)
+    })
+
+    const noticeEl = document.getElementById('jwt-alg-notice')
+    if (noticeEl && info) {
+      noticeEl.textContent = `${algorithm} offers ${info.description.toLowerCase()} with ${info.bits} bits of security. ${ALG_SUMMARIES[algorithm]}`
+    }
+
+    const auditLengthEl = document.getElementById('jwt-audit-length')
+    if (auditLengthEl && info) {
+      auditLengthEl.textContent = `Secret meets minimum length (${info.bytes}+ bytes for ${algorithm})`
+    }
+
+    // Sync unified code tabs (algorithm + secret + bytes + bits)
+    document.querySelectorAll<HTMLElement>('[data-jwt-alg]').forEach((el) => {
+      el.textContent = algorithm
+    })
+
+    document.querySelectorAll<HTMLElement>('[data-jwt-go-alg]').forEach((el) => {
+      el.textContent = GO_SIGNING_METHOD[algorithm] ?? 'SigningMethodHS256'
+    })
+
+    document.querySelectorAll<HTMLElement>('[data-jwt-cs-alg]').forEach((el) => {
+      el.textContent = CS_SECURITY_ALG[algorithm] ?? 'HmacSha256'
+    })
+
+    const displaySecret = secret || 'your-secret-here'
+    document.querySelectorAll<HTMLElement>('[data-jwt-secret]').forEach((el) => {
+      el.textContent = displaySecret
+    })
+
+    document.querySelectorAll<HTMLElement>('[data-jwt-bytes]').forEach((el) => {
+      el.textContent = String(bytes)
+    })
+
+    document.querySelectorAll<HTMLElement>('[data-jwt-bits]').forEach((el) => {
+      el.textContent = String(bits)
+    })
+  }
+
+  const win = window as Window & { __rkgJwtState?: JwtStateDetail }
+  if (win.__rkgJwtState) {
+    applyJwtState(win.__rkgJwtState)
+  }
+
+  window.addEventListener('rkg:jwt-state', (event) => {
+    const detail = (event as CustomEvent<JwtStateDetail>).detail
+    if (detail) applyJwtState(detail)
+  })
+
+  // Unified code tab switching + single Copy button
+  const codeTabsRoot = document.querySelector<HTMLElement>('[data-jwt-code-tabs]')
+  const copyCodeBtn = document.getElementById('jwt-copy-code') as HTMLButtonElement | null
+
+  if (codeTabsRoot) {
+    const tabBtns = Array.from(codeTabsRoot.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+    const panels = Array.from(codeTabsRoot.querySelectorAll<HTMLElement>('[data-panel]'))
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab
+        tabBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === target)))
+        panels.forEach((p) => {
+          p.hidden = p.dataset.panel !== target
+        })
+      })
+    })
+  }
+
+  copyCodeBtn?.addEventListener('click', async () => {
+    if (!codeTabsRoot) return
+    const activePanel = codeTabsRoot.querySelector<HTMLElement>('[data-panel]:not([hidden])')
+    const text = activePanel?.textContent ?? ''
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      const prevTimer = Number(copyCodeBtn.dataset.copyTimer ?? '0')
+      if (prevTimer) window.clearTimeout(prevTimer)
+      copyCodeBtn.textContent = 'Copied ✓'
+      const timer = window.setTimeout(() => {
+        copyCodeBtn.textContent = 'Copy'
+      }, 1600)
+      copyCodeBtn.dataset.copyTimer = String(timer)
+    } catch {
+      // Ignore clipboard errors
+    }
+  })
+</script>

@@ -1,0 +1,1162 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Encryption Key Generators', url: '/encryption' },
+  { name: 'SSH Key Generator', url: '/ssh-key' },
+]
+
+const softwareApplicationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'SSH Key Generator Guide',
+  description:
+    'Learn how to generate secure SSH keys locally using ssh-keygen. Guide for Ed25519 and RSA key generation, SSH agent setup, and best practices.',
+  url: 'https://randomkeygen.com/ssh-key',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Unix, Linux, macOS, Windows',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  softwareVersion: '1.0',
+  author: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+  },
+  downloadUrl: 'https://randomkeygen.com/ssh-key',
+  featureList: [
+    'Cryptographically secure generation',
+    'Client-side processing',
+    'No data storage',
+    'Open source',
+    'Free to use',
+  ],
+  requirements: 'Web browser with JavaScript enabled',
+  softwareHelp: {
+    '@type': 'CreativeWork',
+    url: 'https://randomkeygen.com/ssh-key',
+  },
+}
+---
+
+<BaseLayout
+  title="SSH Key Generator - Ed25519 & RSA ssh-keygen Guide | RandomKeygen"
+  description="Generate SSH keys safely on your own machine with copyable ssh-keygen commands for Ed25519 and RSA, plus SSH agent setup and security guidance."
+  keywords={[
+    'SSH key generator',
+    'ssh-keygen',
+    'Ed25519',
+    'RSA key',
+    'SSH authentication',
+    'public key',
+  ]}
+  canonical="https://randomkeygen.com/ssh-key"
+  ogTitle="SSH Key Generator - Ed25519 & RSA ssh-keygen Guide"
+  ogDescription="Use copyable ssh-keygen commands to create Ed25519 or RSA SSH keys safely on your own machine."
+  ogUrl="https://randomkeygen.com/ssh-key"
+  schemas={[softwareApplicationSchema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Local-only · Web Crypto API
+      </p>
+      <h1>SSH Key Generation</h1>
+      <p class="lede">
+        Generate real Ed25519, ECDSA P-256, and RSA-4096 OpenSSH keypairs directly in your browser using{' '}
+        <code>crypto.subtle</code> — or copy ready-to-run <code>ssh-keygen</code> commands. Private keys never leave
+        this device.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="gen-main min-w-0">
+        <section id="generator" class="glass card unit">
+          <div class="unit-head">
+            <h2>SSH keypair</h2>
+            <select id="ssh-algo" class="unit-select" aria-label="SSH key algorithm">
+              <option value="ed25519" selected>Ed25519 (Recommended)</option>
+              <option value="ecdsa">ECDSA P-256</option>
+              <option value="rsa4096">RSA 4096-bit</option>
+            </select>
+            <input
+              id="ssh-comment"
+              type="text"
+              class="ssh-comment-input"
+              value="user@host"
+              maxlength="120"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="SSH key comment"
+              placeholder="user@host"
+            />
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="ssh-regen" type="button" class="btn-dark">↻ Generate Keypair</button>
+          </div>
+
+          <div id="ssh-status" class="ssh-status" role="status" aria-live="polite" hidden></div>
+
+          <div class="ssh-pane">
+            <div class="ssh-pane-head">
+              <div class="ssh-pane-title">
+                <strong>Public Key</strong>
+                <code id="ssh-pub-file" class="ssh-file-pill">id_ed25519.pub</code>
+                <span class="ssh-badge ssh-badge-ok">Safe to share</span>
+              </div>
+              <div class="ssh-pane-actions">
+                <button id="ssh-copy-pub" type="button" class="btn-sm">Copy</button>
+                <button id="ssh-dl-pub" type="button" class="btn-sm">Download .pub</button>
+              </div>
+            </div>
+            <pre id="ssh-pub-out" class="ssh-key-box" tabindex="0" aria-label="OpenSSH public key">Generating keypair locally…</pre>
+          </div>
+
+          <button
+            id="ssh-fp-row"
+            type="button"
+            class="unit-row ssh-fp-row"
+            aria-label="Copy SHA-256 fingerprint"
+          >
+            <span class="ssh-row-label">SHA-256 Fingerprint</span>
+            <code id="ssh-fp-val" class="unit-val secret-val">Computing…</code>
+            <span id="ssh-fp-copy" class="unit-copy">Copy</span>
+          </button>
+
+          <div class="ssh-pane">
+            <div class="ssh-pane-head">
+              <div class="ssh-pane-title">
+                <strong>Private Key</strong>
+                <code id="ssh-priv-file" class="ssh-file-pill">id_ed25519</code>
+                <span class="ssh-badge ssh-badge-warn">PKCS#8 PEM · Keep secret</span>
+              </div>
+              <div class="ssh-pane-actions">
+                <button
+                  id="ssh-toggle-priv"
+                  type="button"
+                  class="btn-sm"
+                  aria-pressed="false"
+                >
+                  Reveal
+                </button>
+                <button id="ssh-copy-priv" type="button" class="btn-sm">Copy</button>
+                <button id="ssh-dl-priv" type="button" class="btn-sm">Download <span id="ssh-dl-priv-name">id_ed25519</span></button>
+              </div>
+            </div>
+            <pre
+              id="ssh-priv-out"
+              class="ssh-key-box ssh-priv-box is-masked"
+              tabindex="0"
+              aria-label="Private key PEM (masked by default)"
+            >Generating keypair locally…</pre>
+            <p class="ssh-chmod-note">
+              After downloading, restrict file permissions immediately:{' '}
+              <code id="ssh-chmod-cmd">chmod 600 ~/.ssh/id_ed25519</code>
+            </p>
+          </div>
+
+          <div class="unit-foot">
+            <span>Generated locally via <b>crypto.subtle</b> · <b>R</b> regenerates</span>
+            <span id="ssh-foot-meta">RFC 4253 OpenSSH wire format</span>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Key strength</small>
+            <strong id="ssh-stat-algo">256-bit Ed25519</strong>
+            <small id="ssh-stat-algo-sub">Curve25519 signatures (~128-bit security, 68-byte pubkey)</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Encoding</small>
+            <strong id="ssh-stat-fmt">OpenSSH format</strong>
+            <small id="ssh-stat-fmt-sub">RFC 4253 .pub wire blob + PKCS#8 PEM private key</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Execution</small>
+            <strong>Local Web Crypto</strong>
+            <small>Zero network requests — keys stay in browser memory</small>
+          </div>
+        </div>
+
+        <h2 id="algorithms">Which SSH key algorithm?</h2>
+        <p class="sub">Pick Ed25519 for everything modern; fall back to RSA-4096 only for legacy appliances.</p>
+
+        <div class="ladder">
+          <div class="glass-lite ladder-step">
+            <strong>DSA</strong>
+            <em class="tier-broken">Broken</em>
+            <small>Removed</small>
+          </div>
+          <div class="glass-lite ladder-step">
+            <strong>RSA-2048</strong>
+            <em class="tier-weak">Legacy</em>
+            <small>Upgrade</small>
+          </div>
+          <div class="glass-lite ladder-step">
+            <strong>RSA-4096</strong>
+            <em class="tier-good">Strong</em>
+            <small>Compatible</small>
+          </div>
+          <div class="glass-lite ladder-step">
+            <strong>Ed25519</strong>
+            <em class="tier-best">Best</em>
+            <small>Default</small>
+          </div>
+        </div>
+
+        <div class="glass compare">
+          <div>
+            <strong>Ed25519 (RFC 8709)</strong>
+            <p>
+              Fast, constant-time elliptic-curve signatures resistant to side-channel leaks and RNG nonce reuse. Public
+              keys fit on one short line and are supported by OpenSSH 6.5+, GitHub, GitLab, AWS, and every modern OS.
+            </p>
+          </div>
+          <div>
+            <strong>RSA-4096 &amp; ECDSA P-256</strong>
+            <p>
+              RSA-4096 remains the safe fallback for older network gear and enterprise hosts that predate Ed25519.
+              ECDSA P-256 offers compact NIST-curve keys when FIPS 140-2 compliance is required.
+            </p>
+          </div>
+          <div class="compare-mig">
+            <b>Migrating from RSA-2048:</b> generate a fresh Ed25519 keypair → add the new <code>.pub</code> to GitHub
+            and your servers → verify login with <code>ssh -T</code> → remove the old key from{' '}
+            <code>authorized_keys</code>.
+          </div>
+        </div>
+
+        <h2 id="cli">CLI &amp; SSH config</h2>
+        <p class="sub">Prefer generating on disk with a passphrase? Commands below sync with your comment.</p>
+
+        <div class="glass code-tabs-card" data-tabs-root>
+          <div class="gen-tabs" role="tablist" aria-label="SSH CLI and configuration examples">
+            <button
+              type="button"
+              role="tab"
+              id="ssh-tab-ed"
+              aria-controls="ssh-panel-ed"
+              data-tab="ed"
+              aria-selected="true"
+            >
+              ssh-keygen (Ed25519)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="ssh-tab-rsa"
+              aria-controls="ssh-panel-rsa"
+              data-tab="rsa"
+              aria-selected="false"
+            >
+              ssh-keygen (RSA-4096)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="ssh-tab-cfg"
+              aria-controls="ssh-panel-cfg"
+              data-tab="cfg"
+              aria-selected="false"
+            >
+              ~/.ssh/config
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="ssh-tab-gh"
+              aria-controls="ssh-panel-gh"
+              data-tab="gh"
+              aria-selected="false"
+            >
+              Add to GitHub / ssh-agent
+            </button>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="ssh-copy-code" type="button" class="btn-sm">Copy</button>
+          </div>
+
+          <pre id="ssh-panel-ed" role="tabpanel" aria-labelledby="ssh-tab-ed" data-panel="ed"># Generate an Ed25519 keypair with passphrase prompt
+ssh-keygen -t ed25519 -C "<span data-ssh-comment-slot>user@host</span>"
+
+# Or save to a dedicated filename (e.g. GitHub)
+ssh-keygen -t ed25519 -C "<span data-ssh-comment-slot>user@host</span>" -f ~/.ssh/id_ed25519_github
+
+# View public key &amp; SHA-256 fingerprint
+cat ~/.ssh/id_ed25519.pub
+ssh-keygen -lf ~/.ssh/id_ed25519.pub</pre>
+
+          <pre id="ssh-panel-rsa" role="tabpanel" aria-labelledby="ssh-tab-rsa" data-panel="rsa" hidden># Generate an RSA 4096-bit keypair (for legacy systems)
+ssh-keygen -t rsa -b 4096 -C "<span data-ssh-comment-slot>user@host</span>"
+
+# With OpenSSH format &amp; 100 KDF rounds for stronger passphrase protection
+ssh-keygen -t rsa -b 4096 -o -a 100 -C "<span data-ssh-comment-slot>user@host</span>"
+
+# Inspect public key &amp; fingerprint
+cat ~/.ssh/id_rsa.pub
+ssh-keygen -lf ~/.ssh/id_rsa.pub</pre>
+
+          <pre id="ssh-panel-cfg" role="tabpanel" aria-labelledby="ssh-tab-cfg" data-panel="cfg" hidden># ~/.ssh/config (chmod 600 ~/.ssh/config)
+Host github.com
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519
+  IdentitiesOnly yes
+  AddKeysToAgent yes
+
+Host prod-server
+  HostName server.example.com
+  User deploy
+  Port 22
+  IdentityFile ~/.ssh/id_ed25519
+  IdentitiesOnly yes</pre>
+
+          <pre id="ssh-panel-gh" role="tabpanel" aria-labelledby="ssh-tab-gh" data-panel="gh" hidden># 1. Copy public key to clipboard (macOS / Linux)
+pbcopy &lt; ~/.ssh/id_ed25519.pub
+# Linux: xclip -sel clip &lt; ~/.ssh/id_ed25519.pub
+
+# 2. Start ssh-agent and add your private key
+eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/id_ed25519
+# macOS Keychain: ssh-add --apple-use-keychain ~/.ssh/id_ed25519
+
+# 3. Upload via GitHub CLI (or paste in Settings → SSH and GPG keys)
+gh ssh-key add ~/.ssh/id_ed25519.pub --title "<span data-ssh-comment-slot>user@host</span>"
+
+# 4. Verify authentication
+ssh -T git@github.com</pre>
+        </div>
+
+        <h2 id="setup">Set up your SSH key</h2>
+        <p class="sub">Three steps from downloaded keypair to verified login.</p>
+
+        <div class="steps">
+          <div class="glass-lite step">
+            <div class="step-n">01</div>
+            <strong>Save with chmod 600</strong>
+            <small>
+              Move the private key into <code>~/.ssh/</code> and run <code>chmod 600 ~/.ssh/id_ed25519</code>. OpenSSH
+              refuses keys readable by other users.
+            </small>
+          </div>
+          <div class="glass-lite step">
+            <div class="step-n">02</div>
+            <strong>Add .pub to GitHub or server</strong>
+            <small>
+              Paste the single-line <code>.pub</code> file into GitHub Settings → SSH keys or append it to{' '}
+              <code>~/.ssh/authorized_keys</code> on your host.
+            </small>
+          </div>
+          <div class="glass-lite step">
+            <div class="step-n">03</div>
+            <strong>Test with ssh -T</strong>
+            <small>
+              Run <code>ssh -T git@github.com</code> (or <code>ssh -i ~/.ssh/id_ed25519 user@host</code>) and add the
+              key to <code>ssh-agent</code>.
+            </small>
+          </div>
+        </div>
+
+        <div class="related">
+          <div class="related-grid three-up">
+            <a class="glass-lite" href="/guides/ssh-setup">
+              <strong>SSH setup guide →</strong>
+              <small>Hardening sshd, key rotation &amp; troubleshooting</small>
+            </a>
+            <a class="glass-lite" href="/rsa-key">
+              <strong>RSA key generator →</strong>
+              <small>PEM/JWK asymmetric RSA keypairs</small>
+            </a>
+            <a class="glass-lite" href="/wireguard-key">
+              <strong>WireGuard key generator →</strong>
+              <small>X25519 VPN keys &amp; wg0.conf builder</small>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="gen-rail" aria-label="SSH key navigation and related tools">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">On this page</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+            <li><a href="#algorithms">Algorithms</a></li>
+            <li><a href="#cli">CLI &amp; config</a></li>
+            <li><a href="#setup">Setup steps</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">SSH, VPN &amp; KEYS</p>
+          <a href="/wireguard-key">WireGuard Key<span>X25519 VPN</span></a>
+          <a href="/pgp-key">PGP Key<span>OpenPGP guide</span></a>
+          <a href="/rsa-key">RSA Key<span>asymmetric PEM</span></a>
+          <a href="/encryption-key">Encryption Key<span>AES / ChaCha20</span></a>
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Never share your private key</b> — only <code>.pub</code> leaves your machine. Add a passphrase on disk
+          with <code>ssh-keygen -p</code>. <a href="/guides/ssh-setup">SSH setup guide ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div
+    id="rkg-ssh-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-ssh-toast-msg">Copied</span>
+    <code id="rkg-ssh-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+
+  <script>
+    type SshAlgorithm = 'ed25519' | 'ecdsa' | 'rsa4096'
+
+    interface GeneratedSshKeypair {
+      algo: SshAlgorithm
+      keyType: string
+      pubBlobBase64: string
+      fingerprint: string
+      privatePem: string
+      fileBase: string
+    }
+
+    const ALGO_META: Record<
+      SshAlgorithm,
+      { fileBase: string; statTitle: string; statSub: string; footMeta: string }
+    > = {
+      ed25519: {
+        fileBase: 'id_ed25519',
+        statTitle: '256-bit Ed25519',
+        statSub: 'Curve25519 signatures (~128-bit security, 68-char pubkey)',
+        footMeta: 'RFC 8709 ssh-ed25519 + PKCS#8 PEM',
+      },
+      ecdsa: {
+        fileBase: 'id_ecdsa',
+        statTitle: '256-bit ECDSA P-256',
+        statSub: 'NIST P-256 curve (~128-bit security, FIPS 140-2)',
+        footMeta: 'RFC 5656 ecdsa-sha2-nistp256 + PKCS#8 PEM',
+      },
+      rsa4096: {
+        fileBase: 'id_rsa',
+        statTitle: '4096-bit RSA',
+        statSub: 'RSASSA-PKCS1-v1_5 (~140-bit security, wide legacy compat)',
+        footMeta: 'RFC 4253 ssh-rsa + PKCS#8 PEM',
+      },
+    }
+
+    const algoSelect = document.getElementById('ssh-algo') as HTMLSelectElement | null
+    const commentInput = document.getElementById('ssh-comment') as HTMLInputElement | null
+    const regenBtn = document.getElementById('ssh-regen') as HTMLButtonElement | null
+    const statusEl = document.getElementById('ssh-status') as HTMLElement | null
+
+    const pubFileEl = document.getElementById('ssh-pub-file')
+    const pubOutEl = document.getElementById('ssh-pub-out')
+    const copyPubBtn = document.getElementById('ssh-copy-pub') as HTMLButtonElement | null
+    const dlPubBtn = document.getElementById('ssh-dl-pub') as HTMLButtonElement | null
+
+    const fpRowBtn = document.getElementById('ssh-fp-row') as HTMLButtonElement | null
+    const fpValEl = document.getElementById('ssh-fp-val')
+    const fpCopyEl = document.getElementById('ssh-fp-copy')
+
+    const privFileEl = document.getElementById('ssh-priv-file')
+    const privOutEl = document.getElementById('ssh-priv-out')
+    const togglePrivBtn = document.getElementById('ssh-toggle-priv') as HTMLButtonElement | null
+    const copyPrivBtn = document.getElementById('ssh-copy-priv') as HTMLButtonElement | null
+    const dlPrivBtn = document.getElementById('ssh-dl-priv') as HTMLButtonElement | null
+    const dlPrivNameEl = document.getElementById('ssh-dl-priv-name')
+    const chmodCmdEl = document.getElementById('ssh-chmod-cmd')
+
+    const statAlgoEl = document.getElementById('ssh-stat-algo')
+    const statAlgoSubEl = document.getElementById('ssh-stat-algo-sub')
+    const footMetaEl = document.getElementById('ssh-foot-meta')
+
+    const copyCodeBtn = document.getElementById('ssh-copy-code') as HTMLButtonElement | null
+    const commentSlots = Array.from(document.querySelectorAll<HTMLElement>('[data-ssh-comment-slot]'))
+
+    const toastEl = document.getElementById('rkg-ssh-toast')
+    const toastMsgEl = document.getElementById('rkg-ssh-toast-msg')
+    const toastCodeEl = document.getElementById('rkg-ssh-toast-code')
+
+    let currentKeypair: GeneratedSshKeypair | null = null
+    let isPrivateRevealed = false
+    let genSeq = 0
+    let fpCopyTimer: number | null = null
+    let codeCopyTimer: number | null = null
+    let toastTimer: number | null = null
+
+    function showToast(msg: string, snippet?: string): void {
+      if (!toastEl || !toastMsgEl || !toastCodeEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastMsgEl.textContent = msg
+      if (snippet) {
+        toastCodeEl.textContent = snippet.length > 28 ? `${snippet.slice(0, 28)}…` : snippet
+        toastCodeEl.classList.remove('hidden')
+      } else {
+        toastCodeEl.textContent = ''
+        toastCodeEl.classList.add('hidden')
+      }
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1800)
+    }
+
+    function setStatus(message: string | null, kind: 'info' | 'warn' = 'info'): void {
+      if (!statusEl) return
+      if (!message) {
+        statusEl.hidden = true
+        statusEl.textContent = ''
+        statusEl.classList.remove('is-warn')
+        return
+      }
+      statusEl.textContent = message
+      statusEl.classList.toggle('is-warn', kind === 'warn')
+      statusEl.hidden = false
+    }
+
+    // --- RFC 4253 / 5656 / 8709 binary encoding helpers ---
+
+    function concatBytes(...arrays: Uint8Array[]): Uint8Array<ArrayBuffer> {
+      const total = arrays.reduce((sum, arr) => sum + arr.length, 0)
+      const out = new Uint8Array(new ArrayBuffer(total))
+      let offset = 0
+      for (const arr of arrays) {
+        out.set(arr, offset)
+        offset += arr.length
+      }
+      return out
+    }
+
+    function encodeUint32(n: number): Uint8Array<ArrayBuffer> {
+      const buf = new Uint8Array(new ArrayBuffer(4))
+      buf[0] = (n >>> 24) & 0xff
+      buf[1] = (n >>> 16) & 0xff
+      buf[2] = (n >>> 8) & 0xff
+      buf[3] = n & 0xff
+      return buf
+    }
+
+    function encodeSshBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+      return concatBytes(encodeUint32(bytes.length), bytes)
+    }
+
+    function encodeSshString(text: string): Uint8Array<ArrayBuffer> {
+      return encodeSshBytes(new TextEncoder().encode(text))
+    }
+
+    function encodeMpint(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+      let start = 0
+      while (start < bytes.length && bytes[start] === 0) start++
+      const trimmed = bytes.subarray(start)
+      if (trimmed.length === 0) return encodeUint32(0)
+      if ((trimmed[0] & 0x80) !== 0) {
+        const padded = new Uint8Array(new ArrayBuffer(trimmed.length + 1))
+        padded[0] = 0
+        padded.set(trimmed, 1)
+        return encodeSshBytes(padded)
+      }
+      return encodeSshBytes(trimmed)
+    }
+
+    function bytesToBase64(bytes: Uint8Array): string {
+      let binary = ''
+      const chunkSize = 0x8000
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length))
+        binary += String.fromCharCode(...chunk)
+      }
+      return btoa(binary)
+    }
+
+    function base64UrlToBytes(b64url: string): Uint8Array<ArrayBuffer> {
+      const padded = b64url.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (b64url.length % 4)) % 4)
+      const binary = atob(padded)
+      const bytes = new Uint8Array(new ArrayBuffer(binary.length))
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i)
+      }
+      return bytes
+    }
+
+    function toPkcs8Pem(pkcs8Buffer: ArrayBuffer): string {
+      const b64 = bytesToBase64(new Uint8Array(pkcs8Buffer))
+      const lines = b64.match(/.{1,64}/g) ?? [b64]
+      return `-----BEGIN PRIVATE KEY-----\n${lines.join('\n')}\n-----END PRIVATE KEY-----\n`
+    }
+
+    async function computeOpenSshFingerprint(pubBlob: Uint8Array<ArrayBuffer>): Promise<string> {
+      const digest = await crypto.subtle.digest('SHA-256', pubBlob)
+      const b64 = bytesToBase64(new Uint8Array(digest)).replace(/=+$/, '')
+      return `SHA256:${b64}`
+    }
+
+    async function generateEd25519Keypair(): Promise<GeneratedSshKeypair> {
+      const generated = await crypto.subtle.generateKey(
+        { name: 'Ed25519' } as AlgorithmIdentifier,
+        true,
+        ['sign', 'verify']
+      )
+      const pair = generated as CryptoKeyPair
+      const rawPub = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))
+      const pubBlob = concatBytes(encodeSshString('ssh-ed25519'), encodeSshBytes(rawPub))
+      const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey)
+      const fingerprint = await computeOpenSshFingerprint(pubBlob)
+      return {
+        algo: 'ed25519',
+        keyType: 'ssh-ed25519',
+        pubBlobBase64: bytesToBase64(pubBlob),
+        fingerprint,
+        privatePem: toPkcs8Pem(pkcs8),
+        fileBase: ALGO_META.ed25519.fileBase,
+      }
+    }
+
+    async function generateEcdsaP256Keypair(): Promise<GeneratedSshKeypair> {
+      const pair = await crypto.subtle.generateKey(
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        true,
+        ['sign', 'verify']
+      )
+      const rawPub = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))
+      const pubBlob = concatBytes(
+        encodeSshString('ecdsa-sha2-nistp256'),
+        encodeSshString('nistp256'),
+        encodeSshBytes(rawPub)
+      )
+      const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey)
+      const fingerprint = await computeOpenSshFingerprint(pubBlob)
+      return {
+        algo: 'ecdsa',
+        keyType: 'ecdsa-sha2-nistp256',
+        pubBlobBase64: bytesToBase64(pubBlob),
+        fingerprint,
+        privatePem: toPkcs8Pem(pkcs8),
+        fileBase: ALGO_META.ecdsa.fileBase,
+      }
+    }
+
+    async function generateRsa4096Keypair(): Promise<GeneratedSshKeypair> {
+      const pair = await crypto.subtle.generateKey(
+        {
+          name: 'RSASSA-PKCS1-v1_5',
+          modulusLength: 4096,
+          publicExponent: new Uint8Array([1, 0, 1]),
+          hash: 'SHA-256',
+        },
+        true,
+        ['sign', 'verify']
+      )
+      const jwk = await crypto.subtle.exportKey('jwk', pair.publicKey)
+      if (!jwk.e || !jwk.n) {
+        throw new Error('Failed to export RSA JWK components')
+      }
+      const pubBlob = concatBytes(
+        encodeSshString('ssh-rsa'),
+        encodeMpint(base64UrlToBytes(jwk.e)),
+        encodeMpint(base64UrlToBytes(jwk.n))
+      )
+      const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey)
+      const fingerprint = await computeOpenSshFingerprint(pubBlob)
+      return {
+        algo: 'rsa4096',
+        keyType: 'ssh-rsa',
+        pubBlobBase64: bytesToBase64(pubBlob),
+        fingerprint,
+        privatePem: toPkcs8Pem(pkcs8),
+        fileBase: ALGO_META.rsa4096.fileBase,
+      }
+    }
+
+    function sanitizeOpenSshComment(raw: string): string {
+      return raw.replace(/[\r\n\t]+/g, ' ').trim()
+    }
+
+    function sanitizeShellComment(raw: string): string {
+      const clean = sanitizeOpenSshComment(raw) || 'user@host'
+      return clean.replace(/[\\"$`]/g, '')
+    }
+
+    function formatPublicKeyLine(kp: GeneratedSshKeypair): string {
+      const comment = sanitizeOpenSshComment(commentInput?.value ?? '')
+      return comment ? `${kp.keyType} ${kp.pubBlobBase64} ${comment}` : `${kp.keyType} ${kp.pubBlobBase64}`
+    }
+
+    function syncCommentDisplays(): void {
+      const shellSafe = sanitizeShellComment(commentInput?.value ?? '')
+      for (const slot of commentSlots) {
+        slot.textContent = shellSafe
+      }
+      if (currentKeypair && pubOutEl) {
+        pubOutEl.textContent = formatPublicKeyLine(currentKeypair)
+      }
+    }
+
+    function renderKeypair(kp: GeneratedSshKeypair): void {
+      currentKeypair = kp
+      const meta = ALGO_META[kp.algo]
+
+      if (pubFileEl) pubFileEl.textContent = `${kp.fileBase}.pub`
+      if (privFileEl) privFileEl.textContent = kp.fileBase
+      if (dlPrivNameEl) dlPrivNameEl.textContent = kp.fileBase
+      if (chmodCmdEl) chmodCmdEl.textContent = `chmod 600 ~/.ssh/${kp.fileBase}`
+
+      if (pubOutEl) pubOutEl.textContent = formatPublicKeyLine(kp)
+      if (fpValEl) fpValEl.textContent = kp.fingerprint
+      if (privOutEl) privOutEl.textContent = kp.privatePem
+
+      if (statAlgoEl) statAlgoEl.textContent = meta.statTitle
+      if (statAlgoSubEl) statAlgoSubEl.textContent = meta.statSub
+      if (footMetaEl) footMetaEl.textContent = meta.footMeta
+    }
+
+    function downloadTextFile(filename: string, content: string): void {
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      a.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      showToast('Downloaded', filename)
+    }
+
+    async function generateKeypair(announce = false): Promise<void> {
+      const seq = ++genSeq
+      const requested = (algoSelect?.value as SshAlgorithm | undefined) ?? 'ed25519'
+
+      if (!window.crypto?.subtle) {
+        setStatus(
+          'Web Crypto (crypto.subtle) requires a secure HTTPS or localhost context. Use the ssh-keygen CLI commands below.',
+          'warn'
+        )
+        return
+      }
+
+      if (regenBtn) {
+        regenBtn.disabled = true
+        regenBtn.textContent = requested === 'rsa4096' ? 'Generating RSA-4096…' : 'Generating…'
+      }
+      if (requested === 'rsa4096') {
+        setStatus('Generating 4096-bit RSA prime pair locally — this takes ~1 second…', 'info')
+      } else {
+        setStatus(null)
+      }
+
+      try {
+        let kp: GeneratedSshKeypair
+        let fellBack = false
+
+        if (requested === 'ed25519') {
+          try {
+            kp = await generateEd25519Keypair()
+          } catch {
+            fellBack = true
+            kp = await generateEcdsaP256Keypair()
+          }
+        } else if (requested === 'ecdsa') {
+          kp = await generateEcdsaP256Keypair()
+        } else {
+          kp = await generateRsa4096Keypair()
+        }
+
+        if (seq !== genSeq) return
+
+        if (fellBack) {
+          if (algoSelect) algoSelect.value = 'ecdsa'
+          setStatus(
+            'Your browser does not yet support Web Crypto Ed25519 — automatically generated an ECDSA P-256 OpenSSH keypair instead.',
+            'warn'
+          )
+        } else {
+          setStatus(null)
+        }
+
+        renderKeypair(kp)
+        if (announce) {
+          showToast(`Generated ${ALGO_META[kp.algo].statTitle} keypair`, kp.fingerprint)
+        }
+      } catch (err) {
+        if (seq !== genSeq) return
+        console.error('SSH key generation failed:', err)
+        setStatus('Could not generate keypair in this browser. Use the ssh-keygen CLI commands below.', 'warn')
+      } finally {
+        if (seq === genSeq && regenBtn) {
+          regenBtn.disabled = false
+          regenBtn.textContent = '↻ Generate Keypair'
+        }
+      }
+    }
+
+    // --- Event wiring ---
+
+    algoSelect?.addEventListener('change', () => {
+      void generateKeypair(false)
+    })
+
+    commentInput?.addEventListener('input', () => {
+      syncCommentDisplays()
+    })
+
+    regenBtn?.addEventListener('click', () => {
+      void generateKeypair(true)
+    })
+
+    copyPubBtn?.addEventListener('click', async () => {
+      if (!currentKeypair) return
+      const line = formatPublicKeyLine(currentKeypair)
+      try {
+        await navigator.clipboard.writeText(line)
+        showToast('Copied public key', `${currentKeypair.fileBase}.pub`)
+      } catch (err) {
+        console.error('Failed to copy public key:', err)
+      }
+    })
+
+    dlPubBtn?.addEventListener('click', () => {
+      if (!currentKeypair) return
+      downloadTextFile(`${currentKeypair.fileBase}.pub`, `${formatPublicKeyLine(currentKeypair)}\n`)
+    })
+
+    fpRowBtn?.addEventListener('click', async () => {
+      if (!currentKeypair) return
+      try {
+        await navigator.clipboard.writeText(currentKeypair.fingerprint)
+        fpRowBtn.classList.add('is-copied')
+        if (fpCopyEl) fpCopyEl.textContent = 'Copied ✓'
+        showToast('Copied fingerprint', currentKeypair.fingerprint)
+        if (fpCopyTimer !== null) window.clearTimeout(fpCopyTimer)
+        fpCopyTimer = window.setTimeout(() => {
+          fpRowBtn.classList.remove('is-copied')
+          if (fpCopyEl) fpCopyEl.textContent = 'Copy'
+          fpCopyTimer = null
+        }, 1600)
+      } catch (err) {
+        console.error('Failed to copy fingerprint:', err)
+      }
+    })
+
+    togglePrivBtn?.addEventListener('click', () => {
+      isPrivateRevealed = !isPrivateRevealed
+      privOutEl?.classList.toggle('is-masked', !isPrivateRevealed)
+      togglePrivBtn.textContent = isPrivateRevealed ? 'Hide' : 'Reveal'
+      togglePrivBtn.setAttribute('aria-pressed', isPrivateRevealed ? 'true' : 'false')
+    })
+
+    copyPrivBtn?.addEventListener('click', async () => {
+      if (!currentKeypair) return
+      try {
+        await navigator.clipboard.writeText(currentKeypair.privatePem)
+        showToast('Copied private key (keep secret!)', currentKeypair.fileBase)
+      } catch (err) {
+        console.error('Failed to copy private key:', err)
+      }
+    })
+
+    dlPrivBtn?.addEventListener('click', () => {
+      if (!currentKeypair) return
+      downloadTextFile(currentKeypair.fileBase, currentKeypair.privatePem)
+    })
+
+    // Code tabs + active tab Copy button
+    for (const root of Array.from(document.querySelectorAll<HTMLElement>('[data-tabs-root]'))) {
+      const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+      const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-panel]'))
+      root.addEventListener('click', (event) => {
+        const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-tab]')
+        if (!btn) return
+        const targetId = btn.dataset.tab
+        tabs.forEach((tab) => {
+          tab.setAttribute('aria-selected', tab === btn ? 'true' : 'false')
+        })
+        panels.forEach((panel) => {
+          panel.hidden = panel.dataset.panel !== targetId
+        })
+      })
+    }
+
+    copyCodeBtn?.addEventListener('click', async () => {
+      const card = copyCodeBtn.closest<HTMLElement>('[data-tabs-root]')
+      const activePanel = card?.querySelector<HTMLElement>('[data-panel]:not([hidden])')
+      const text = activePanel?.textContent?.trim()
+      if (!text) return
+      try {
+        await navigator.clipboard.writeText(text)
+        copyCodeBtn.textContent = 'Copied ✓'
+        showToast('Copied CLI snippet')
+        if (codeCopyTimer !== null) window.clearTimeout(codeCopyTimer)
+        codeCopyTimer = window.setTimeout(() => {
+          copyCodeBtn.textContent = 'Copy'
+          codeCopyTimer = null
+        }, 1600)
+      } catch (err) {
+        console.error('Failed to copy CLI snippet:', err)
+      }
+    })
+
+    // Scroll-spy for sticky rail TOC
+    const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      const entries = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1) ?? ''
+          const target = id ? document.getElementById(id) : null
+          return target ? { link, target } : null
+        })
+        .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+      let activeLink: HTMLAnchorElement | null = links[0] ?? null
+      let rafId = 0
+
+      const updateToc = () => {
+        rafId = 0
+        if (entries.length === 0) return
+        let next = entries[0].link
+        for (const entry of entries) {
+          if (entry.target.getBoundingClientRect().top <= 132) {
+            next = entry.link
+          } else {
+            break
+          }
+        }
+        if (next !== activeLink) {
+          if (activeLink) {
+            activeLink.classList.remove('active')
+            activeLink.removeAttribute('aria-current')
+          }
+          next.classList.add('active')
+          next.setAttribute('aria-current', 'location')
+          activeLink = next
+        }
+      }
+
+      const scheduleToc = () => {
+        if (rafId) return
+        rafId = window.requestAnimationFrame(updateToc)
+      }
+
+      window.addEventListener('scroll', scheduleToc, { passive: true })
+      window.addEventListener('resize', scheduleToc, { passive: true })
+      updateToc()
+    }
+
+    // `R` hotkey to regenerate keypair
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'r' && event.key !== 'R') return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.matches('input, select, textarea') || target.isContentEditable)) return
+      void generateKeypair(true)
+    })
+
+    syncCommentDisplays()
+    void generateKeypair(false)
+  </script>
+
+  <style>
+    .ssh-comment-input {
+      min-height: 38px;
+      width: 170px;
+      max-width: 100%;
+      padding: 7px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: var(--input-bg);
+      color: var(--foreground);
+      font-family: var(--font-ibm-plex-mono), monospace;
+      font-size: 0.8125rem;
+      line-height: 1.2;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .ssh-comment-input:hover {
+      border-color: var(--accent-border);
+    }
+
+    .ssh-comment-input:focus {
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .ssh-status {
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--info-bg);
+      color: var(--info-text);
+      font-size: 0.8125rem;
+      line-height: 1.45;
+      font-weight: 500;
+    }
+
+    .ssh-status.is-warn {
+      background: var(--warn-bg);
+      color: var(--warn-strong);
+    }
+
+    .ssh-pane {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .ssh-pane:last-of-type {
+      border-bottom: 0;
+    }
+
+    .ssh-pane-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      margin-bottom: 10px;
+    }
+
+    .ssh-pane-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ssh-pane-title strong {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--foreground);
+    }
+
+    .ssh-file-pill {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--tint-neutral);
+      border: 1px solid var(--border);
+      font-family: var(--font-ibm-plex-mono), monospace;
+      font-size: 0.75rem;
+      color: var(--body);
+    }
+
+    .ssh-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .ssh-badge-ok {
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      border: 1px solid var(--accent-border);
+    }
+
+    .ssh-badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .ssh-pane-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ssh-key-box {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--glass-subtle);
+      color: var(--foreground);
+      font-family: var(--font-ibm-plex-mono), monospace;
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 168px;
+      overflow-y: auto;
+      font-variant-ligatures: none;
+      font-feature-settings: 'liga' 0, 'calt' 0, 'zero' 1;
+    }
+
+    .ssh-priv-box {
+      white-space: pre;
+      word-break: normal;
+      max-height: 210px;
+      transition: filter 180ms ease;
+    }
+
+    .ssh-priv-box.is-masked {
+      filter: blur(5.5px);
+      user-select: none;
+    }
+
+    .ssh-fp-row {
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .ssh-row-label {
+      flex-shrink: 0;
+      font-family: var(--font-space-grotesk), system-ui, sans-serif;
+      font-size: 0.78125rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .ssh-chmod-note {
+      margin: 10px 0 0;
+      font-size: 0.8125rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .ssh-chmod-note code {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--tint-neutral);
+      color: var(--foreground);
+      font-family: var(--font-ibm-plex-mono), monospace;
+      font-size: 0.78125rem;
+    }
+
+    @media (max-width: 767px) {
+      .ssh-comment-input {
+        width: 100%;
+      }
+
+      .ssh-pane {
+        padding: 12px 14px;
+      }
+
+      .ssh-fp-row {
+        flex-wrap: wrap;
+        gap: 6px 12px;
+      }
+
+      .ssh-row-label {
+        width: 100%;
+      }
+    }
+  </style>
+</BaseLayout>

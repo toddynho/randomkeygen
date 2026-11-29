@@ -1,0 +1,23 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import SaltPageClient from '@/components/tools/crypto/SaltPageClient'
+---
+
+<BaseLayout
+  title="Salt Generator - Cryptographic Salts for Hashing | RandomKeygen"
+  description="Generate cryptographically random salt values for password hashing and other security operations. Prevents rainbow table attacks."
+  keywords={[
+    'salt generator',
+    'cryptographic salt',
+    'password salt',
+    'hash salt',
+    'random salt',
+    'bcrypt salt',
+  ]}
+  canonical="https://randomkeygen.com/salt"
+  ogTitle="Salt Generator - Cryptographic Salts for Hashing"
+  ogDescription="Generate cryptographically random salt values for password hashing."
+  ogUrl="https://randomkeygen.com/salt"
+>
+  <SaltPageClient client:load />
+</BaseLayout>

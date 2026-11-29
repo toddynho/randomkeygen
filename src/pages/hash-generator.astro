@@ -1,0 +1,1280 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Encryption Key Generators', url: '/encryption' },
+  { name: 'Hash Generator', url: '/hash-generator' },
+]
+
+const HASH_ALGORITHMS = [
+  { id: 'SHA-256', label: 'SHA-256', bits: '256-bit', tag: 'Recommended', tier: 'good' },
+  { id: 'SHA-384', label: 'SHA-384', bits: '384-bit', tag: 'Strong', tier: 'good' },
+  { id: 'SHA-512', label: 'SHA-512', bits: '512-bit', tag: 'Maximum', tier: 'best' },
+  { id: 'SHA-1', label: 'SHA-1', bits: '160-bit', tag: 'Legacy', tier: 'weak' },
+  { id: 'MD5', label: 'MD5', bits: '128-bit', tag: 'Broken', tier: 'broken' },
+] as const
+
+type CodePart = { type: 'text'; value: string } | { type: 'sample' } | { type: 'filename' }
+
+function parseCodeTemplate(code: string): CodePart[] {
+  const parts: CodePart[] = []
+  const re = /%%(SAMPLE|FILENAME)%%/g
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = re.exec(code)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: 'text', value: code.slice(lastIndex, match.index) })
+    }
+    parts.push(match[1] === 'SAMPLE' ? { type: 'sample' } : { type: 'filename' })
+    lastIndex = re.lastIndex
+  }
+  if (lastIndex < code.length) {
+    parts.push({ type: 'text', value: code.slice(lastIndex) })
+  }
+  return parts
+}
+
+const CODE_TABS: Array<{ id: string; label: string; code: string }> = [
+  {
+    id: 'cli',
+    label: 'macOS / Linux CLI',
+    code: `# Hash text (no trailing newline)
+printf '%s' '%%SAMPLE%%' | shasum -a 256
+printf '%s' '%%SAMPLE%%' | shasum -a 512
+printf '%s' '%%SAMPLE%%' | md5sum          # macOS: md5
+
+# Hash a local file & verify checksum
+sha256sum %%FILENAME%%                     # macOS: shasum -a 256 %%FILENAME%%
+sha256sum -c checksums.txt`,
+  },
+  {
+    id: 'node',
+    label: 'Node.js',
+    code: `import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+
+const text = '%%SAMPLE%%';
+for (const alg of ['sha256', 'sha384', 'sha512', 'sha1', 'md5']) {
+  const digest = createHash(alg).update(text, 'utf8').digest('hex');
+  console.log(\`\${alg.toUpperCase()}: \${digest}\`);
+}
+
+// Stream a local file without loading it all into memory
+const hash = createHash('sha256');
+for await (const chunk of createReadStream('%%FILENAME%%')) {
+  hash.update(chunk);
+}
+console.log('File SHA-256:', hash.digest('hex'));`,
+  },
+  {
+    id: 'python',
+    label: 'Python',
+    code: `import hashlib
+
+text = "%%SAMPLE%%".encode("utf-8")
+for alg in ("sha256", "sha384", "sha512", "sha1", "md5"):
+    print(f"{alg.upper()}: {hashlib.new(alg, text).hexdigest()}")
+
+# Hash a local file in 64 KB chunks (Python 3.11+)
+with open("%%FILENAME%%", "rb") as f:
+    print("File SHA-256:", hashlib.file_digest(f, "sha256").hexdigest())`,
+  },
+  {
+    id: 'webcrypto',
+    label: 'Web Crypto',
+    code: `async function digestHex(algorithm, input) {
+  const bytes = typeof input === 'string'
+    ? new TextEncoder().encode(input)
+    : input;
+  const buffer = await crypto.subtle.digest(algorithm, bytes);
+  return Array.from(new Uint8Array(buffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+const sha256 = await digestHex('SHA-256', '%%SAMPLE%%');
+const sha512 = await digestHex('SHA-512', '%%SAMPLE%%');
+console.log({ sha256, sha512 });`,
+  },
+]
+---
+
+<BaseLayout
+  title="Hash Generator - MD5, SHA256, SHA512, bcrypt Online | RandomKeygen"
+  description="Free online hash generator. Create MD5, SHA-1, SHA-256, SHA-512, and bcrypt hashes instantly. Perfect for password hashing, checksums, and data integrity verification."
+  keywords={[
+    'hash generator',
+    'md5 generator',
+    'sha256 generator',
+    'sha512 generator',
+    'bcrypt generator',
+    'password hash generator',
+    'online hash',
+    'hash calculator',
+  ]}
+  canonical="https://randomkeygen.com/hash-generator"
+  ogTitle="Hash Generator - MD5, SHA256, SHA512, bcrypt"
+  ogDescription="Generate MD5, SHA-256, SHA-512, and bcrypt hashes online."
+  ogUrl="https://randomkeygen.com/hash-generator"
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Local-only · Web Crypto API + Pure-TS MD5
+      </p>
+      <h1>Hash Generator</h1>
+      <p class="lede">
+        Compute SHA-256, SHA-384, SHA-512, SHA-1, and MD5 digests for text or local files simultaneously — plus
+        instant checksum verification. Zero uploads; everything stays on this device.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="gen-main min-w-0">
+        <section id="generator" class="glass card unit">
+          <div class="unit-head">
+            <h2>Hash Generator</h2>
+            <div class="mode-pills" role="group" aria-label="Input mode">
+              <button id="hash-mode-text" type="button" class="mode-pill is-active" aria-pressed="true">
+                Text input
+              </button>
+              <button id="hash-mode-file" type="button" class="mode-pill" aria-pressed="false">
+                Local file
+              </button>
+            </div>
+            <button id="hash-uppercase" type="button" class="btn-sm hash-toggle" aria-pressed="false">
+              Uppercase
+            </button>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="hash-clear" type="button" class="btn-sm">Clear</button>
+          </div>
+
+          <!-- Text input panel -->
+          <div id="hash-panel-text" class="unit-controls hash-input-panel">
+            <label for="hash-textarea" class="sr-only">Text to hash</label>
+            <textarea
+              id="hash-textarea"
+              rows="4"
+              class="hash-textarea"
+              placeholder="Type or paste text here — all 5 cryptographic digests update instantaneously…"
+              spellcheck="false"
+            ></textarea>
+            <div class="hash-samples">
+              <span class="hash-samples-label">Try sample:</span>
+              <button type="button" class="hash-sample-btn" data-sample="Hello World">Hello World</button>
+              <button
+                type="button"
+                class="hash-sample-btn"
+                data-sample="The quick brown fox jumps over the lazy dog"
+              >
+                Quick brown fox
+              </button>
+              <button type="button" class="hash-sample-btn" data-sample="">Empty string &quot;&quot;</button>
+            </div>
+          </div>
+
+          <!-- Local file dropzone panel -->
+          <div id="hash-panel-file" class="unit-controls hash-input-panel" hidden>
+            <div id="hash-dropzone" class="hash-dropzone" tabindex="0" role="button" aria-label="Drop a local file or click to select">
+              <input id="hash-file-input" type="file" class="sr-only" />
+              <div id="hash-dropzone-empty" class="hash-dropzone-empty">
+                <strong class="hash-dropzone-title">Drop any file here or click to browse</strong>
+                <small class="hash-dropzone-sub">
+                  Read locally with <code>file.arrayBuffer()</code> &amp; <code>crypto.subtle</code> — 0 bytes leave your browser
+                </small>
+              </div>
+              <div id="hash-dropzone-file" class="hash-dropzone-file" hidden>
+                <div class="hash-file-meta">
+                  <strong id="hash-file-name"></strong>
+                  <small id="hash-file-info"></small>
+                </div>
+                <button id="hash-file-replace" type="button" class="btn-sm">Choose another</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live multi-algorithm output rows -->
+          <div id="hash-rows" class="unit-rows" role="list" aria-label="Computed cryptographic hashes">
+            {HASH_ALGORITHMS.map((alg) => (
+              <button
+                type="button"
+                role="listitem"
+                class="unit-row hash-row"
+                data-hash-row={alg.id}
+                aria-label={`Copy ${alg.label} hash`}
+              >
+                <span class="hash-alg-col">
+                  <span class="hash-alg-name">{alg.label}</span>
+                  <span class={`hash-alg-badge tier-${alg.tier}`}>{alg.bits} · {alg.tag}</span>
+                </span>
+                <code class="unit-val secret-val hash-digest-val" data-hash-val={alg.id}>
+                  Enter text or drop a file above…
+                </code>
+                <span class="unit-copy" data-hash-copy={alg.id}>Copy</span>
+              </button>
+            ))}
+          </div>
+
+          <div class="unit-foot">
+            <span id="hash-foot-status">Ready · 0 bytes · UTF-8</span>
+            <span>Click any digest row to copy</span>
+          </div>
+        </section>
+
+        <!-- Instant Checksum Verifier -->
+        <section id="verify" class="glass card verify-card">
+          <div class="unit-head">
+            <h2>Instant Checksum Verifier</h2>
+            <span class="spacer" aria-hidden="true"></span>
+            <span id="hash-verify-badge" class="verify-badge is-idle" role="status" aria-live="polite">
+              Paste expected hash
+            </span>
+          </div>
+          <div class="verify-body">
+            <label for="hash-verify-input" class="sr-only">Expected hash checksum</label>
+            <input
+              id="hash-verify-input"
+              type="text"
+              class="verify-input font-mono"
+              placeholder="Paste expected SHA-256, SHA-384, SHA-512, SHA-1, or MD5 hash (case-insensitive, auto-trimmed)…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <p id="hash-verify-note" class="verify-note">
+              Compares automatically against all 5 computed digests above whenever input or file changes.
+            </p>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Algorithms computed</small>
+            <strong>5 digests</strong>
+            <small>SHA-256, SHA-384, SHA-512, SHA-1, MD5</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Privacy</small>
+            <strong>Zero uploads</strong>
+            <small>Text &amp; local files hashed in browser memory</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Verification</small>
+            <strong>Auto-match</strong>
+            <small>Detects matching algorithm across all 5 rows</small>
+          </div>
+        </div>
+
+        <h2 id="algorithms">Which hash algorithm to use</h2>
+        <p class="sub">Use SHA-256 or SHA-512 for integrity checks. Never use bare fast hashes for passwords.</p>
+
+        <div class="ladder">
+          <div class="glass-lite ladder-step">
+            <strong>MD5</strong>
+            <em class="tier-broken">Broken</em>
+            <small>128-bit · legacy only</small>
+          </div>
+          <div class="glass-lite ladder-step">
+            <strong>SHA-1</strong>
+            <em class="tier-weak">Legacy</em>
+            <small>160-bit · deprecated</small>
+          </div>
+          <div class="glass-lite ladder-step">
+            <strong>SHA-256</strong>
+            <em class="tier-good">Standard</em>
+            <small>256-bit · recommended</small>
+          </div>
+          <div class="glass-lite ladder-step">
+            <strong>SHA-512</strong>
+            <em class="tier-best">Maximum</em>
+            <small>512-bit · high margin</small>
+          </div>
+        </div>
+
+        <div class="glass compare">
+          <div>
+            <strong>Hashing ≠ Encryption</strong>
+            <p>
+              Cryptographic hashes are one-way digests — you cannot decrypt or recover the original text or file from
+              the hash. The same byte sequence always produces the exact same digest.
+            </p>
+          </div>
+          <div>
+            <strong>Never store passwords with bare SHA/MD5</strong>
+            <p>
+              SHA-256 and MD5 are engineered to run billions of times per second on GPUs. For user passwords, always
+              use a slow, salted password KDF like <a href="/bcrypt-generator" class="hash-inline-link">bcrypt</a> or
+              Argon2id.
+            </p>
+          </div>
+          <div class="compare-mig">
+            <b>Good fits:</b> software download checksums (SHA-256) · content-addressable storage &amp; cache keys ·
+            deduplication · HMAC message authentication (<a href="/hmac-key" class="hash-inline-link">HMAC key generator</a>).
+          </div>
+        </div>
+
+        <h2 id="code">Hash in terminal &amp; code</h2>
+        <p class="sub">Run the same digest calculation locally from your shell, Node.js, Python, or browser.</p>
+
+        <div class="glass code-tabs-card" data-hash-code-tabs>
+          <div class="gen-tabs" role="tablist" aria-label="Hashing code examples">
+            {CODE_TABS.map((tab, index) => (
+              <button
+                type="button"
+                role="tab"
+                id={`hash-tab-${tab.id}`}
+                aria-controls={`hash-panel-${tab.id}`}
+                data-tab={tab.id}
+                aria-selected={index === 0 ? 'true' : 'false'}
+              >
+                {tab.label}
+              </button>
+            ))}
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="hash-copy-code" type="button" class="btn-sm">Copy</button>
+          </div>
+          {CODE_TABS.map((tab, index) => (
+            <pre
+              id={`hash-panel-${tab.id}`}
+              role="tabpanel"
+              aria-labelledby={`hash-tab-${tab.id}`}
+              data-panel={tab.id}
+              hidden={index !== 0}
+            ><code>{parseCodeTemplate(tab.code).map((part) => {
+              if (part.type === 'sample') return <span data-code-sample>Hello World</span>
+              if (part.type === 'filename') return <span data-code-filename>archive.tar.gz</span>
+              return part.value
+            })}</code></pre>
+          ))}
+        </div>
+
+        <div class="related">
+          <div class="related-grid three-up">
+            <a class="glass-lite" href="/sha256-generator">
+              <strong>SHA-256 generator →</strong>
+              <small>Focused SHA-256 hex &amp; Base64 checksum verifier</small>
+            </a>
+            <a class="glass-lite" href="/bcrypt-generator">
+              <strong>bcrypt password hash →</strong>
+              <small>Salted slow hashing for user passwords</small>
+            </a>
+            <a class="glass-lite" href="/hmac-key">
+              <strong>HMAC key generator →</strong>
+              <small>Secret keys for authenticated HMAC-SHA256</small>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="gen-rail" aria-label="Hashing tools and page navigation">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">On this page</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+            <li><a href="#verify">Checksum verifier</a></li>
+            <li><a href="#algorithms">Algorithm guide</a></li>
+            <li><a href="#code">CLI &amp; code</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">HASHING &amp; ENCRYPTION</p>
+          <a href="/sha256-generator">SHA-256 Generator<span>hex &amp; Base64</span></a>
+          <a href="/md5-hash">MD5 Hash<span>legacy 128-bit</span></a>
+          <a href="/bcrypt-generator">bcrypt Generator<span>password KDF</span></a>
+          <a href="/hmac-key">HMAC Key<span>signed digests</span></a>
+          <a href="/salt">Salt Generator<span>CSPRNG salts</span></a>
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Hashing user passwords?</b> Fast digests like SHA-256 and MD5 are unsafe for password storage — GPUs crack
+          them at billions of guesses/sec. Use a salted KDF instead:{' '}
+          <a href="/bcrypt-generator">bcrypt generator ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div
+    id="rkg-hash-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-hash-toast-msg">Copied</span>
+    <code id="rkg-hash-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+
+  <script>
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    type HashAlg = 'SHA-256' | 'SHA-384' | 'SHA-512' | 'SHA-1' | 'MD5'
+    type InputMode = 'text' | 'file'
+
+    const ALGORITHMS: HashAlg[] = ['SHA-256', 'SHA-384', 'SHA-512', 'SHA-1', 'MD5']
+
+    // Pure-TS RFC 1321 MD5 implementation operating on raw UTF-8/file bytes
+    const MD5_S = [
+      7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+      5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+      4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+      6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+    ]
+    const MD5_K = new Uint32Array([
+      0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee,
+      0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+      0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be,
+      0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+      0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa,
+      0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+      0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+      0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+      0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c,
+      0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+      0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05,
+      0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+      0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039,
+      0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+      0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1,
+      0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
+    ])
+
+    function bytesToHexLower(bytes: Uint8Array): string {
+      let hex = ''
+      for (let i = 0; i < bytes.length; i++) {
+        hex += bytes[i].toString(16).padStart(2, '0')
+      }
+      return hex
+    }
+
+    function md5Bytes(bytes: Uint8Array): string {
+      let h0 = 0x67452301
+      let h1 = 0xefcdab89
+      let h2 = 0x98badcfe
+      let h3 = 0x10325476
+
+      const msgLen = bytes.length
+      const bitLen = msgLen * 8
+      const paddedLen = Math.ceil((msgLen + 9) / 64) * 64
+      const padded = new Uint8Array(paddedLen)
+      padded.set(bytes)
+      padded[msgLen] = 0x80
+
+      const lenView = new DataView(padded.buffer, paddedLen - 8, 8)
+      lenView.setUint32(0, bitLen >>> 0, true)
+      lenView.setUint32(4, Math.floor(bitLen / 0x100000000), true)
+
+      const w = new Uint32Array(16)
+      for (let offset = 0; offset < paddedLen; offset += 64) {
+        for (let i = 0; i < 16; i++) {
+          const j = offset + i * 4
+          w[i] = padded[j] | (padded[j + 1] << 8) | (padded[j + 2] << 16) | (padded[j + 3] << 24)
+        }
+
+        let a = h0
+        let b = h1
+        let c = h2
+        let d = h3
+
+        for (let i = 0; i < 64; i++) {
+          let f: number
+          let g: number
+          if (i < 16) {
+            f = (b & c) | (~b & d)
+            g = i
+          } else if (i < 32) {
+            f = (d & b) | (~d & c)
+            g = (5 * i + 1) % 16
+          } else if (i < 48) {
+            f = b ^ c ^ d
+            g = (3 * i + 5) % 16
+          } else {
+            f = c ^ (b | ~d)
+            g = (7 * i) % 16
+          }
+          const sum = (f + a + MD5_K[i] + w[g]) >>> 0
+          a = d
+          d = c
+          c = b
+          const s = MD5_S[i]
+          const rotated = ((sum << s) | (sum >>> (32 - s))) >>> 0
+          b = (b + rotated) >>> 0
+        }
+
+        h0 = (h0 + a) >>> 0
+        h1 = (h1 + b) >>> 0
+        h2 = (h2 + c) >>> 0
+        h3 = (h3 + d) >>> 0
+      }
+
+      const out = new Uint8Array(16)
+      const outView = new DataView(out.buffer)
+      outView.setUint32(0, h0, true)
+      outView.setUint32(4, h1, true)
+      outView.setUint32(8, h2, true)
+      outView.setUint32(12, h3, true)
+      return bytesToHexLower(out)
+    }
+
+    async function digestSubtle(alg: 'SHA-256' | 'SHA-384' | 'SHA-512' | 'SHA-1', buffer: ArrayBuffer): Promise<string> {
+      const digest = await crypto.subtle.digest(alg, buffer)
+      return bytesToHexLower(new Uint8Array(digest))
+    }
+
+    function formatFileSize(bytes: number): string {
+      if (bytes === 0) return '0 B'
+      const units = ['B', 'KB', 'MB', 'GB']
+      const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)))
+      const val = bytes / Math.pow(1024, idx)
+      return `${idx === 0 ? val : val.toFixed(1)} ${units[idx]}`
+    }
+
+    const modeTextBtn = document.getElementById('hash-mode-text') as HTMLButtonElement | null
+    const modeFileBtn = document.getElementById('hash-mode-file') as HTMLButtonElement | null
+    const uppercaseBtn = document.getElementById('hash-uppercase') as HTMLButtonElement | null
+    const clearBtn = document.getElementById('hash-clear') as HTMLButtonElement | null
+
+    const panelText = document.getElementById('hash-panel-text')
+    const panelFile = document.getElementById('hash-panel-file')
+    const textarea = document.getElementById('hash-textarea') as HTMLTextAreaElement | null
+
+    const dropzone = document.getElementById('hash-dropzone')
+    const fileInput = document.getElementById('hash-file-input') as HTMLInputElement | null
+    const dropzoneEmpty = document.getElementById('hash-dropzone-empty')
+    const dropzoneFile = document.getElementById('hash-dropzone-file')
+    const fileNameEl = document.getElementById('hash-file-name')
+    const fileInfoEl = document.getElementById('hash-file-info')
+    const fileReplaceBtn = document.getElementById('hash-file-replace') as HTMLButtonElement | null
+
+    const rowsEl = document.getElementById('hash-rows')
+    const footStatusEl = document.getElementById('hash-foot-status')
+
+    const verifyInput = document.getElementById('hash-verify-input') as HTMLInputElement | null
+    const verifyBadge = document.getElementById('hash-verify-badge')
+    const verifyNote = document.getElementById('hash-verify-note')
+
+    const toastEl = document.getElementById('rkg-hash-toast')
+    const toastMsgEl = document.getElementById('rkg-hash-toast-msg')
+    const toastCodeEl = document.getElementById('rkg-hash-toast-code')
+
+    let mode: InputMode = 'text'
+    let uppercase = false
+    let forceHashEmptyText = false
+    let selectedFile: File | null = null
+    let computeVersion = 0
+    let copiedAlg: HashAlg | null = null
+    let copiedTimer: number | null = null
+    let toastTimer: number | null = null
+
+    const digests: Record<HashAlg, string> = {
+      'SHA-256': '',
+      'SHA-384': '',
+      'SHA-512': '',
+      'SHA-1': '',
+      MD5: '',
+    }
+
+    function showToast(msg: string, snippet?: string): void {
+      if (!toastEl || !toastMsgEl || !toastCodeEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastMsgEl.textContent = msg
+      if (snippet) {
+        toastCodeEl.textContent = snippet.length > 26 ? `${snippet.slice(0, 26)}…` : snippet
+        toastCodeEl.classList.remove('hidden')
+      } else {
+        toastCodeEl.textContent = ''
+        toastCodeEl.classList.add('hidden')
+      }
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1700)
+    }
+
+    function formatDigest(hex: string): string {
+      return uppercase ? hex.toUpperCase() : hex
+    }
+
+    function updateVerifier(): void {
+      const expected = (verifyInput?.value ?? '').replace(/\s+/g, '').toLowerCase()
+      const hasHashes = Boolean(digests['SHA-256'])
+
+      let matchedAlg: HashAlg | null = null
+      if (expected && hasHashes) {
+        for (const alg of ALGORITHMS) {
+          if (digests[alg] && digests[alg].toLowerCase() === expected) {
+            matchedAlg = alg
+            break
+          }
+        }
+      }
+
+      document.querySelectorAll<HTMLElement>('[data-hash-row]').forEach((row) => {
+        const alg = row.dataset.hashRow as HashAlg
+        row.classList.toggle('is-selected', matchedAlg === alg)
+      })
+
+      if (!verifyBadge || !verifyNote) return
+
+      verifyBadge.classList.remove('is-idle', 'is-match', 'is-mismatch')
+      if (!expected) {
+        verifyBadge.classList.add('is-idle')
+        verifyBadge.textContent = 'Paste expected hash'
+        verifyNote.textContent =
+          'Compares automatically against all 5 computed digests above whenever input or file changes.'
+      } else if (!hasHashes) {
+        verifyBadge.classList.add('is-idle')
+        verifyBadge.textContent = 'Waiting for input'
+        verifyNote.textContent = 'Type text or drop a file above to compute digests and verify.'
+      } else if (matchedAlg) {
+        verifyBadge.classList.add('is-match')
+        verifyBadge.textContent = `✓ Match (${matchedAlg})`
+        verifyNote.textContent = `Verified: expected checksum matches the computed ${matchedAlg} digest exactly.`
+      } else {
+        verifyBadge.classList.add('is-mismatch')
+        verifyBadge.textContent = '✗ No match'
+        verifyNote.textContent =
+          'The expected checksum does not match SHA-256, SHA-384, SHA-512, SHA-1, or MD5 for the current input.'
+      }
+    }
+
+    function renderDigests(): void {
+      for (const alg of ALGORITHMS) {
+        const valEl = document.querySelector<HTMLElement>(`[data-hash-val="${alg}"]`)
+        const copyEl = document.querySelector<HTMLElement>(`[data-hash-copy="${alg}"]`)
+        const rowEl = document.querySelector<HTMLElement>(`[data-hash-row="${alg}"]`)
+        const raw = digests[alg]
+
+        if (valEl) {
+          if (raw) {
+            renderColoredSecret(valEl, formatDigest(raw))
+            valEl.classList.remove('is-placeholder')
+          } else {
+            valEl.textContent =
+              mode === 'file' ? 'Drop or choose a local file above…' : 'Enter text or choose a sample above…'
+            valEl.classList.add('is-placeholder')
+          }
+        }
+
+        if (rowEl) {
+          rowEl.classList.toggle('is-copied', copiedAlg === alg)
+        }
+        if (copyEl) {
+          copyEl.textContent = copiedAlg === alg ? 'Copied ✓' : 'Copy'
+        }
+      }
+
+      updateVerifier()
+    }
+
+    function syncCodeExamples(): void {
+      const rawText = textarea?.value ?? ''
+      const safeSample =
+        rawText && !rawText.includes('\n') && rawText.length <= 48
+          ? rawText.replace(/['"\\]/g, '')
+          : 'Hello World'
+      const safeFile = selectedFile ? selectedFile.name.replace(/['"\\]/g, '') : 'archive.tar.gz'
+
+      document.querySelectorAll<HTMLElement>('[data-code-sample]').forEach((el) => {
+        el.textContent = safeSample || 'Hello World'
+      })
+      document.querySelectorAll<HTMLElement>('[data-code-filename]').forEach((el) => {
+        el.textContent = safeFile
+      })
+    }
+
+    function clearDigests(): void {
+      for (const alg of ALGORITHMS) digests[alg] = ''
+      renderDigests()
+    }
+
+    async function hashBuffer(buffer: ArrayBuffer, statusLabel: string): Promise<void> {
+      const version = ++computeVersion
+      const bytes = new Uint8Array(buffer)
+      if (footStatusEl) footStatusEl.textContent = 'Computing hashes…'
+
+      try {
+        const [sha256, sha384, sha512, sha1] = await Promise.all([
+          digestSubtle('SHA-256', buffer),
+          digestSubtle('SHA-384', buffer),
+          digestSubtle('SHA-512', buffer),
+          digestSubtle('SHA-1', buffer),
+        ])
+        const md5 = md5Bytes(bytes)
+        if (version !== computeVersion) return
+
+        digests['SHA-256'] = sha256
+        digests['SHA-384'] = sha384
+        digests['SHA-512'] = sha512
+        digests['SHA-1'] = sha1
+        digests.MD5 = md5
+
+        renderDigests()
+        if (footStatusEl) footStatusEl.textContent = statusLabel
+      } catch (err) {
+        console.error('Failed to compute hashes:', err)
+        if (footStatusEl) footStatusEl.textContent = 'Error computing hashes'
+      }
+    }
+
+    async function computeFromText(): Promise<void> {
+      const value = textarea?.value ?? ''
+      syncCodeExamples()
+      if (!value && !forceHashEmptyText) {
+        clearDigests()
+        if (footStatusEl) footStatusEl.textContent = 'Ready · 0 bytes · UTF-8'
+        return
+      }
+      const bytes = new TextEncoder().encode(value)
+      const copyBuf = new Uint8Array(bytes).buffer
+      const label = `${value.length.toLocaleString('en-US')} chars · ${bytes.length.toLocaleString('en-US')} UTF-8 bytes`
+      await hashBuffer(copyBuf, label)
+    }
+
+    async function computeFromFile(file: File | null): Promise<void> {
+      selectedFile = file
+      syncCodeExamples()
+      if (!file) {
+        if (dropzoneEmpty) dropzoneEmpty.hidden = false
+        if (dropzoneFile) dropzoneFile.hidden = true
+        clearDigests()
+        if (footStatusEl) footStatusEl.textContent = 'No file selected · 0 bytes uploaded'
+        return
+      }
+
+      if (dropzoneEmpty) dropzoneEmpty.hidden = true
+      if (dropzoneFile) dropzoneFile.hidden = false
+      if (fileNameEl) fileNameEl.textContent = file.name
+      if (fileInfoEl) {
+        fileInfoEl.textContent = `${formatFileSize(file.size)} (${file.size.toLocaleString('en-US')} bytes) · ${file.type || 'binary'} · hashed locally`
+      }
+
+      const buffer = await file.arrayBuffer()
+      const label = `${file.name} · ${formatFileSize(file.size)} · hashed locally (0 bytes uploaded)`
+      await hashBuffer(buffer, label)
+    }
+
+    function setMode(nextMode: InputMode): void {
+      mode = nextMode
+      const isText = mode === 'text'
+      modeTextBtn?.classList.toggle('is-active', isText)
+      modeFileBtn?.classList.toggle('is-active', !isText)
+      modeTextBtn?.setAttribute('aria-pressed', String(isText))
+      modeFileBtn?.setAttribute('aria-pressed', String(!isText))
+      if (panelText) panelText.hidden = !isText
+      if (panelFile) panelFile.hidden = isText
+
+      if (isText) {
+        void computeFromText()
+      } else {
+        void computeFromFile(selectedFile)
+      }
+    }
+
+    modeTextBtn?.addEventListener('click', () => setMode('text'))
+    modeFileBtn?.addEventListener('click', () => setMode('file'))
+
+    uppercaseBtn?.addEventListener('click', () => {
+      uppercase = !uppercase
+      uppercaseBtn.setAttribute('aria-pressed', String(uppercase))
+      uppercaseBtn.classList.toggle('is-active', uppercase)
+      renderDigests()
+    })
+
+    clearBtn?.addEventListener('click', () => {
+      forceHashEmptyText = false
+      if (textarea) textarea.value = ''
+      if (fileInput) fileInput.value = ''
+      if (verifyInput) verifyInput.value = ''
+      selectedFile = null
+      if (dropzoneEmpty) dropzoneEmpty.hidden = false
+      if (dropzoneFile) dropzoneFile.hidden = true
+      clearDigests()
+      syncCodeExamples()
+      if (footStatusEl) {
+        footStatusEl.textContent = mode === 'file' ? 'No file selected · 0 bytes uploaded' : 'Ready · 0 bytes · UTF-8'
+      }
+      showToast('Cleared input and hashes')
+    })
+
+    textarea?.addEventListener('input', () => {
+      forceHashEmptyText = false
+      void computeFromText()
+    })
+
+    document.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sample = btn.dataset.sample ?? ''
+        if (textarea) textarea.value = sample
+        forceHashEmptyText = sample === ''
+        setMode('text')
+      })
+    })
+
+    dropzone?.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('#hash-file-replace')) return
+      fileInput?.click()
+    })
+
+    dropzone?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        fileInput?.click()
+      }
+    })
+
+    fileReplaceBtn?.addEventListener('click', (event) => {
+      event.stopPropagation()
+      fileInput?.click()
+    })
+
+    fileInput?.addEventListener('change', () => {
+      const file = fileInput.files?.[0] ?? null
+      if (file) void computeFromFile(file)
+    })
+
+    if (dropzone) {
+      const prevent = (e: Event) => {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+      ;['dragenter', 'dragover'].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          prevent(e)
+          dropzone.classList.add('is-drag')
+        })
+      })
+      ;['dragleave', 'drop'].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          prevent(e)
+          dropzone.classList.remove('is-drag')
+        })
+      })
+      dropzone.addEventListener('drop', (e) => {
+        const dt = (e as DragEvent).dataTransfer
+        const file = dt?.files?.[0] ?? null
+        if (file) void computeFromFile(file)
+      })
+    }
+
+    rowsEl?.addEventListener('click', async (event) => {
+      const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-hash-row]')
+      if (!btn) return
+      const alg = btn.dataset.hashRow as HashAlg
+      const raw = digests[alg]
+      if (!raw) return
+      const formatted = formatDigest(raw)
+      try {
+        await navigator.clipboard.writeText(formatted)
+        copiedAlg = alg
+        if (copiedTimer !== null) window.clearTimeout(copiedTimer)
+        renderDigests()
+        showToast(`Copied ${alg}`, formatted)
+        copiedTimer = window.setTimeout(() => {
+          copiedAlg = null
+          renderDigests()
+          copiedTimer = null
+        }, 1600)
+      } catch (err) {
+        console.error('Failed to copy hash:', err)
+      }
+    })
+
+    verifyInput?.addEventListener('input', () => updateVerifier())
+
+    // Code tabs + copy
+    const codeTabsRoot = document.querySelector<HTMLElement>('[data-hash-code-tabs]')
+    const copyCodeBtn = document.getElementById('hash-copy-code') as HTMLButtonElement | null
+    if (codeTabsRoot) {
+      const tabBtns = Array.from(codeTabsRoot.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+      const panels = Array.from(codeTabsRoot.querySelectorAll<HTMLElement>('[data-panel]'))
+      codeTabsRoot.addEventListener('click', (event) => {
+        const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-tab]')
+        if (!btn) return
+        const target = btn.dataset.tab
+        tabBtns.forEach((t) => t.setAttribute('aria-selected', String(t === btn)))
+        panels.forEach((p) => {
+          p.hidden = p.dataset.panel !== target
+        })
+      })
+    }
+
+    copyCodeBtn?.addEventListener('click', async () => {
+      if (!codeTabsRoot) return
+      const activePanel = codeTabsRoot.querySelector<HTMLElement>('[data-panel]:not([hidden])')
+      const text = activePanel?.textContent ?? ''
+      if (!text) return
+      try {
+        await navigator.clipboard.writeText(text)
+        copyCodeBtn.textContent = 'Copied ✓'
+        showToast('Copied code snippet')
+        window.setTimeout(() => {
+          copyCodeBtn.textContent = 'Copy'
+        }, 1600)
+      } catch (err) {
+        console.error('Failed to copy code:', err)
+      }
+    })
+
+    // Scroll-spy for sticky rail TOC
+    const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      const entries = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1) ?? ''
+          const target = id ? document.getElementById(id) : null
+          return target ? { link, target } : null
+        })
+        .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+      let activeLink: HTMLAnchorElement | null = links[0] ?? null
+      let rafId = 0
+
+      const updateToc = () => {
+        rafId = 0
+        if (entries.length === 0) return
+        let next = entries[0].link
+        for (const entry of entries) {
+          if (entry.target.getBoundingClientRect().top <= 132) {
+            next = entry.link
+          } else {
+            break
+          }
+        }
+        if (next !== activeLink) {
+          if (activeLink) {
+            activeLink.classList.remove('active')
+            activeLink.removeAttribute('aria-current')
+          }
+          next.classList.add('active')
+          next.setAttribute('aria-current', 'location')
+          activeLink = next
+        }
+      }
+
+      const scheduleToc = () => {
+        if (rafId) return
+        rafId = window.requestAnimationFrame(updateToc)
+      }
+
+      window.addEventListener('scroll', scheduleToc, { passive: true })
+      window.addEventListener('resize', scheduleToc, { passive: true })
+      updateToc()
+    }
+
+    renderDigests()
+  </script>
+
+  <style>
+    .mode-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--tint-neutral);
+    }
+
+    .mode-pill {
+      border: 0;
+      border-radius: 7px;
+      padding: 6px 11px;
+      min-height: 30px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .mode-pill:hover {
+      color: var(--foreground);
+    }
+
+    .mode-pill.is-active {
+      background: var(--glass-strong);
+      color: var(--foreground);
+      box-shadow: 0 1px 2px rgba(20, 24, 40, 0.08);
+    }
+
+    .hash-toggle.is-active {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .hash-input-panel {
+      display: grid;
+      gap: 10px;
+      padding: 16px 20px;
+    }
+
+    .hash-input-panel[hidden] {
+      display: none;
+    }
+
+    .hash-textarea {
+      width: 100%;
+      min-height: 108px;
+      resize: vertical;
+      padding: 11px 13px;
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      background: var(--input-bg);
+      color: var(--foreground);
+      font-family: var(--font-ibm-plex-mono), monospace;
+      font-size: 0.90625rem;
+      line-height: 1.55;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+
+    .hash-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .hash-samples {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hash-samples-label {
+      font-size: 0.78125rem;
+      color: var(--muted);
+    }
+
+    .hash-sample-btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      background: var(--glass-lite);
+      color: var(--body);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    }
+
+    .hash-sample-btn:hover {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .hash-dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 24px 18px;
+      background: var(--input-bg);
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .hash-dropzone:hover,
+    .hash-dropzone:focus-visible,
+    .hash-dropzone.is-drag {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      outline: none;
+    }
+
+    .hash-dropzone-empty {
+      display: grid;
+      gap: 4px;
+    }
+
+    .hash-dropzone-title {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--foreground);
+    }
+
+    .hash-dropzone-sub {
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .hash-dropzone-file {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .hash-file-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .hash-file-meta strong {
+      display: block;
+      font-size: 0.9375rem;
+      color: var(--foreground);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hash-file-meta small {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .hash-row {
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hash-alg-col {
+      flex-shrink: 0;
+      width: 142px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      font-family: var(--font-space-grotesk), system-ui, sans-serif;
+    }
+
+    .hash-alg-name {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--foreground);
+    }
+
+    .hash-alg-badge {
+      font-size: 0.71875rem;
+      font-weight: 600;
+    }
+
+    .hash-digest-val {
+      font-size: 0.875rem;
+    }
+
+    .hash-digest-val.is-placeholder {
+      color: var(--muted-foreground);
+      font-family: var(--font-space-grotesk), system-ui, sans-serif;
+      font-size: 0.84375rem;
+    }
+
+    .verify-card {
+      margin-top: 14px;
+      border-radius: var(--r-xl);
+      overflow: hidden;
+    }
+
+    .verify-body {
+      padding: 14px 20px 16px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .verify-input {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--input-bg);
+      color: var(--foreground);
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+
+    .verify-input:focus {
+      border-color: var(--accent);
+    }
+
+    .verify-note {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .verify-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78125rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .verify-badge.is-idle {
+      background: var(--tint-neutral);
+      color: var(--muted);
+    }
+
+    .verify-badge.is-match {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-strong);
+    }
+
+    .verify-badge.is-mismatch {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .hash-inline-link {
+      color: var(--link);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .hash-inline-link:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    @media (max-width: 639px) {
+      .hash-input-panel {
+        padding: 14px;
+      }
+
+      .hash-row {
+        flex-wrap: wrap;
+        gap: 6px 12px;
+      }
+
+      .hash-alg-col {
+        width: auto;
+        flex-direction: row;
+        align-items: baseline;
+        gap: 8px;
+        flex-basis: calc(100% - 76px);
+      }
+
+      .hash-digest-val {
+        order: 3;
+        flex-basis: 100%;
+      }
+
+      .verify-body {
+        padding: 12px 14px 14px;
+      }
+    }
+  </style>
+</BaseLayout>

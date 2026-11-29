@@ -1,0 +1,459 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+import { TOOL_DIRECTORY } from '@/lib/tool-directory'
+import { GUIDE_META } from '@/lib/guide-meta'
+
+const SITE_ORIGIN = 'https://randomkeygen.com'
+
+const categories = TOOL_DIRECTORY.map((category) => ({
+  ...category,
+  toolCount: category.sections.reduce((sum, section) => sum + section.tools.length, 0),
+}))
+
+const allTools = TOOL_DIRECTORY.flatMap((category) =>
+  category.sections.flatMap((section) =>
+    section.tools.map((tool) => ({
+      ...tool,
+      categoryLabel: category.label,
+      categorySlug: category.slug,
+      sectionTitle: section.title,
+    }))
+  )
+)
+
+const totalTools = allTools.length
+const totalGuides = Object.keys(GUIDE_META).length
+
+const FEATURED_GUIDE_SLUGS = [
+  'choosing-a-password-manager',
+  '1password-vs-bitwarden',
+  'password-manager-cryptography',
+  'passkeys-vs-passwords',
+  'nist-password-guidelines',
+  'how-randomkeygen-works',
+] as const
+
+const featuredGuides = FEATURED_GUIDE_SLUGS.map((slug) => ({
+  slug,
+  href: `/guides/${slug}`,
+  ...GUIDE_META[slug],
+})).filter((guide) => Boolean(guide.title))
+
+const collectionPageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Keygen Hub - Complete Collection of Key Generators',
+  description:
+    'Comprehensive collection of all key generators in one place. Generate passwords, encryption keys, API tokens, JWT secrets, SSH keys, and more. Free, secure, and instant.',
+  url: `${SITE_ORIGIN}/keygen-hub`,
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'RandomKeygen',
+    url: SITE_ORIGIN,
+  },
+  mainEntity: {
+    '@type': 'ItemList',
+    name: 'All RandomKeygen Generators',
+    numberOfItems: totalTools,
+    itemListElement: allTools.map((tool, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: tool.name,
+      description: tool.blurb,
+      url: `${SITE_ORIGIN}${tool.href}`,
+    })),
+  },
+}
+---
+
+<BaseLayout
+  title="Keygen Hub - Complete Collection of Key Generators | RandomKeygen"
+  description="Comprehensive collection of all key generators in one place. Generate passwords, encryption keys, API tokens, JWT secrets, SSH keys, and more. Free, secure, and instant."
+  keywords={[
+    'keygen',
+    'key generator',
+    'password generator',
+    'encryption key',
+    'api key',
+    'jwt secret',
+    'ssh key',
+    'key generation tools',
+    'security keys',
+    'crypto keys',
+  ]}
+  ogTitle="Keygen Hub - Complete Key Generator Collection"
+  ogDescription="All key generators in one place - passwords, encryption keys, API tokens, JWT secrets, and more."
+  ogUrl="https://randomkeygen.com/keygen-hub"
+  canonical="https://randomkeygen.com/keygen-hub"
+  schemas={[collectionPageSchema]}
+>
+  <DetailSubnav
+    items={[
+      { name: 'Home', url: '/' },
+      { name: 'Keygen Hub', url: '/keygen-hub' },
+    ]}
+    trailing={`${totalTools} generators`}
+  />
+
+  <div class="page-container pb-12" data-keygen-hub data-total-tools={totalTools}>
+    {/* Hero & Quick-Jump Bar */}
+    <section class="pt-6 pb-8">
+      <div class="glass-lite pill eyebrow mb-4 tracking-[0.04em] text-[var(--accent-strong)]">
+        FREE · PRIVATE · CLIENT-SIDE
+      </div>
+      <h1 class="mb-3 text-[clamp(2rem,3.8vw,2.625rem)] font-bold leading-[1.06] tracking-[-0.03em] text-[var(--foreground)]">
+        Keygen Hub
+      </h1>
+      <p class="mb-6 max-w-[68ch] text-16 leading-relaxed text-[var(--body)]">
+        <strong class="font-semibold text-[var(--foreground)]">
+          {totalTools} free, browser-local generators
+        </strong>{' '}
+        — all linked below, zero sign-up required. Every password, token, and cryptographic key is generated locally in your browser using the Web Crypto API.
+      </p>
+
+      {/* Anchor Jump-Pills + Optional Instant Filter */}
+      <div class="glass flex flex-col gap-3 rounded-[16px] p-3.5 lg:flex-row lg:items-center lg:justify-between">
+        <nav aria-label="Jump to generator category" class="flex flex-wrap items-center gap-2">
+          {categories.map((category) => (
+            <a
+              href={`#cat-${category.slug}`}
+              class="glass-lite pill text-[var(--foreground)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]"
+            >
+              <span>{category.label}</span>
+              <span class="font-mono text-[12px] font-semibold text-[var(--muted)]">
+                ({category.toolCount})
+              </span>
+            </a>
+          ))}
+          <a
+            href="#hub-guides"
+            class="glass-lite pill text-[var(--foreground)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]"
+          >
+            Security Guides
+          </a>
+        </nav>
+
+        <div class="relative w-full lg:w-[270px] lg:shrink-0">
+          <div class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]">
+            <svg
+              class="h-4 w-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+          </div>
+          <input
+            type="text"
+            role="searchbox"
+            placeholder={`Filter ${totalTools} tools...`}
+            data-hub-search
+            aria-label={`Filter ${totalTools} generators`}
+            autocomplete="off"
+            class="form-input rounded-[11px] py-2 pl-9 pr-9 text-[14px]"
+          />
+          <button
+            type="button"
+            data-hub-search-clear
+            aria-label="Clear filter"
+            class="absolute right-2 top-1/2 hidden h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-[15px] font-semibold text-[var(--muted)] transition-colors hover:bg-[var(--tint-neutral)] hover:text-[var(--foreground)]"
+          >
+            ×
+          </button>
+        </div>
+      </div>
+
+      <div
+        class="mt-3 flex min-h-[22px] items-center justify-between gap-3 px-1 text-[13px] text-[var(--muted)]"
+        aria-live="polite"
+      >
+        <span data-hub-count>Showing all {totalTools} generators across {categories.length} categories</span>
+        <button
+          type="button"
+          data-hub-inline-clear
+          class="hidden font-semibold text-[var(--accent-strong)] hover:underline"
+        >
+          Clear filter
+        </button>
+      </div>
+    </section>
+
+    {/* Complete All-64 Directory (Category -> Subsection -> Cards) */}
+    <div class="space-y-12" data-hub-directory>
+      {categories.map((category, categoryIndex) => (
+        <section
+          data-hub-category={category.slug}
+          data-category-total={category.toolCount}
+          class={categoryIndex > 0 ? 'border-t border-[var(--hairline)] pt-10' : ''}
+        >
+          <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-baseline gap-2.5">
+                <h2
+                  id={`cat-${category.slug}`}
+                  class="scroll-mt-6 text-[24px] font-bold tracking-[-0.025em] text-[var(--foreground)] sm:text-[26px]"
+                >
+                  {category.title}
+                </h2>
+                <span
+                  data-hub-cat-count
+                  class="font-mono text-[13px] font-semibold text-[var(--muted)]"
+                >
+                  {category.toolCount} tools
+                </span>
+              </div>
+              <p class="mt-1 max-w-[66ch] text-[14.5px] leading-relaxed text-[var(--body)]">
+                {category.description}
+              </p>
+            </div>
+            <a
+              href={category.href}
+              class="shrink-0 whitespace-nowrap text-[14px] font-semibold text-[var(--accent-strong)] transition-colors hover:text-[var(--link-hover)] hover:underline"
+            >
+              Category overview ›
+            </a>
+          </div>
+
+          <div class="space-y-8">
+            {category.sections.map((section) => (
+              <div data-hub-section>
+                <div class="mb-3">
+                  <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--foreground)]">
+                    {section.title}
+                  </h3>
+                  {section.subtitle && (
+                    <p class="mt-0.5 text-[13.5px] text-[var(--muted)]">{section.subtitle}</p>
+                  )}
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {section.tools.map((tool) => (
+                    <a
+                      href={tool.href}
+                      data-hub-card
+                      data-category={category.slug}
+                      data-search={`${tool.name} ${tool.blurb} ${tool.href.replaceAll('/', ' ').replaceAll('-', ' ')} ${section.title} ${category.label} ${category.title}`.toLowerCase()}
+                      class="glass-lite group flex min-h-[64px] items-center justify-between gap-3 rounded-[14px] px-4 py-3.5 text-[var(--foreground)] no-underline transition-[transform,background-color,border-color] duration-150 hover:-translate-y-px hover:border-[var(--accent-border)] hover:bg-[var(--glass-hover)]"
+                    >
+                      <div class="min-w-0 flex-1">
+                        <strong class="flex flex-wrap items-center gap-2 text-[15px] font-semibold leading-snug text-[var(--foreground)] transition-colors group-hover:text-[var(--accent-strong)]">
+                          <span>{tool.name}</span>
+                          {tool.popular && <span class="tag">Popular</span>}
+                        </strong>
+                        <small class="mt-0.5 block text-[13px] leading-snug text-[var(--muted)]">
+                          {tool.blurb}
+                        </small>
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        class="shrink-0 text-[16px] text-[var(--muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent-strong)]"
+                      >
+                        ›
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    {/* Empty Filter State */}
+    <div class="glass-lite mt-6 hidden rounded-[16px] px-6 py-12 text-center" data-hub-empty>
+      <p class="mb-2 text-[17px] font-semibold text-[var(--foreground)]">
+        No generators match "<span data-hub-empty-query></span>"
+      </p>
+      <p class="mb-5 text-[14px] text-[var(--muted)]">
+        Try a keyword like password, passphrase, aes, jwt, uuid, ssh, totp, or hash.
+      </p>
+      <button type="button" data-hub-clear class="btn btn-primary">
+        Clear filter
+      </button>
+    </div>
+
+    {/* Password Manager & Security Guides */}
+    <section id="hub-guides" class="mt-14 scroll-mt-6 border-t border-[var(--hairline)] pt-12">
+      <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <span class="mb-1.5 block text-[11.5px] font-bold uppercase tracking-[0.08em] text-[var(--accent-strong)]">
+            Learn &amp; Compare
+          </span>
+          <h2 class="text-[24px] font-bold tracking-[-0.025em] text-[var(--foreground)] sm:text-[26px]">
+            Password Manager &amp; Security Guides
+          </h2>
+          <p class="mt-1 max-w-[66ch] text-[14.5px] leading-relaxed text-[var(--body)]">
+            Technical comparisons, vault cryptography breakdowns, and NIST guidance for storing and rotating the credentials you generate.
+          </p>
+        </div>
+        <a
+          href="/guides"
+          class="shrink-0 whitespace-nowrap text-[14px] font-semibold text-[var(--accent-strong)] transition-colors hover:text-[var(--link-hover)] hover:underline"
+        >
+          Browse all {totalGuides} guides ›
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        {featuredGuides.map((guide) => (
+          <a
+            href={guide.href}
+            class="glass-lite group flex flex-col rounded-[16px] p-5 transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[var(--accent-border)] hover:bg-[var(--glass-hover)]"
+          >
+            <span class="mb-2 block text-[11.5px] font-bold uppercase tracking-[0.08em] text-[var(--accent-strong)]">
+              {guide.category}
+            </span>
+            <h3 class="mb-1.5 text-[15.5px] font-semibold leading-snug text-[var(--foreground)] transition-colors group-hover:text-[var(--accent-strong)]">
+              {guide.title}
+            </h3>
+            <p class="mb-3 flex-1 text-[13.5px] leading-[1.55] text-[var(--muted)]">
+              {guide.deck}
+            </p>
+            <span class="flex items-center justify-between text-xs font-medium text-[var(--muted)]">
+              <span>{guide.readTime}</span>
+              <span
+                aria-hidden="true"
+                class="text-[15px] text-[var(--muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent-strong)]"
+              >
+                ›
+              </span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    {/* Security Notice */}
+    <section class="glass mt-14 rounded-[20px] p-6 sm:p-7">
+      <h2 class="mb-3 text-[18px] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+        Security &amp; Best Practices
+      </h2>
+      <div class="grid gap-4 text-[14.5px] leading-relaxed text-[var(--body)] md:grid-cols-2">
+        <ul class="space-y-2">
+          <li>• All generation happens locally in your browser</li>
+          <li>• Keys are never transmitted to our servers</li>
+          <li>• Use HTTPS-only for production deployments</li>
+          <li>• Generate keys on secure, isolated machines when possible</li>
+        </ul>
+        <ul class="space-y-2">
+          <li>• Store generated keys securely (password managers, vaults)</li>
+          <li>• Rotate keys regularly based on your security policy</li>
+          <li>• Never share keys via insecure channels</li>
+          <li>• Test your implementation in staging environments first</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const root = document.querySelector<HTMLElement>('[data-keygen-hub]')
+    if (root) {
+      const totalTools = Number(root.dataset.totalTools ?? '0')
+      const searchInput = root.querySelector<HTMLInputElement>('[data-hub-search]')
+      const inputClearBtn = root.querySelector<HTMLButtonElement>('[data-hub-search-clear]')
+      const inlineClearBtn = root.querySelector<HTMLButtonElement>('[data-hub-inline-clear]')
+      const emptyClearBtn = root.querySelector<HTMLButtonElement>('[data-hub-clear]')
+      const countEl = root.querySelector<HTMLElement>('[data-hub-count]')
+      const emptyEl = root.querySelector<HTMLElement>('[data-hub-empty]')
+      const emptyQueryEl = root.querySelector<HTMLElement>('[data-hub-empty-query]')
+      const categoryEls = Array.from(root.querySelectorAll<HTMLElement>('[data-hub-category]'))
+      const categoryCount = categoryEls.length
+
+      const update = () => {
+        const rawQuery = searchInput?.value ?? ''
+        const trimmed = rawQuery.trim()
+        const terms = trimmed.toLowerCase().split(/\s+/).filter(Boolean)
+        const isFiltering = terms.length > 0
+        let totalVisible = 0
+
+        categoryEls.forEach((catEl) => {
+          const sectionEls = Array.from(catEl.querySelectorAll<HTMLElement>('[data-hub-section]'))
+          let catVisible = 0
+
+          sectionEls.forEach((sectionEl) => {
+            const cards = Array.from(sectionEl.querySelectorAll<HTMLElement>('[data-hub-card]'))
+            let sectionVisible = 0
+
+            cards.forEach((card) => {
+              const hay = card.dataset.search ?? ''
+              const matches = !isFiltering || terms.every((term) => hay.includes(term))
+              card.hidden = !matches
+              card.classList.toggle('hidden', !matches)
+              card.classList.toggle('flex', matches)
+              if (matches) sectionVisible += 1
+            })
+
+            sectionEl.hidden = sectionVisible === 0
+            sectionEl.classList.toggle('hidden', sectionVisible === 0)
+            catVisible += sectionVisible
+          })
+
+          catEl.hidden = catVisible === 0
+          catEl.classList.toggle('hidden', catVisible === 0)
+          const catCountEl = catEl.querySelector<HTMLElement>('[data-hub-cat-count]')
+          const catTotal = Number(catEl.dataset.categoryTotal ?? String(catVisible))
+          if (catCountEl) {
+            catCountEl.textContent = isFiltering
+              ? `${catVisible} of ${catTotal} tools`
+              : `${catTotal} tools`
+          }
+
+          totalVisible += catVisible
+        })
+
+        if (inputClearBtn) {
+          inputClearBtn.classList.toggle('hidden', rawQuery.length === 0)
+          inputClearBtn.classList.toggle('grid', rawQuery.length > 0)
+        }
+
+        if (inlineClearBtn) {
+          inlineClearBtn.classList.toggle('hidden', !isFiltering)
+        }
+
+        if (countEl) {
+          if (!isFiltering) {
+            countEl.textContent = `Showing all ${totalTools} generators across ${categoryCount} categories`
+          } else {
+            countEl.textContent = `Showing ${totalVisible} of ${totalTools} generators matching "${trimmed}"`
+          }
+        }
+
+        if (emptyEl) {
+          emptyEl.classList.toggle('hidden', totalVisible !== 0)
+        }
+        if (emptyQueryEl) {
+          emptyQueryEl.textContent = trimmed
+        }
+      }
+
+      const resetFilter = () => {
+        if (searchInput) {
+          searchInput.value = ''
+          searchInput.focus()
+        }
+        update()
+      }
+
+      searchInput?.addEventListener('input', update)
+      searchInput?.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && searchInput.value.length > 0) {
+          event.preventDefault()
+          resetFilter()
+        }
+      })
+
+      inputClearBtn?.addEventListener('click', resetFilter)
+      inlineClearBtn?.addEventListener('click', resetFilter)
+      emptyClearBtn?.addEventListener('click', resetFilter)
+    }
+  </script>
+</BaseLayout>

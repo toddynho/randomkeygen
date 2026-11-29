@@ -6,7 +6,11 @@
 # Testing
 /coverage
 
-# Next.js
+# Astro
+/.astro/
+/dist/
+
+# Legacy build artifacts
 /.next/
 /out/
 /build

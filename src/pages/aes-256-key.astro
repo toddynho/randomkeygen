@@ -1,0 +1,66 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Aes256KeyPageClient from '@/components/tools/crypto/Aes256KeyPageClient'
+
+const softwareApplicationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'AES-256 Key Generator',
+  description:
+    'Generate cryptographically secure AES-256 encryption keys and initialization vectors instantly. Support for CBC, GCM, CTR cipher modes with multiple output formats.',
+  url: 'https://randomkeygen.com/aes-256-key',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  softwareVersion: '1.0',
+  author: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+  },
+  downloadUrl: 'https://randomkeygen.com/aes-256-key',
+  featureList: [
+    'Cryptographically secure generation',
+    'Client-side processing',
+    'No data storage',
+    'Open source',
+    'Free to use',
+  ],
+  requirements: 'Web browser with JavaScript enabled',
+  softwareHelp: {
+    '@type': 'CreativeWork',
+    url: 'https://randomkeygen.com/aes-256-key',
+  },
+}
+---
+
+<BaseLayout
+  title="AES-256 Key Generator - Create Secure 256-bit Encryption Keys Online | RandomKeygen"
+  description="Generate cryptographically secure AES-256 encryption keys and initialization vectors instantly. Support for CBC, GCM, CTR cipher modes with hex, base64 output formats for symmetric encryption."
+  keywords={[
+    'aes-256 key generator',
+    'aes 256 bit key generator',
+    'symmetric encryption key generator',
+    'aes encryption key online',
+    'initialization vector generator',
+    'iv generator hex',
+    'cipher key generator',
+    'aes key hex',
+    'aes-256 encryption tool',
+    'secure encryption keys',
+  ]}
+  canonical="https://randomkeygen.com/aes-256-key"
+  ogTitle="AES-256 Key Generator - Create Secure 256-bit Encryption Keys Online"
+  ogDescription="Generate cryptographically secure AES-256 encryption keys and initialization vectors with multiple output formats."
+  ogUrl="https://randomkeygen.com/aes-256-key"
+  schemas={[softwareApplicationSchema]}
+>
+  <Aes256KeyPageClient client:load />
+</BaseLayout>

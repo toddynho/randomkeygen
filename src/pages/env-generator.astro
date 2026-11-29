@@ -1,0 +1,718 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Developer Generators', url: '/developer' },
+  { name: '.env Secret Generator', url: '/env-generator' },
+]
+
+const envSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: '.env Stack Secret Generator',
+  alternateName: 'Environment Variable Secret Generator',
+  description:
+    'Generate complete, cryptographically secure .env.local secret bundles for Next.js / Auth.js, Django, Laravel, Rails, Supabase / Postgres, Docker Compose, and Stripe & Webhooks locally in your browser.',
+  url: 'https://randomkeygen.com/env-generator',
+  applicationCategory: 'DeveloperApplication',
+  applicationSubCategory: 'DevOps & Configuration Security',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+    availability: 'https://schema.org/InStock',
+  },
+  featureList: [
+    '7 one-click stack presets (Next.js/Auth.js, Django, Laravel, Rails, Supabase, Docker Compose, Stripe & Webhooks)',
+    'Per-line copy and single-secret regeneration',
+    'One-click Copy full .env.local and Download .env.local',
+    'Cryptographically secure Web Crypto generation',
+    'Deployment snippets for .gitignore, Docker, Vercel, and Cloudflare Wrangler',
+    '100% client-side — secrets never leave your browser',
+  ],
+}
+
+const SECURITY_STEPS = [
+  {
+    n: '01',
+    title: 'Gitignore every secret file',
+    body: 'Commit only a sanitized .env.example with placeholder descriptions. Add .env, .env.local, and .env.*.local to .gitignore before your first commit.',
+  },
+  {
+    n: '02',
+    title: 'Isolate per environment',
+    body: 'Never reuse local or staging secrets in production. Generate a fresh bundle for dev, preview, staging, and production so a single leak stays contained.',
+  },
+  {
+    n: '03',
+    title: 'Rotate on schedule & offboarding',
+    body: 'Inject production secrets through your hosting provider or KMS (Vercel, Wrangler, AWS Secrets Manager) and rotate immediately if a developer or CI runner is compromised.',
+  },
+]
+
+const STACK_TABS = [
+  { id: 'nextjs', label: 'Next.js / Auth.js' },
+  { id: 'django', label: 'Django' },
+  { id: 'laravel', label: 'Laravel' },
+  { id: 'rails', label: 'Rails' },
+  { id: 'supabase', label: 'Supabase / Postgres' },
+  { id: 'docker', label: 'Docker Compose' },
+  { id: 'webhooks', label: 'Stripe & Webhooks' },
+]
+---
+
+<BaseLayout
+  title=".env Secret Generator - Next.js, Django, Laravel, Rails, Docker | RandomKeygen"
+  description="Generate complete .env.local secret bundles in one click for Next.js / Auth.js, Django, Laravel, Rails, Supabase, Docker Compose, and Webhooks — 100% client-side with Web Crypto."
+  keywords={[
+    '.env generator',
+    'env secret generator',
+    '.env.local generator',
+    'Next.js env secrets',
+    'Django .env generator',
+    'Laravel APP_KEY .env',
+    'Docker Compose secrets',
+    'Supabase JWT secret',
+  ]}
+  canonical="https://randomkeygen.com/env-generator"
+  ogTitle=".env Stack Secret Generator - Production-Ready Env Bundles"
+  ogDescription="One-click cryptographically secure .env.local bundles for Next.js, Django, Laravel, Rails, Supabase, Docker Compose, and Webhooks."
+  ogUrl="https://randomkeygen.com/env-generator"
+  schemas={[envSchema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Local-only · Stack-ready .env bundles
+      </p>
+      <h1>.env Secret Generator</h1>
+      <p class="lede">
+        Bootstrap a complete, cryptographically secure <code>.env.local</code> file for your framework in one click — every key generated locally in your browser with the Web Crypto API.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="gen-main min-w-0">
+        <section id="generator" class="glass card unit">
+          <div class="unit-head">
+            <h2 id="env-stack-heading">Next.js / Auth.js</h2>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="env-copy-full" type="button" class="btn-sm">Copy full .env.local</button>
+            <button id="env-download" type="button" class="btn-sm">⇩ Download .env.local</button>
+            <button id="env-regen-all" type="button" class="btn-dark">↻ Regenerate all</button>
+          </div>
+
+          <div class="gen-tabs" role="tablist" aria-label="Framework stack presets" data-env-stack-tabs>
+            {STACK_TABS.map((tab, idx) => (
+              <button
+                type="button"
+                role="tab"
+                data-stack-tab={tab.id}
+                aria-selected={idx === 0 ? 'true' : 'false'}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <ul id="env-rows" class="rows" aria-label="Generated environment variables"></ul>
+
+          <div class="unit-foot">
+            <span>Click any line to copy <code>KEY=value</code> · <b>R</b> regenerates all</span>
+            <span id="env-filename-hint" class="font-mono text-xs text-[var(--foreground)]">.env.local</span>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Secrets in bundle</small>
+            <strong id="env-stat-count">6 keys</strong>
+            <small id="env-stat-stack">Next.js / Auth.js preset</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Minimum entropy</small>
+            <strong id="env-stat-entropy">190+ bits</strong>
+            <small>Every key generated via Web Crypto CSPRNG</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Target file</small>
+            <strong id="env-stat-file">.env.local</strong>
+            <small>Ready to paste or download directly</small>
+          </div>
+        </div>
+
+        <h2 id="security">Environment secret hygiene</h2>
+        <p class="sub">Three rules that keep credentials out of git history and production incidents.</p>
+        <div class="steps">
+          {SECURITY_STEPS.map((step) => (
+            <div class="glass step">
+              <div class="step-n">{step.n}</div>
+              <strong>{step.title}</strong>
+              <small>{step.body}</small>
+            </div>
+          ))}
+        </div>
+
+        <h2 id="code">Deploy &amp; protect your secrets</h2>
+        <p class="sub">Copy ready-to-run commands synced to your active stack's variable names.</p>
+        <div class="glass code-tabs-card" data-tabs-root>
+          <div class="gen-tabs" role="tablist" aria-label="Deployment and gitignore commands">
+            <button type="button" role="tab" id="env-tab-git" aria-controls="env-panel-git" data-tab="gitignore" aria-selected="true">
+              .gitignore
+            </button>
+            <button type="button" role="tab" id="env-tab-docker" aria-controls="env-panel-docker" data-tab="docker" aria-selected="false">
+              Docker
+            </button>
+            <button type="button" role="tab" id="env-tab-vercel" aria-controls="env-panel-vercel" data-tab="vercel" aria-selected="false">
+              Vercel
+            </button>
+            <button type="button" role="tab" id="env-tab-cf" aria-controls="env-panel-cf" data-tab="wrangler" aria-selected="false">
+              Cloudflare Wrangler
+            </button>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="env-copy-code" type="button" class="btn-sm">Copy</button>
+          </div>
+          <pre id="env-panel-git" role="tabpanel" aria-labelledby="env-tab-git" data-panel="gitignore"><code id="env-code-gitignore"></code></pre>
+          <pre id="env-panel-docker" role="tabpanel" aria-labelledby="env-tab-docker" data-panel="docker" hidden><code id="env-code-docker"></code></pre>
+          <pre id="env-panel-vercel" role="tabpanel" aria-labelledby="env-tab-vercel" data-panel="vercel" hidden><code id="env-code-vercel"></code></pre>
+          <pre id="env-panel-cf" role="tabpanel" aria-labelledby="env-tab-cf" data-panel="wrangler" hidden><code id="env-code-wrangler"></code></pre>
+        </div>
+
+        <div class="related">
+          <div class="related-grid three-up">
+            <a class="glass-lite" href="/nextauth-secret">
+              <strong>NextAuth / Auth.js secret →</strong>
+              <small>AUTH_SECRET &amp; NEXTAUTH_SECRET tool</small>
+            </a>
+            <a class="glass-lite" href="/webhook-secret">
+              <strong>Webhook secret generator →</strong>
+              <small>HMAC signing keys + live verifier</small>
+            </a>
+            <a class="glass-lite" href="/jwt-secret">
+              <strong>JWT secret generator →</strong>
+              <small>HS256, HS384 &amp; HS512 signing keys</small>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="gen-rail" aria-label=".env generator navigation and related tools">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">On this page</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+            <li><a href="#security">Secret hygiene</a></li>
+            <li><a href="#code">Deploy &amp; gitignore</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">Framework &amp; auth keys</p>
+          <a href="/nextauth-secret">NextAuth / Auth.js<span>AUTH_SECRET</span></a>
+          <a href="/webhook-secret">Webhook Secret<span>HMAC-SHA256</span></a>
+          <a href="/django-secret-key">Django Secret Key<span>50-char key</span></a>
+          <a href="/laravel-key">Laravel APP_KEY<span>base64:32B</span></a>
+          <a href="/jwt-secret">JWT Secret<span>HS256–512</span></a>
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Never commit real <code>.env</code> files.</b> Keep a tracked <code>.env.example</code> with empty values so
+          teammates know which variables are required without leaking credentials.{' '}
+          <a href="/guides/api-key-best-practices">Secret storage guide ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div
+    id="rkg-env-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-env-toast-msg">Copied</span>
+    <code id="rkg-env-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+
+  <script>
+    import { generators } from '@/lib/crypto'
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    type StackId = 'nextjs' | 'django' | 'laravel' | 'rails' | 'supabase' | 'docker' | 'webhooks'
+
+    interface EnvVarSpec {
+      key: string
+      minBits: number
+      comment: string
+      generate: () => string
+    }
+
+    interface StackPreset {
+      title: string
+      filename: string
+      vars: EnvVarSpec[]
+    }
+
+    const STACKS: Record<StackId, StackPreset> = {
+      nextjs: {
+        title: 'Next.js / Auth.js',
+        filename: '.env.local',
+        vars: [
+          { key: 'AUTH_SECRET', minBits: 256, comment: 'Auth.js v5 / NextAuth session encryption', generate: () => generators.base64(32) },
+          { key: 'JWT_SECRET', minBits: 256, comment: 'HS256 JWT signing secret', generate: () => generators.jwtSecret('HS256') },
+          { key: 'ENCRYPTION_KEY', minBits: 256, comment: 'AES-256-GCM data encryption key (hex)', generate: () => generators.hex(32) },
+          { key: 'DATABASE_PASSWORD', minBits: 190, comment: 'Postgres / Neon / RDS database password', generate: () => generators.alphanumeric(32) },
+          { key: 'WEBHOOK_SECRET', minBits: 192, comment: 'Incoming webhook HMAC signing secret', generate: () => `whsec_${generators.urlSafeBase64(24)}` },
+          { key: 'INTERNAL_API_KEY', minBits: 190, comment: 'Service-to-service API bearer token', generate: () => generators.apiToken('sk_live', 32) },
+        ],
+      },
+      django: {
+        title: 'Django',
+        filename: '.env',
+        vars: [
+          { key: 'SECRET_KEY', minBits: 280, comment: 'Django cryptographic signing key (50 chars)', generate: () => generators.djangoSecret() },
+          { key: 'DATABASE_PASSWORD', minBits: 190, comment: 'PostgreSQL / MySQL password', generate: () => generators.alphanumeric(32) },
+          { key: 'FIELD_ENCRYPTION_KEY', minBits: 256, comment: 'Fernet URL-safe Base64 32-byte key', generate: () => `${generators.urlSafeBase64(32)}=` },
+          { key: 'REDIS_PASSWORD', minBits: 190, comment: 'Celery / Redis broker password', generate: () => generators.alphanumeric(32) },
+          { key: 'WEBHOOK_SIGNING_SECRET', minBits: 192, comment: 'HMAC webhook verification secret', generate: () => `whsec_${generators.urlSafeBase64(24)}` },
+          { key: 'INTERNAL_API_KEY', minBits: 192, comment: 'Internal service token', generate: () => generators.hex(24) },
+        ],
+      },
+      laravel: {
+        title: 'Laravel',
+        filename: '.env',
+        vars: [
+          { key: 'APP_KEY', minBits: 256, comment: 'Laravel AES-256-CBC cipher key', generate: () => generators.laravelKey() },
+          { key: 'DB_PASSWORD', minBits: 190, comment: 'Primary database password', generate: () => generators.alphanumeric(32) },
+          { key: 'REDIS_PASSWORD', minBits: 190, comment: 'Queue & cache Redis password', generate: () => generators.alphanumeric(32) },
+          { key: 'JWT_SECRET', minBits: 256, comment: 'tymon/jwt-auth HS256 secret', generate: () => generators.base64(32) },
+          { key: 'SANCTUM_TOKEN_SECRET', minBits: 256, comment: 'API token signing secret', generate: () => generators.hex(32) },
+          { key: 'WEBHOOK_SECRET', minBits: 192, comment: 'Webhook HMAC secret', generate: () => `whsec_${generators.urlSafeBase64(24)}` },
+        ],
+      },
+      rails: {
+        title: 'Rails',
+        filename: '.env',
+        vars: [
+          { key: 'SECRET_KEY_BASE', minBits: 512, comment: 'Rails 64-byte hex session & verifier key', generate: () => generators.hex(64) },
+          { key: 'RAILS_MASTER_KEY', minBits: 128, comment: '16-byte AES-128-GCM credentials master key', generate: () => generators.hex(16) },
+          { key: 'ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY', minBits: 190, comment: 'Active Record primary encryption key', generate: () => generators.alphanumeric(32) },
+          { key: 'ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY', minBits: 190, comment: 'Active Record deterministic key', generate: () => generators.alphanumeric(32) },
+          { key: 'ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT', minBits: 190, comment: 'Active Record derivation salt', generate: () => generators.alphanumeric(32) },
+          { key: 'DATABASE_PASSWORD', minBits: 190, comment: 'PostgreSQL password', generate: () => generators.alphanumeric(32) },
+        ],
+      },
+      supabase: {
+        title: 'Supabase / Postgres',
+        filename: '.env',
+        vars: [
+          { key: 'POSTGRES_PASSWORD', minBits: 190, comment: 'Postgres superuser password', generate: () => generators.alphanumeric(32) },
+          { key: 'JWT_SECRET', minBits: 256, comment: 'GoTrue / PostgREST JWT signing secret', generate: () => generators.base64(32) },
+          { key: 'REALTIME_SECRET_KEY_BASE', minBits: 512, comment: 'Supabase Realtime Erlang secret', generate: () => generators.hex(64) },
+          { key: 'PG_ENCRYPTION_KEY', minBits: 256, comment: 'pgcrypto / Vault 32-byte key', generate: () => generators.hex(32) },
+          { key: 'LOGFLARE_API_KEY', minBits: 192, comment: 'Analytics ingestion token', generate: () => generators.urlSafeBase64(24) },
+          { key: 'WEBHOOK_SECRET', minBits: 192, comment: 'Database webhook signing secret', generate: () => `whsec_${generators.urlSafeBase64(24)}` },
+        ],
+      },
+      docker: {
+        title: 'Docker Compose',
+        filename: '.env',
+        vars: [
+          { key: 'APP_SECRET', minBits: 256, comment: 'Primary application secret', generate: () => generators.base64(32) },
+          { key: 'POSTGRES_PASSWORD', minBits: 190, comment: 'PostgreSQL container password', generate: () => generators.alphanumeric(32) },
+          { key: 'REDIS_PASSWORD', minBits: 190, comment: 'Redis requirepass secret', generate: () => generators.alphanumeric(32) },
+          { key: 'MINIO_ROOT_PASSWORD', minBits: 190, comment: 'S3-compatible object storage password', generate: () => generators.alphanumeric(32) },
+          { key: 'GRAFANA_ADMIN_PASSWORD', minBits: 142, comment: 'Observability dashboard admin password', generate: () => generators.alphanumeric(24) },
+          { key: 'INTERNAL_SERVICE_TOKEN', minBits: 256, comment: 'Inter-container bearer token', generate: () => generators.hex(32) },
+        ],
+      },
+      webhooks: {
+        title: 'Stripe & Webhooks',
+        filename: '.env.local',
+        vars: [
+          { key: 'STRIPE_WEBHOOK_SECRET', minBits: 192, comment: 'Stripe-style whsec_ signing secret', generate: () => `whsec_${generators.urlSafeBase64(24)}` },
+          { key: 'GITHUB_WEBHOOK_SECRET', minBits: 256, comment: 'GitHub 64-char hex HMAC secret', generate: () => generators.hex(32) },
+          { key: 'SHOPIFY_WEBHOOK_SECRET', minBits: 256, comment: 'Shopify Base64 HMAC secret', generate: () => generators.base64(32) },
+          { key: 'INTERNAL_HMAC_KEY', minBits: 256, comment: 'Internal event bus HMAC-SHA256 key', generate: () => generators.hex(32) },
+          { key: 'IDEMPOTENCY_SALT', minBits: 128, comment: 'Request deduplication salt', generate: () => generators.hex(16) },
+          { key: 'API_SIGNING_KEY', minBits: 190, comment: 'Outbound API credential', generate: () => generators.apiToken('sk_live', 32) },
+        ],
+      },
+    }
+
+    const stackHeadingEl = document.getElementById('env-stack-heading')
+    const copyFullBtn = document.getElementById('env-copy-full') as HTMLButtonElement | null
+    const downloadBtn = document.getElementById('env-download') as HTMLButtonElement | null
+    const regenAllBtn = document.getElementById('env-regen-all') as HTMLButtonElement | null
+    const stackTabsRoot = document.querySelector<HTMLElement>('[data-env-stack-tabs]')
+    const rowsEl = document.getElementById('env-rows')
+    const filenameHintEl = document.getElementById('env-filename-hint')
+
+    const statCountEl = document.getElementById('env-stat-count')
+    const statStackEl = document.getElementById('env-stat-stack')
+    const statEntropyEl = document.getElementById('env-stat-entropy')
+    const statFileEl = document.getElementById('env-stat-file')
+
+    const codeGitignoreEl = document.getElementById('env-code-gitignore')
+    const codeDockerEl = document.getElementById('env-code-docker')
+    const codeVercelEl = document.getElementById('env-code-vercel')
+    const codeWranglerEl = document.getElementById('env-code-wrangler')
+    const copyCodeBtn = document.getElementById('env-copy-code') as HTMLButtonElement | null
+
+    const toastEl = document.getElementById('rkg-env-toast')
+    const toastMsgEl = document.getElementById('rkg-env-toast-msg')
+    const toastCodeEl = document.getElementById('rkg-env-toast-code')
+
+    let activeStack: StackId = 'nextjs'
+    let entries: Array<{ key: string; value: string; comment: string; minBits: number }> = []
+    let copiedIndex = -1
+    let copiedTimer: number | null = null
+    let codeCopyTimer: number | null = null
+    let toastTimer: number | null = null
+
+    function showToast(msg: string, snippet?: string): void {
+      if (!toastEl || !toastMsgEl || !toastCodeEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastMsgEl.textContent = msg
+      if (snippet) {
+        toastCodeEl.textContent = snippet.length > 28 ? `${snippet.slice(0, 28)}…` : snippet
+        toastCodeEl.classList.remove('hidden')
+      } else {
+        toastCodeEl.textContent = ''
+        toastCodeEl.classList.add('hidden')
+      }
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1700)
+    }
+
+    function formatEnvValue(val: string): string {
+      if (/[#\s"'$`]/.test(val)) {
+        return `'${val.replace(/'/g, '')}'`
+      }
+      return val
+    }
+
+    function buildEnvFileContent(): string {
+      const preset = STACKS[activeStack]
+      const header = [
+        `# ${preset.title} secrets — generated locally with Web Crypto`,
+        `# Never commit ${preset.filename} to version control.`,
+        '',
+      ]
+      const lines = entries.map((e) => `${e.key}=${formatEnvValue(e.value)}`)
+      return [...header, ...lines, ''].join('\n')
+    }
+
+    function renderRows(): void {
+      if (!rowsEl) return
+      const frag = document.createDocumentFragment()
+
+      entries.forEach((entry, index) => {
+        const li = document.createElement('li')
+        li.className = 'unit-row'
+        li.dataset.envRow = String(index)
+        if (index === copiedIndex) {
+          li.classList.add('is-copied', 'copied')
+        }
+
+        const copyBtn = document.createElement('button')
+        copyBtn.type = 'button'
+        copyBtn.dataset.envCopy = String(index)
+        copyBtn.setAttribute('aria-label', `Copy ${entry.key}`)
+        copyBtn.className = 'flex min-w-0 flex-1 items-center justify-between gap-3 bg-transparent text-left'
+
+        const code = document.createElement('code')
+        code.className = 'val secret-val'
+        const keySpan = document.createElement('span')
+        keySpan.className = 'font-semibold text-[var(--accent-strong)]'
+        keySpan.textContent = `${entry.key}=`
+        const valSpan = document.createElement('span')
+        renderColoredSecret(valSpan, entry.value)
+        code.appendChild(keySpan)
+        code.appendChild(valSpan)
+
+        const copyLabel = document.createElement('span')
+        copyLabel.className = 'copy'
+        copyLabel.dataset.envCopyLabel = ''
+        copyLabel.textContent = index === copiedIndex ? 'Copied ✓' : 'Copy'
+
+        copyBtn.appendChild(code)
+        copyBtn.appendChild(copyLabel)
+
+        const regenBtn = document.createElement('button')
+        regenBtn.type = 'button'
+        regenBtn.dataset.envRegen = String(index)
+        regenBtn.setAttribute('aria-label', `Regenerate ${entry.key}`)
+        regenBtn.title = `Regenerate ${entry.key}`
+        regenBtn.className =
+          'grid h-8 w-8 shrink-0 place-items-center rounded-[8px] bg-[var(--tint-neutral)] text-sm text-[var(--muted)] transition-colors hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]'
+        regenBtn.textContent = '↻'
+
+        li.appendChild(copyBtn)
+        li.appendChild(regenBtn)
+        frag.appendChild(li)
+      })
+
+      rowsEl.replaceChildren(frag)
+    }
+
+    function renderMetaAndCode(): void {
+      const preset = STACKS[activeStack]
+      const minBits = Math.min(...entries.map((e) => e.minBits))
+
+      if (stackHeadingEl) stackHeadingEl.textContent = preset.title
+      if (copyFullBtn) copyFullBtn.textContent = `Copy full ${preset.filename}`
+      if (downloadBtn) downloadBtn.textContent = `⇩ Download ${preset.filename}`
+      if (filenameHintEl) filenameHintEl.textContent = preset.filename
+
+      if (statCountEl) statCountEl.textContent = `${entries.length} keys`
+      if (statStackEl) statStackEl.textContent = `${preset.title} preset`
+      if (statEntropyEl) statEntropyEl.textContent = `${minBits}+ bits`
+      if (statFileEl) statFileEl.textContent = preset.filename
+
+      if (codeGitignoreEl) {
+        codeGitignoreEl.textContent = `# Ignore local environment files with real secrets
+.env
+.env.local
+.env.*.local
+.dev.vars
+
+# Keep a placeholder template tracked in git
+!.env.example`
+      }
+
+      if (codeDockerEl) {
+        codeDockerEl.textContent = `# Load your ${preset.filename} in docker compose (never bake into images)
+services:
+  app:
+    image: your-org/app:latest
+    env_file:
+      - ${preset.filename}
+
+# Or pass at runtime:
+docker run --rm --env-file ${preset.filename} your-org/app:latest`
+      }
+
+      if (codeVercelEl) {
+        const commands = entries.slice(0, 3).map((e) => `vercel env add ${e.key} production`).join('\n')
+        codeVercelEl.textContent = `# Add secrets to Vercel production (prompts interactively without shell history)
+${commands}
+
+# Pull development env locally
+vercel env pull ${preset.filename}`
+      }
+
+      if (codeWranglerEl) {
+        const commands = entries.slice(0, 3).map((e) => `wrangler secret put ${e.key}`).join('\n')
+        codeWranglerEl.textContent = `# Upload secrets to Cloudflare Workers (encrypted at rest)
+${commands}
+
+# Or bulk upload a local JSON / dotenv file:
+wrangler secret bulk ${preset.filename}`
+      }
+    }
+
+    function generateStack(stack: StackId, announce = false): void {
+      activeStack = stack
+      const preset = STACKS[stack]
+      entries = preset.vars.map((spec) => ({
+        key: spec.key,
+        value: spec.generate(),
+        comment: spec.comment,
+        minBits: spec.minBits,
+      }))
+      copiedIndex = -1
+      if (copiedTimer !== null) {
+        window.clearTimeout(copiedTimer)
+        copiedTimer = null
+      }
+      renderRows()
+      renderMetaAndCode()
+      if (announce) showToast(`Regenerated ${preset.title} secrets`)
+    }
+
+    stackTabsRoot?.addEventListener('click', (event) => {
+      const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-stack-tab]')
+      if (!btn) return
+      const nextStack = btn.dataset.stackTab as StackId | undefined
+      if (!nextStack || !(nextStack in STACKS)) return
+      stackTabsRoot.querySelectorAll<HTMLButtonElement>('[data-stack-tab]').forEach((tab) => {
+        tab.setAttribute('aria-selected', tab === btn ? 'true' : 'false')
+      })
+      generateStack(nextStack, false)
+    })
+
+    rowsEl?.addEventListener('click', async (event) => {
+      const target = event.target as HTMLElement | null
+      const regenBtn = target?.closest<HTMLButtonElement>('[data-env-regen]')
+      if (regenBtn) {
+        const idx = Number(regenBtn.dataset.envRegen)
+        const spec = STACKS[activeStack].vars[idx]
+        if (!spec || !entries[idx]) return
+        entries[idx].value = spec.generate()
+        renderRows()
+        showToast(`Regenerated ${spec.key}`)
+        return
+      }
+
+      const copyBtn = target?.closest<HTMLButtonElement>('[data-env-copy]')
+      if (copyBtn) {
+        const idx = Number(copyBtn.dataset.envCopy)
+        const entry = entries[idx]
+        if (!entry) return
+        const line = `${entry.key}=${formatEnvValue(entry.value)}`
+        try {
+          await navigator.clipboard.writeText(line)
+          copiedIndex = idx
+          if (copiedTimer !== null) window.clearTimeout(copiedTimer)
+          renderRows()
+          showToast('Copied', `${entry.key}=…`)
+          copiedTimer = window.setTimeout(() => {
+            copiedIndex = -1
+            renderRows()
+            copiedTimer = null
+          }, 1500)
+        } catch (err) {
+          console.error('Failed to copy env line:', err)
+        }
+      }
+    })
+
+    copyFullBtn?.addEventListener('click', async () => {
+      const content = buildEnvFileContent()
+      try {
+        await navigator.clipboard.writeText(content)
+        showToast(`Copied full ${STACKS[activeStack].filename}`)
+      } catch (err) {
+        console.error('Failed to copy full env:', err)
+      }
+    })
+
+    downloadBtn?.addEventListener('click', () => {
+      const filename = STACKS[activeStack].filename
+      const blob = new Blob([buildEnvFileContent()], { type: 'text/plain;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      a.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      showToast('Downloaded', filename)
+    })
+
+    regenAllBtn?.addEventListener('click', () => generateStack(activeStack, true))
+
+    // Code block tabs + live Copy button
+    const codeCard = document.querySelector<HTMLElement>('.code-tabs-card[data-tabs-root]')
+    if (codeCard) {
+      const tabs = Array.from(codeCard.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+      const panels = Array.from(codeCard.querySelectorAll<HTMLElement>('[data-panel]'))
+
+      codeCard.addEventListener('click', (event) => {
+        const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-tab]')
+        if (!btn) return
+        const targetId = btn.dataset.tab
+        tabs.forEach((tab) => {
+          tab.setAttribute('aria-selected', tab === btn ? 'true' : 'false')
+        })
+        panels.forEach((panel) => {
+          panel.hidden = panel.dataset.panel !== targetId
+        })
+      })
+
+      copyCodeBtn?.addEventListener('click', async () => {
+        const activePanel = panels.find((panel) => !panel.hidden)
+        const text = activePanel?.textContent ?? ''
+        if (!text) return
+        try {
+          await navigator.clipboard.writeText(text)
+          if (codeCopyTimer !== null) window.clearTimeout(codeCopyTimer)
+          copyCodeBtn.textContent = 'Copied ✓'
+          showToast('Copied code snippet')
+          codeCopyTimer = window.setTimeout(() => {
+            copyCodeBtn.textContent = 'Copy'
+            codeCopyTimer = null
+          }, 1600)
+        } catch (err) {
+          console.error('Failed to copy code snippet:', err)
+        }
+      })
+    }
+
+    // Scroll-spy for sticky rail TOC
+    const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      const tocEntries = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1) ?? ''
+          const target = id ? document.getElementById(id) : null
+          return target ? { link, target } : null
+        })
+        .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+      let activeLink: HTMLAnchorElement | null = links[0] ?? null
+      let rafId = 0
+
+      const updateToc = () => {
+        rafId = 0
+        if (tocEntries.length === 0) return
+        let next = tocEntries[0].link
+        for (const entry of tocEntries) {
+          if (entry.target.getBoundingClientRect().top <= 132) {
+            next = entry.link
+          } else {
+            break
+          }
+        }
+        if (next !== activeLink) {
+          if (activeLink) {
+            activeLink.classList.remove('active')
+            activeLink.removeAttribute('aria-current')
+          }
+          next.classList.add('active')
+          next.setAttribute('aria-current', 'location')
+          activeLink = next
+        }
+      }
+
+      const scheduleToc = () => {
+        if (rafId) return
+        rafId = window.requestAnimationFrame(updateToc)
+      }
+
+      window.addEventListener('scroll', scheduleToc, { passive: true })
+      window.addEventListener('resize', scheduleToc, { passive: true })
+      updateToc()
+    }
+
+    // `R` hotkey
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'r' && event.key !== 'R') return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.matches('input, select, textarea') || target.isContentEditable)) return
+      generateStack(activeStack, true)
+    })
+
+    generateStack('nextjs', false)
+  </script>
+</BaseLayout>

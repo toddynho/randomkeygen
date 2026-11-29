@@ -1,0 +1,216 @@
+---
+const TOOL_CATEGORIES = [
+  {
+    title: 'Passwords',
+    links: [
+      { href: '/password', label: 'Password Generator' },
+      { href: '/passphrase', label: 'Passphrase' },
+      { href: '/diceware-password-generator', label: 'Diceware Generator' },
+      { href: '/master-password', label: 'Master Password' },
+      { href: '/bulk-password-generator', label: 'Bulk Generator' },
+      { href: '/password-crack-time-calculator', label: 'KDF Crack Calculator' },
+    ],
+  },
+  {
+    title: 'Password Options',
+    links: [
+      { href: '/password/16-character', label: '16 Character' },
+      { href: '/password/32-character', label: '32 Character' },
+      { href: '/password-generator/no-ambiguous-characters', label: 'No Ambiguous Chars' },
+      { href: '/password-generator/no-special-characters', label: 'No Symbols' },
+      { href: '/pin-generator', label: 'PIN Codes' },
+      { href: '/wifi-password', label: 'WiFi Password' },
+    ],
+  },
+  {
+    title: 'Developer',
+    links: [
+      { href: '/api-key', label: 'API Keys' },
+      { href: '/jwt-secret', label: 'JWT Secret' },
+      { href: '/uuid', label: 'UUID v4' },
+      { href: '/uuid-v7', label: 'UUID v7' },
+      { href: '/ulid', label: 'ULID' },
+      { href: '/nanoid', label: 'NanoID' },
+    ],
+  },
+  {
+    title: 'Secrets & Auth',
+    links: [
+      { href: '/env-generator', label: '.env Generator' },
+      { href: '/nextauth-secret', label: 'NextAuth Secret' },
+      { href: '/webhook-secret', label: 'Webhook Secret' },
+      { href: '/totp-authenticator', label: 'TOTP Authenticator' },
+      { href: '/oauth-token', label: 'OAuth Token' },
+      { href: '/backup-codes', label: 'Backup Codes' },
+    ],
+  },
+  {
+    title: 'Encryption',
+    links: [
+      { href: '/encryption-key', label: 'Encryption Keys' },
+      { href: '/aes-256-key', label: 'AES-256 Keys' },
+      { href: '/rsa-key', label: 'RSA Keys' },
+      { href: '/hash-generator', label: 'Hash Generator' },
+      { href: '/sha256-generator', label: 'SHA-256 Hash' },
+      { href: '/salt', label: 'Salt' },
+    ],
+  },
+  {
+    title: 'Keys & Frameworks',
+    links: [
+      { href: '/ssh-key', label: 'SSH Keys' },
+      { href: '/wireguard-key', label: 'WireGuard Keys' },
+      { href: '/pgp-key', label: 'PGP/GPG Keys' },
+      { href: '/django-secret-key', label: 'Django Secret' },
+      { href: '/laravel-key', label: 'Laravel Key' },
+      { href: '/keygen-hub', label: 'All 64 Generators' },
+    ],
+  },
+]
+
+const PASSWORD_MANAGER_GUIDES = [
+  { href: '/guides/choosing-a-password-manager', label: 'Choose a Password Manager' },
+  { href: '/guides/1password-vs-bitwarden', label: '1Password vs Bitwarden' },
+  { href: '/guides/apple-passwords-vs-1password', label: 'Apple Passwords vs 1Password' },
+  { href: '/guides/bitwarden-vs-keepassxc', label: 'Bitwarden vs KeePassXC' },
+  { href: '/guides/proton-pass-vs-bitwarden', label: 'Proton Pass vs Bitwarden' },
+  { href: '/guides/password-manager-cryptography', label: 'Vault Cryptography' },
+]
+
+const SECURITY_GUIDES = [
+  { href: '/guides', label: 'All 33 Guides' },
+  { href: '/guides/passkeys-vs-passwords', label: 'Passkeys vs Passwords' },
+  { href: '/guides/nist-password-guidelines', label: 'NIST 800-63B Guidelines' },
+  { href: '/guides/migrate-chrome-passwords-safely', label: 'Migrate Chrome Passwords' },
+  { href: '/guides/password-manager-emergency-kit', label: 'Vault Emergency Kit' },
+  { href: '/guides/how-randomkeygen-works', label: 'How Local Generation Works' },
+  { href: '/guides/api-key-best-practices', label: 'API Key Best Practices' },
+  { href: '/guides/jwt-security', label: 'JWT Security' },
+]
+
+const FRIENDS = [
+  { href: 'https://jsonlint.com', label: 'JSONLint' },
+  { href: 'https://colors.to', label: 'Colors.to' },
+  { href: 'https://design.dev', label: 'Design.dev' },
+]
+---
+
+<footer class="mt-14 border-t border-[var(--border)] pt-9 pb-7">
+  <div class="page-container">
+    <!-- Row 1: All 6 tool categories (36 internal links) -->
+    <div class="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
+      {TOOL_CATEGORIES.map((category) => (
+        <div>
+          <strong class="mb-2.5 block text-[13px] font-bold text-[var(--foreground)]">
+            {category.title}
+          </strong>
+          <ul class="space-y-1.5 text-[13px]">
+            {category.links.map((link) => (
+              <li>
+                <a
+                  href={link.href}
+                  class="text-[var(--body)] transition-colors hover:text-[var(--accent-strong)]"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+
+    <!-- Row 2: Password Managers (6), Security Guides (8), Friends (3 external), Legal (1 internal + 1 external) -->
+    <div class="mt-7 grid grid-cols-2 gap-x-6 gap-y-7 border-t border-[var(--hairline)] pt-6 sm:grid-cols-4">
+      <div>
+        <strong class="mb-2.5 block text-[13px] font-bold text-[var(--foreground)]">Password Managers</strong>
+        <ul class="space-y-1.5 text-[13px]">
+          {PASSWORD_MANAGER_GUIDES.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                class="text-[var(--body)] transition-colors hover:text-[var(--accent-strong)]"
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div>
+        <strong class="mb-2.5 block text-[13px] font-bold text-[var(--foreground)]">Security Guides</strong>
+        <ul class="space-y-1.5 text-[13px]">
+          {SECURITY_GUIDES.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                class="text-[var(--body)] transition-colors hover:text-[var(--accent-strong)]"
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div>
+        <strong class="mb-2.5 block text-[13px] font-bold text-[var(--foreground)]">Friends</strong>
+        <ul class="space-y-1.5 text-[13px]">
+          {FRIENDS.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-[var(--body)] transition-colors hover:text-[var(--accent-strong)]"
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div>
+        <strong class="mb-2.5 block text-[13px] font-bold text-[var(--foreground)]">Legal</strong>
+        <ul class="space-y-1.5 text-[13px]">
+          <li>
+            <a
+              href="/privacy"
+              class="text-[var(--body)] transition-colors hover:text-[var(--accent-strong)]"
+            >
+              Privacy Policy
+            </a>
+          </li>
+          <li>
+            <a
+              href="https://x.com/toddo"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--body)] transition-colors hover:text-[var(--accent-strong)]"
+            >
+              Built by @toddo
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="mt-7 flex flex-col items-start justify-between gap-2 border-t border-[var(--hairline)] pt-5 text-[12.5px] text-[var(--muted)] md:flex-row md:items-center">
+      <span>
+        © RandomKeygen ·{' '}
+        <a
+          href="https://github.com/toddynho/randomkeygen"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-[var(--body)] transition-colors hover:text-[var(--accent-strong)]"
+        >
+          GitHub
+        </a>
+      </span>
+      <span>Generated locally with crypto.getRandomValues() — generated values are never transmitted.</span>
+    </div>
+  </div>
+</footer>

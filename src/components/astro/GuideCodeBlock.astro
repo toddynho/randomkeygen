@@ -1,0 +1,95 @@
+---
+export type GuideCodeTone = 'comment' | 'vulnerable' | 'secure'
+
+export interface GuideCodeSegment {
+  text: string
+  tone?: GuideCodeTone
+}
+
+export interface Props {
+  label: string
+  /** Plain source — auto-colorized by line (comments, VULNERABLE/SECURE markers). */
+  code?: string
+  /** Explicit segments for exact control; takes precedence over auto-coloring. */
+  segments?: GuideCodeSegment[]
+}
+
+const TONE_COLORS: Record<GuideCodeTone, string> = {
+  comment: '#8c92a0',
+  vulnerable: '#fca5a5',
+  secure: '#7fe0a8',
+}
+
+function colorize(code: string): GuideCodeSegment[] {
+  const segments: GuideCodeSegment[] = []
+  const push = (text: string, tone?: GuideCodeTone) => {
+    const last = segments[segments.length - 1]
+    if (last && last.tone === tone) last.text += text
+    else segments.push(tone ? { text, tone } : { text })
+  }
+
+  code.split('\n').forEach((line, index, lines) => {
+    const newline = index < lines.length - 1 ? '\n' : ''
+    const trimmed = line.trimStart()
+
+    if (trimmed.startsWith('#') || trimmed.startsWith('//')) {
+      let tone: GuideCodeTone = 'comment'
+      if (/VULNERABLE/.test(trimmed)) tone = 'vulnerable'
+      else if (/SECURE/.test(trimmed)) tone = 'secure'
+      push(line + newline, tone)
+      return
+    }
+
+    // Trailing inline comment: ` // ...` preceded by whitespace (so URLs survive).
+    const match = line.match(/^(.*?\S)(\s+)(\/\/.*)$/)
+    if (match) {
+      push(match[1] + match[2])
+      push(match[3], 'comment')
+      push(newline)
+      return
+    }
+
+    push(line + newline)
+  })
+
+  return segments
+}
+
+const { label, code, segments } = Astro.props
+const rendered = segments ?? colorize(code ?? '')
+---
+
+<div class="guide-code">
+  <div class="guide-code-header">
+    <span>{label}</span>
+    <button type="button" data-guide-copy aria-label={`Copy ${label.toLowerCase()} code`}>
+      Copy
+    </button>
+  </div>
+  <pre><code>{rendered.map((segment) => (segment.tone ? <span style={`color: ${TONE_COLORS[segment.tone]}`}>{segment.text}</span> : <span>{segment.text}</span>))}</code></pre>
+</div>
+
+<script>
+  const win = window as Window & { __rkgGuideCopyBound?: boolean }
+  if (!win.__rkgGuideCopyBound) {
+    win.__rkgGuideCopyBound = true
+    document.addEventListener('click', async (event) => {
+      const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-guide-copy]') : null
+      if (!target) return
+      const codeEl = target.closest('.guide-code')?.querySelector('pre code')
+      const text = codeEl?.textContent ?? ''
+      try {
+        await navigator.clipboard.writeText(text)
+        target.textContent = 'Copied ✓'
+        const prevTimer = Number(target.dataset.copyTimer ?? '0')
+        if (prevTimer) window.clearTimeout(prevTimer)
+        const timer = window.setTimeout(() => {
+          target.textContent = 'Copy'
+        }, 1600)
+        target.dataset.copyTimer = String(timer)
+      } catch {
+        // Ignore clipboard permission errors.
+      }
+    })
+  }
+</script>

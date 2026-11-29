@@ -1,0 +1,680 @@
+---
+import { categoryHrefs } from '../../lib/tool-directory'
+import { formatStarCount, getGitHubStarCount } from '../../lib/github-stars'
+
+const starCount = await getGitHubStarCount()
+const formattedStars = formatStarCount(starCount)
+
+const NAV_ITEMS = [
+  { href: '/passwords', label: 'Passwords', matches: categoryHrefs('passwords') },
+  { href: '/developer', label: 'Developer', matches: [...categoryHrefs('developer'), '/keygen-hub'] },
+  { href: '/encryption', label: 'Encryption', matches: categoryHrefs('encryption') },
+  { href: '/guides', label: 'Guides', matches: ['/guides'] },
+]
+
+const PALETTES = [
+  {
+    id: 'randomkeygen',
+    name: 'RandomKeygen',
+    colors: ['#17a06f', '#2456c9', '#eef0f5', '#1a1a1e'],
+  },
+  {
+    id: 'ocean-breeze',
+    name: 'Ocean Breeze',
+    colors: ['#0077B6', '#00B4D8', '#90E0EF', '#CAF0F8'],
+  },
+  {
+    id: 'forest-walk',
+    name: 'Forest Walk',
+    colors: ['#2D5016', '#588157', '#A3B18A', '#DAD7CD'],
+  },
+  {
+    id: 'berry-smoothie',
+    name: 'Berry Smoothie',
+    colors: ['#7B2869', '#A62349', '#DB4A6B', '#F3C5C5'],
+  },
+  {
+    id: 'lavender-fields',
+    name: 'Lavender Fields',
+    colors: ['#E0AAFF', '#C77DFF', '#9D4EDD', '#7B2CBF'],
+  },
+  {
+    id: 'midnight-sky',
+    name: 'Midnight Sky',
+    colors: ['#0D1B2A', '#1B263B', '#415A77', '#778DA9'],
+  },
+] as const
+
+const rawPath = Astro.url.pathname.replace(/\.html$/, '')
+const pathname = rawPath === '/index' || rawPath === '' ? '/' : rawPath.replace(/\/$/, '') || '/'
+
+const isActive = (matches: string[]) =>
+  matches.some((route) => pathname === route || pathname.startsWith(`${route}/`))
+
+const defaultSwatchStyle = `background: conic-gradient(${PALETTES[0].colors[0]} 0 25%, ${PALETTES[0].colors[1]} 25% 50%, ${PALETTES[0].colors[2]} 50% 75%, ${PALETTES[0].colors[3]} 75% 100%)`
+---
+
+<header class="relative z-40">
+  <div class="page-container">
+    <div class="flex h-[68px] items-center justify-between gap-4">
+      <a
+        href="/"
+        class="flex shrink-0 items-center gap-2.5 text-[17px] font-bold tracking-[-0.02em] text-[var(--foreground)] transition-opacity hover:opacity-80"
+      >
+        <span class="brand-mark" aria-hidden="true">*</span>
+        <span>RandomKeygen</span>
+      </a>
+
+      <nav aria-label="Main navigation" class="hidden items-center gap-7 md:flex">
+        {NAV_ITEMS.map((item) => {
+          const active = isActive(item.matches)
+          return (
+            <a
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              class={`border-b-2 py-1.5 text-[14.5px] transition-colors hover:border-[var(--accent)] hover:text-[var(--foreground)] ${
+                active
+                  ? 'border-[var(--accent)] font-semibold text-[var(--foreground)]'
+                  : 'border-transparent font-medium text-[var(--body)]'
+              }`}
+            >
+              {item.label}
+            </a>
+          )
+        })}
+      </nav>
+
+      <div class="flex shrink-0 items-center gap-2.5">
+        <!-- Live Privacy Proof -->
+        <div class="relative hidden sm:block" data-privacy-proof>
+          <button
+            type="button"
+            data-privacy-trigger
+            aria-expanded="false"
+            aria-controls="site-privacy-proof"
+            title="Live local-only privacy proof"
+            class="glass-lite pill cursor-pointer text-[var(--accent-strong)] transition-colors hover:bg-[var(--glass-hover)]"
+          >
+            <span class="dot" aria-hidden="true" />
+            Local-only
+          </button>
+
+          <div
+            id="site-privacy-proof"
+            data-privacy-popover
+            role="dialog"
+            aria-label="Live privacy proof"
+            hidden
+            class="absolute right-0 top-[calc(100%+10px)] z-50 w-[330px] max-w-[calc(100vw-2rem)] rounded-[16px] border border-[var(--glass-border)] bg-[var(--popover-bg)] p-3.5 shadow-[var(--shadow-card)] backdrop-blur-xl"
+          >
+            <div class="mb-2.5 flex items-center justify-between gap-2 px-0.5">
+              <div class="flex items-center gap-2">
+                <span class="dot" aria-hidden="true" />
+                <span class="text-13 font-semibold text-[var(--foreground)]">Live Privacy Proof</span>
+              </div>
+              <span class="tag">Web Crypto</span>
+            </div>
+            <p class="mb-3 px-0.5 text-11 leading-relaxed text-[var(--muted)]">
+              Every secret is generated in memory by your browser. Live network audit for this tab:
+            </p>
+
+            <dl class="space-y-2 rounded-[12px] border border-[var(--border)] bg-[var(--glass-subtle)] p-2.5 text-12">
+              <div class="flex items-center justify-between gap-2">
+                <dt class="text-[var(--muted)]">External requests</dt>
+                <dd data-privacy-external class="font-mono font-semibold text-[var(--accent-strong)]">0 external API requests</dd>
+              </div>
+              <div class="flex items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2">
+                <dt class="text-[var(--muted)]">Local resources</dt>
+                <dd data-privacy-local class="font-mono font-semibold text-[var(--foreground)]">Local-origin only</dd>
+              </div>
+              <div class="flex items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2">
+                <dt class="text-[var(--muted)]">Offline cache</dt>
+                <dd data-privacy-sw class="font-mono font-semibold text-[var(--foreground)]">Checking…</dd>
+              </div>
+            </dl>
+
+            <div class="mt-3 flex items-center justify-between gap-2 px-0.5 pt-0.5">
+              <span class="text-11 text-[var(--muted)]">Works in airplane mode</span>
+              <a
+                href="/guides/how-randomkeygen-works"
+                class="text-12 font-semibold text-[var(--accent-strong)] hover:underline"
+              >
+                How to verify in DevTools →
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Global Command Palette Trigger -->
+        <button
+          type="button"
+          data-cmdk-trigger
+          aria-label="Search tools and guides (Command K)"
+          title="Search tools and guides (⌘K or /)"
+          class="glass-lite hidden h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-semibold text-[var(--body)] transition-colors hover:bg-[var(--glass-hover)] hover:text-[var(--foreground)] sm:inline-flex"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7.5" />
+            <path d="m20 20-3.8-3.8" />
+          </svg>
+          <span class="hidden xl:inline font-medium text-[var(--muted)]">Search</span>
+          <kbd
+            data-cmdk-shortcut
+            class="rounded-[5px] border border-[var(--border-strong)] bg-[var(--tint-neutral)] px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-[var(--muted)]"
+          >
+            ⌘K
+          </kbd>
+        </button>
+
+        <a
+          href="https://github.com/toddynho/randomkeygen"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Star RandomKeygen on GitHub (${formattedStars} stars)`}
+          title={`Star RandomKeygen on GitHub (${formattedStars} stars)`}
+          class="glass-lite pill hidden text-[var(--foreground)] transition-colors hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)] lg:inline-flex"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 2.75 2.78 5.63 6.22.9-4.5 4.39 1.06 6.2L12 16.94l-5.56 2.93 1.06-6.2L3 9.28l6.22-.9L12 2.75Z" />
+          </svg>
+          <span>Star</span>
+          <span
+            data-gh-stars
+            class="border-l border-[var(--border-strong)] pl-2 font-mono text-[12px] font-semibold tabular-nums text-[var(--muted)]"
+          >
+            {formattedStars}
+          </span>
+        </a>
+
+        <!-- PalettePicker -->
+        <div class="relative" data-palette-picker>
+          <button
+            type="button"
+            data-palette-trigger
+            aria-label="Color theme: RandomKeygen. Open palette picker."
+            aria-expanded="false"
+            aria-controls="site-palette-picker"
+            title="Color theme: RandomKeygen"
+            class="glass-lite grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full transition-transform hover:scale-105 focus-visible:outline-offset-2"
+          >
+            <span
+              aria-hidden="true"
+              data-palette-swatch
+              class="h-[18px] w-[18px] rounded-full border-2 border-[var(--glass-strong)] shadow-[0_0_0_1px_var(--border-strong)]"
+              style={defaultSwatchStyle}
+            />
+          </button>
+
+          <div
+            id="site-palette-picker"
+            data-palette-popover
+            role="dialog"
+            aria-label="Choose a website color theme"
+            hidden
+            class="absolute right-0 top-[calc(100%+10px)] z-50 w-[320px] max-w-[calc(100vw-2rem)] rounded-[16px] border border-[var(--glass-border)] bg-[var(--popover-bg)] p-3 shadow-[var(--shadow-card)] backdrop-blur-xl"
+          >
+            <div class="mb-3 flex items-start justify-between gap-4 px-1 pt-0.5">
+              <div>
+                <div class="text-13 font-semibold text-[var(--foreground)]">Color theme</div>
+                <div class="mt-0.5 text-11 text-[var(--muted)]">Applied across this device</div>
+              </div>
+              <a
+                href="https://colors.to/palettes?utm_source=randomkeygen&utm_medium=referral&utm_campaign=theme_picker"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-11 font-semibold text-[var(--accent-strong)] hover:underline"
+              >
+                Powered by colors.to ↗
+              </a>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              {PALETTES.map((option) => {
+                const selected = option.id === 'randomkeygen'
+                return (
+                  <button
+                    type="button"
+                    data-palette-option={option.id}
+                    data-palette-name={option.name}
+                    data-palette-colors={option.colors.join(',')}
+                    aria-pressed={selected ? 'true' : 'false'}
+                    class={`min-w-0 rounded-[10px] border p-2 text-left transition-colors ${
+                      selected
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                        : 'border-[var(--border)] bg-[var(--glass-subtle)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    <span class="mb-2 flex h-5 overflow-hidden rounded-[6px]" aria-hidden="true">
+                      {option.colors.map((color) => (
+                        <span class="flex-1" style={`background-color: ${color}`} />
+                      ))}
+                    </span>
+                    <span class="flex items-center justify-between gap-2 text-11 font-semibold text-[var(--foreground)]">
+                      <span class="truncate">{option.name}</span>
+                      <span
+                        data-palette-check
+                        class={`text-[var(--accent-strong)]${selected ? '' : ' hidden'}`}
+                        aria-hidden="true"
+                      >
+                        ✓
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+
+        <!-- ThemeToggle -->
+        <button
+          type="button"
+          data-theme-toggle
+          aria-label="Theme: system. Switch to light theme."
+          title="Theme: system"
+          class="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] bg-[var(--tint-neutral)] text-[var(--body)] transition-colors hover:bg-[var(--glass-hover)] hover:text-[var(--foreground)]"
+        >
+          <svg data-theme-icon="light" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.25" />
+            <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8" />
+          </svg>
+          <svg data-theme-icon="dark" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+          </svg>
+          <svg data-theme-icon="system" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="4" width="19" height="13" rx="2" />
+            <path d="M9 20.5h6M12 17v3.5" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-mobile-menu-toggle
+          class="glass-lite grid min-h-11 min-w-11 place-items-center rounded-[10px] text-[var(--foreground)] md:hidden"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-nav"
+        >
+          ☰
+        </button>
+      </div>
+    </div>
+
+    <nav
+      id="mobile-nav"
+      data-mobile-nav
+      aria-label="Mobile navigation"
+      hidden
+      class="mb-3 overflow-hidden rounded-[16px] border border-[var(--glass-border)] bg-[var(--popover-bg)] shadow-[var(--shadow-card)] backdrop-blur-xl md:hidden"
+    >
+      {NAV_ITEMS.map((item) => {
+        const active = isActive(item.matches)
+        return (
+          <a
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            class={`block border-b border-[var(--hairline)] px-[18px] py-3.5 text-16 font-semibold last:border-0 ${
+              active ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)]' : 'text-[var(--foreground)]'
+            }`}
+          >
+            {item.label}
+          </a>
+        )
+      })}
+      <button
+        type="button"
+        data-cmdk-trigger
+        aria-label="Search tools and guides (Command K)"
+        class="flex w-full items-center justify-between gap-2.5 border-t border-[var(--hairline)] px-[18px] py-3.5 text-left text-14 font-semibold text-[var(--foreground)] hover:bg-[var(--glass-hover)]"
+      >
+        <span class="inline-flex items-center gap-2.5">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7.5" />
+            <path d="m20 20-3.8-3.8" />
+          </svg>
+          Search &amp; Instant Copy
+        </span>
+        <kbd class="rounded-[5px] border border-[var(--border-strong)] bg-[var(--tint-neutral)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--muted)]">⌘K</kbd>
+      </button>
+      <a
+        href="/guides/how-randomkeygen-works"
+        class="flex items-center gap-2.5 border-t border-[var(--hairline)] px-[18px] py-3.5 text-xs font-semibold text-[var(--accent-strong)]"
+      >
+        <span class="dot" aria-hidden="true" />
+        Local-only · generated values stay on this device
+      </a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const THEME_KEY = 'rkg-theme'
+  const PALETTE_KEY = 'rkg-palette'
+  const THEME_LABEL: Record<'light' | 'dark' | 'system', string> = {
+    light: 'Theme: light. Switch to dark theme.',
+    dark: 'Theme: dark. Switch to system theme.',
+    system: 'Theme: system. Switch to light theme.',
+  }
+
+  // Theme toggle
+  const themeBtn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')
+  if (themeBtn) {
+    type ThemeSetting = 'light' | 'dark' | 'system'
+    let currentTheme: ThemeSetting = 'system'
+    try {
+      const stored = localStorage.getItem(THEME_KEY)
+      if (stored === 'light' || stored === 'dark') currentTheme = stored
+    } catch {
+      // Ignore storage failures.
+    }
+
+    const renderTheme = (theme: ThemeSetting) => {
+      themeBtn.setAttribute('aria-label', THEME_LABEL[theme])
+      themeBtn.setAttribute('title', `Theme: ${theme}`)
+      themeBtn.querySelectorAll<SVGElement>('[data-theme-icon]').forEach((icon) => {
+        icon.classList.toggle('hidden', icon.getAttribute('data-theme-icon') !== theme)
+      })
+    }
+
+    const applyTheme = (theme: ThemeSetting) => {
+      const root = document.documentElement
+      try {
+        if (theme === 'system') {
+          root.removeAttribute('data-theme')
+          localStorage.removeItem(THEME_KEY)
+        } else {
+          root.setAttribute('data-theme', theme)
+          localStorage.setItem(THEME_KEY, theme)
+        }
+      } catch {
+        if (theme === 'system') root.removeAttribute('data-theme')
+        else root.setAttribute('data-theme', theme)
+      }
+    }
+
+    renderTheme(currentTheme)
+    themeBtn.addEventListener('click', () => {
+      currentTheme = currentTheme === 'light' ? 'dark' : currentTheme === 'dark' ? 'system' : 'light'
+      renderTheme(currentTheme)
+      applyTheme(currentTheme)
+    })
+  }
+
+  // Palette picker
+  const picker = document.querySelector<HTMLDivElement>('[data-palette-picker]')
+  const paletteTrigger = picker?.querySelector<HTMLButtonElement>('[data-palette-trigger]')
+  const palettePopover = picker?.querySelector<HTMLDivElement>('[data-palette-popover]')
+  const paletteSwatch = picker?.querySelector<HTMLSpanElement>('[data-palette-swatch]')
+  const paletteOptions = picker ? Array.from(picker.querySelectorAll<HTMLButtonElement>('[data-palette-option]')) : []
+
+  if (picker && paletteTrigger && palettePopover && paletteSwatch && paletteOptions.length) {
+    const validIds = new Set(paletteOptions.map((btn) => btn.dataset.paletteOption ?? ''))
+    let currentPalette = 'randomkeygen'
+    try {
+      const stored = localStorage.getItem(PALETTE_KEY)
+      if (stored && validIds.has(stored)) currentPalette = stored
+    } catch {
+      // Ignore storage failures.
+    }
+
+    const renderPalette = (id: string) => {
+      paletteOptions.forEach((btn) => {
+        const selected = btn.dataset.paletteOption === id
+        btn.setAttribute('aria-pressed', selected ? 'true' : 'false')
+        btn.classList.toggle('border-[var(--accent)]', selected)
+        btn.classList.toggle('bg-[var(--accent-soft)]', selected)
+        btn.classList.toggle('border-[var(--border)]', !selected)
+        btn.classList.toggle('bg-[var(--glass-subtle)]', !selected)
+        btn.classList.toggle('hover:border-[var(--border-strong)]', !selected)
+        btn.querySelector('[data-palette-check]')?.classList.toggle('hidden', !selected)
+        if (selected) {
+          const name = btn.dataset.paletteName ?? 'RandomKeygen'
+          const colors = (btn.dataset.paletteColors ?? '').split(',')
+          if (colors.length === 4) {
+            paletteSwatch.style.background = `conic-gradient(${colors[0]} 0 25%, ${colors[1]} 25% 50%, ${colors[2]} 50% 75%, ${colors[3]} 75% 100%)`
+          }
+          paletteTrigger.setAttribute('aria-label', `Color theme: ${name}. Open palette picker.`)
+          paletteTrigger.setAttribute('title', `Color theme: ${name}`)
+        }
+      })
+    }
+
+    const applyPalette = (id: string) => {
+      const root = document.documentElement
+      try {
+        if (id === 'randomkeygen') {
+          root.removeAttribute('data-palette')
+          localStorage.removeItem(PALETTE_KEY)
+        } else {
+          root.setAttribute('data-palette', id)
+          localStorage.setItem(PALETTE_KEY, id)
+        }
+      } catch {
+        if (id === 'randomkeygen') root.removeAttribute('data-palette')
+        else root.setAttribute('data-palette', id)
+      }
+    }
+
+    const setOpen = (open: boolean) => {
+      palettePopover.hidden = !open
+      paletteTrigger.setAttribute('aria-expanded', open ? 'true' : 'false')
+    }
+
+    renderPalette(currentPalette)
+
+    paletteTrigger.addEventListener('click', () => {
+      setOpen(palettePopover.hidden)
+    })
+
+    paletteOptions.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.paletteOption ?? 'randomkeygen'
+        currentPalette = next
+        renderPalette(next)
+        applyPalette(next)
+        setOpen(false)
+      })
+    })
+
+    document.addEventListener('pointerdown', (event) => {
+      if (!palettePopover.hidden && !picker.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    })
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !palettePopover.hidden) {
+        setOpen(false)
+      }
+    })
+  }
+
+  // Mobile menu toggle
+  const menuBtn = document.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]')
+  const mobileNav = document.querySelector<HTMLElement>('[data-mobile-nav]')
+  if (menuBtn && mobileNav) {
+    const setMenuOpen = (open: boolean) => {
+      mobileNav.hidden = !open
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false')
+      menuBtn.textContent = open ? '×' : '☰'
+    }
+
+    menuBtn.addEventListener('click', () => {
+      setMenuOpen(mobileNav.hidden)
+    })
+
+    mobileNav.querySelectorAll('a, [data-cmdk-trigger]').forEach((el) => {
+      el.addEventListener('click', () => setMenuOpen(false))
+    })
+  }
+
+  // Platform shortcut label (Ctrl K on non-Apple devices)
+  const shortcutKbd = document.querySelector<HTMLElement>('[data-cmdk-shortcut]')
+  if (shortcutKbd && !/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)) {
+    shortcutKbd.textContent = 'Ctrl K'
+  }
+
+  // Live Privacy Proof popover
+  const privacyRoot = document.querySelector<HTMLDivElement>('[data-privacy-proof]')
+  const privacyTrigger = privacyRoot?.querySelector<HTMLButtonElement>('[data-privacy-trigger]')
+  const privacyPopover = privacyRoot?.querySelector<HTMLDivElement>('[data-privacy-popover]')
+  const privacyExternal = privacyRoot?.querySelector<HTMLElement>('[data-privacy-external]')
+  const privacyLocal = privacyRoot?.querySelector<HTMLElement>('[data-privacy-local]')
+  const privacySw = privacyRoot?.querySelector<HTMLElement>('[data-privacy-sw]')
+
+  if (privacyRoot && privacyTrigger && privacyPopover) {
+    const refreshPrivacyProof = async () => {
+      const origin = window.location.origin
+      let externalCount = 0
+      let localCount = 0
+
+      try {
+        const entries = performance.getEntriesByType('resource')
+        for (const entry of entries) {
+          try {
+            const url = new URL(entry.name, origin)
+            if (url.origin === origin) localCount += 1
+            else externalCount += 1
+          } catch {
+            localCount += 1
+          }
+        }
+      } catch {
+        // Performance API unavailable
+      }
+
+      if (privacyExternal) {
+        privacyExternal.textContent =
+          externalCount === 0
+            ? '0 external API requests'
+            : `${externalCount} external (${externalCount === 1 ? 'extension/host' : 'entries'})`
+      }
+
+      if (privacyLocal) {
+        privacyLocal.textContent =
+          localCount > 0 ? `${localCount} local-origin only` : 'Local-origin only'
+      }
+
+      if (privacySw) {
+        if (!('serviceWorker' in navigator)) {
+          privacySw.textContent = 'Standard mode'
+        } else if (navigator.serviceWorker.controller) {
+          privacySw.textContent = 'Offline-ready (active)'
+          privacySw.classList.add('text-[var(--accent-strong)]')
+        } else {
+          try {
+            const reg = await navigator.serviceWorker.getRegistration()
+            if (reg?.active) {
+              privacySw.textContent = 'Offline-ready'
+              privacySw.classList.add('text-[var(--accent-strong)]')
+            } else if (reg?.installing || reg?.waiting) {
+              privacySw.textContent = 'Caching for offline…'
+            } else {
+              privacySw.textContent = 'Standby'
+            }
+          } catch {
+            privacySw.textContent = 'Standard mode'
+          }
+        }
+      }
+    }
+
+    const setPrivacyOpen = (open: boolean) => {
+      if (open) {
+        // Close palette popover if open
+        if (palettePopover && !palettePopover.hidden && paletteTrigger) {
+          palettePopover.hidden = true
+          paletteTrigger.setAttribute('aria-expanded', 'false')
+        }
+        void refreshPrivacyProof()
+      }
+      privacyPopover.hidden = !open
+      privacyTrigger.setAttribute('aria-expanded', open ? 'true' : 'false')
+    }
+
+    privacyTrigger.addEventListener('click', () => {
+      setPrivacyOpen(privacyPopover.hidden)
+    })
+
+    // Close privacy popover if palette picker opens
+    paletteTrigger?.addEventListener('click', () => {
+      if (!privacyPopover.hidden) setPrivacyOpen(false)
+    })
+
+    document.addEventListener('pointerdown', (event) => {
+      if (!privacyPopover.hidden && !privacyRoot.contains(event.target as Node)) {
+        setPrivacyOpen(false)
+      }
+    })
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !privacyPopover.hidden) {
+        setPrivacyOpen(false)
+      }
+    })
+  }
+
+  // Live GitHub star count (same-origin edge-cached endpoint; zero external requests)
+  const ghStarEl = document.querySelector<HTMLElement>('[data-gh-stars]')
+  if (ghStarEl) {
+    const GH_STARS_KEY = 'rkg-gh-stars-v1'
+    const GH_STARS_TTL = 3_600_000
+
+    const formatStars = (count: number): string =>
+      count >= 10_000
+        ? `${(count / 1000).toFixed(1).replace(/\.0$/, '')}k`
+        : count.toLocaleString('en-US')
+
+    const applyStars = (stars: number) => {
+      const formatted = formatStars(stars)
+      ghStarEl.textContent = formatted
+      const link = ghStarEl.closest('a')
+      if (link) {
+        const label = `Star RandomKeygen on GitHub (${formatted} stars)`
+        link.setAttribute('aria-label', label)
+        link.setAttribute('title', label)
+      }
+    }
+
+    let freshFromStorage = false
+    try {
+      const raw = localStorage.getItem(GH_STARS_KEY)
+      if (raw) {
+        const cached = JSON.parse(raw) as { stars?: unknown; ts?: unknown }
+        if (
+          typeof cached.stars === 'number' &&
+          Number.isFinite(cached.stars) &&
+          cached.stars > 0 &&
+          typeof cached.ts === 'number' &&
+          Date.now() - cached.ts < GH_STARS_TTL
+        ) {
+          applyStars(Math.floor(cached.stars))
+          freshFromStorage = true
+        }
+      }
+    } catch {
+      // Ignore storage or JSON errors.
+    }
+
+    if (!freshFromStorage) {
+      void (async () => {
+        try {
+          const res = await fetch('/api/github-stars', { credentials: 'omit' })
+          if (!res.ok) return
+          const data = (await res.json()) as { stars?: unknown }
+          if (typeof data.stars === 'number' && Number.isFinite(data.stars) && data.stars > 0) {
+            const count = Math.floor(data.stars)
+            applyStars(count)
+            try {
+              localStorage.setItem(GH_STARS_KEY, JSON.stringify({ stars: count, ts: Date.now() }))
+            } catch {
+              // Ignore storage quota/privacy mode failures.
+            }
+          }
+        } catch {
+          // Silently keep build-time SSR count when offline or on astro preview.
+        }
+      })()
+    }
+  }
+</script>

@@ -1,0 +1,92 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { GUIDE_META, GUIDE_ORDER } from '@/lib/guide-meta'
+
+const CATEGORY_ORDER = ['Security & privacy', 'Passwords', 'Developer security', 'Encryption']
+
+function slugifyCategory(category: string): string {
+  return category
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+const slugs = [
+  ...GUIDE_ORDER.filter((slug) => GUIDE_META[slug]),
+  ...Object.keys(GUIDE_META).filter((slug) => !GUIDE_ORDER.includes(slug)),
+]
+
+const byCategory = CATEGORY_ORDER.map((category) => ({
+  category,
+  slug: slugifyCategory(category),
+  slugs: slugs.filter((slug) => GUIDE_META[slug].category === category),
+})).filter((group) => group.slugs.length > 0)
+---
+
+<BaseLayout
+  title="Security Guides - Password & Encryption Best Practices | RandomKeygen"
+  description="Learn about password security, encryption, API key management, and more. Expert guides to help you protect your accounts and data."
+  keywords={['password security guide', 'encryption guide', 'cybersecurity best practices', 'password manager guide', 'api key security']}
+  ogTitle="Security Guides - Password & Encryption Best Practices"
+  ogDescription="Learn about password security, encryption, API key management, and more."
+  ogUrl="https://randomkeygen.com/guides"
+  canonical="https://randomkeygen.com/guides"
+>
+  <div class="page-container pb-12">
+    <section class="pt-8 pb-2">
+      <div class="glass-lite pill eyebrow mb-4">Guides</div>
+      <h1 class="mb-3 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Security Guides</h1>
+      <p class="max-w-[68ch] text-16 leading-relaxed text-[var(--body)]">
+        Best practices for the passwords, keys, and credentials you generate here — how to store them, rotate them,
+        and avoid the mistakes that get accounts compromised.
+      </p>
+      <nav aria-label="Guide categories" class="mt-5 flex flex-wrap items-center gap-2">
+        {byCategory.map((group) => (
+          <a
+            href={`#cat-${group.slug}`}
+            class="glass-lite pill text-[var(--foreground)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]"
+          >
+            <span>{group.category}</span>
+            <span class="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11.5px] font-bold text-[var(--accent-strong)]">
+              {group.slugs.length}
+            </span>
+          </a>
+        ))}
+      </nav>
+    </section>
+    {byCategory.map((group) => (
+      <section class="pt-9">
+        <h2
+          id={`cat-${group.slug}`}
+          class="mb-4 flex scroll-mt-7 items-baseline gap-2.5 text-[21px] font-bold tracking-[-0.02em] text-[var(--foreground)]"
+        >
+          <span>{group.category}</span>
+          <span class="font-mono text-[13px] font-medium text-[var(--muted)]">{group.slugs.length}</span>
+        </h2>
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {group.slugs.map((slug) => {
+            const guide = GUIDE_META[slug]
+            return (
+              <a
+                href={`/guides/${slug}`}
+                class="glass-lite flex flex-col rounded-[16px] p-[22px] transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[var(--accent-border)] hover:bg-[var(--glass-hover)]"
+              >
+                <span class="mb-2.5 block text-[11.5px] font-bold uppercase tracking-[0.08em] text-[var(--accent-strong)]">
+                  Guide
+                </span>
+                <span class="mb-1.5 block text-16 font-semibold leading-snug text-[var(--foreground)]">
+                  {guide.title}
+                </span>
+                <span class="mb-3 block flex-1 text-14 leading-[1.55] text-[var(--muted)]">{guide.deck}</span>
+                <span class="flex items-center justify-between text-xs font-medium text-[var(--muted-foreground)]">
+                  <span>{guide.readTime}</span>
+                  <span aria-hidden="true" class="text-[15px] text-[var(--faint)]">›</span>
+                </span>
+              </a>
+            )
+          })}
+        </div>
+      </section>
+    ))}
+  </div>
+</BaseLayout>

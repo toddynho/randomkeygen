@@ -1,0 +1,385 @@
+---
+interface KeygenTool {
+  name: string
+  type: 'Online' | 'Offline' | 'Hybrid'
+  keyTypes: string[]
+  security: 'High' | 'Medium' | 'Low'
+  easeOfUse: 'Easy' | 'Medium' | 'Advanced'
+  cost: 'Free' | 'Paid' | 'Freemium'
+  platforms: string[]
+  pros: string[]
+  cons: string[]
+  bestFor: string[]
+  website?: string
+}
+
+const keygenTools: KeygenTool[] = [
+  {
+    name: 'RandomKeygen',
+    type: 'Online',
+    keyTypes: ['Passwords', 'API Keys', 'JWT Secrets', 'Encryption Keys', 'SSH Keys'],
+    security: 'High',
+    easeOfUse: 'Easy',
+    cost: 'Free',
+    platforms: ['Web Browser', 'All Platforms'],
+    pros: [
+      'Client-side generation',
+      'No data transmission',
+      'Multiple key types',
+      'Instant access',
+      'No installation required',
+    ],
+    cons: [
+      'Requires internet connection',
+      'Browser-dependent security',
+    ],
+    bestFor: ['Development', 'Testing', 'Quick password generation', 'API keys'],
+    website: 'https://randomkeygen.com',
+  },
+  {
+    name: 'OpenSSL',
+    type: 'Offline',
+    keyTypes: ['RSA Keys', 'ECDSA Keys', 'Certificates', 'Random Bytes'],
+    security: 'High',
+    easeOfUse: 'Advanced',
+    cost: 'Free',
+    platforms: ['Linux', 'macOS', 'Windows'],
+    pros: [
+      'Industry standard',
+      'Completely offline',
+      'Highly configurable',
+      'Audited and trusted',
+      'Professional-grade',
+    ],
+    cons: [
+      'Command-line only',
+      'Steep learning curve',
+      'Complex syntax',
+    ],
+    bestFor: ['Production systems', 'TLS certificates', 'Professional use'],
+  },
+  {
+    name: 'Password Managers (Built-in)',
+    type: 'Hybrid',
+    keyTypes: ['Passwords', 'Notes', 'Secure Records'],
+    security: 'High',
+    easeOfUse: 'Easy',
+    cost: 'Freemium',
+    platforms: ['iOS', 'Android', 'Windows', 'macOS', 'Web'],
+    pros: [
+      'Integrated storage',
+      'Automatic sync',
+      'Strong encryption',
+      'User-friendly',
+      'Cross-platform',
+    ],
+    cons: [
+      'Limited to passwords',
+      'Subscription costs',
+      'Vendor lock-in',
+    ],
+    bestFor: ['Personal passwords', 'Team password management', 'Everyday use'],
+  },
+  {
+    name: 'Hardware Security Modules (HSM)',
+    type: 'Offline',
+    keyTypes: ['Encryption Keys', 'Signing Keys', 'Root Certificates'],
+    security: 'High',
+    easeOfUse: 'Advanced',
+    cost: 'Paid',
+    platforms: ['Enterprise Hardware', 'Cloud Services'],
+    pros: [
+      'Hardware-based security',
+      'FIPS 140-2 compliance',
+      'Tamper resistance',
+      'Enterprise-grade',
+      'Audit trails',
+    ],
+    cons: [
+      'Very expensive',
+      'Complex setup',
+      'Requires expertise',
+      'Vendor-specific',
+    ],
+    bestFor: ['Enterprise encryption', 'PKI root keys', 'Compliance requirements'],
+  },
+  {
+    name: 'KeePass',
+    type: 'Offline',
+    keyTypes: ['Passwords', 'Secure Notes', 'File Attachments'],
+    security: 'High',
+    easeOfUse: 'Medium',
+    cost: 'Free',
+    platforms: ['Windows', 'Linux', 'macOS', 'Mobile Apps'],
+    pros: [
+      'Open source',
+      'Local database',
+      'Strong encryption',
+      'Plugin ecosystem',
+      'No cloud dependency',
+    ],
+    cons: [
+      'Manual sync',
+      'Basic interface',
+      'Setup complexity',
+    ],
+    bestFor: ['Privacy-conscious users', 'Offline environments', 'Open-source preference'],
+  },
+  {
+    name: 'Cloud Key Management Services',
+    type: 'Online',
+    keyTypes: ['Encryption Keys', 'Signing Keys', 'Secrets Management'],
+    security: 'High',
+    easeOfUse: 'Medium',
+    cost: 'Paid',
+    platforms: ['AWS', 'Azure', 'Google Cloud', 'API Access'],
+    pros: [
+      'Enterprise integration',
+      'Automatic rotation',
+      'Audit logging',
+      'High availability',
+      'Compliance features',
+    ],
+    cons: [
+      'Ongoing costs',
+      'Vendor dependency',
+      'Internet required',
+      'Complex pricing',
+    ],
+    bestFor: ['Cloud applications', 'Enterprise systems', 'DevOps workflows'],
+  },
+]
+
+const filterOptions: Array<{ key: string; label: string; options: string[] }> = [
+  { key: 'type', label: 'type', options: ['All', 'Online', 'Offline', 'Hybrid'] },
+  { key: 'security', label: 'security', options: ['All', 'High', 'Medium', 'Low'] },
+  { key: 'cost', label: 'cost', options: ['All', 'Free', 'Paid', 'Freemium'] },
+  { key: 'easeOfUse', label: 'Ease of Use', options: ['All', 'Easy', 'Medium', 'Advanced'] },
+]
+
+function getSecurityBadgeColor(security: string): string {
+  switch (security) {
+    case 'High':
+      return 'bg-green-100 text-green-800 border-green-300'
+    case 'Medium':
+      return 'bg-yellow-100 text-yellow-800 border-yellow-300'
+    case 'Low':
+      return 'bg-red-100 text-red-800 border-red-300'
+    default:
+      return 'bg-[var(--band)] text-[var(--body)] border-[var(--border-strong)]'
+  }
+}
+
+function getTypeBadgeColor(type: string): string {
+  switch (type) {
+    case 'Online':
+      return 'bg-blue-100 text-blue-800 border-blue-300'
+    case 'Offline':
+      return 'bg-purple-100 text-purple-800 border-purple-300'
+    case 'Hybrid':
+      return 'bg-indigo-100 text-indigo-800 border-indigo-300'
+    default:
+      return 'bg-[var(--band)] text-[var(--body)] border-[var(--border-strong)]'
+  }
+}
+---
+
+<div class="w-full" data-keygen-comparison>
+  {/* Filters */}
+  <div class="mb-6 p-4 bg-[var(--band)] border border-[var(--band-border)] rounded-lg">
+    <h3 class="text-lg font-semibold text-[var(--foreground)] mb-3">Filter Tools:</h3>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {filterOptions.map(({ key, label, options }) => (
+        <div>
+          <label class="block text-sm font-medium text-[var(--body)] mb-1 capitalize" for={`kct-filter-${key}`}>
+            {label}:
+          </label>
+          <select
+            id={`kct-filter-${key}`}
+            data-kct-filter={key}
+            class="w-full p-2 border border-[var(--border-strong)] rounded bg-[var(--surface)] text-sm text-[var(--foreground)]"
+          >
+            {options.map((option) => (
+              <option value={option}>{option}</option>
+            ))}
+          </select>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  {/* Tools Table */}
+  <div class="overflow-x-auto">
+    <div class="space-y-4">
+      {keygenTools.map((tool) => (
+        <div
+          class="border border-[var(--border)] rounded-lg bg-[var(--surface)] shadow-[var(--shadow-sm)]"
+          data-kct-row
+          data-type={tool.type}
+          data-security={tool.security}
+          data-cost={tool.cost}
+          data-ease-of-use={tool.easeOfUse}
+        >
+          {/* Tool Header */}
+          <button
+            type="button"
+            data-kct-toggle
+            aria-expanded="false"
+            class="w-full text-left p-4 cursor-pointer hover:bg-[var(--band)] transition-colors"
+          >
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-3 flex-wrap gap-y-1">
+                <h4 class="text-lg font-semibold text-[var(--foreground)]">{tool.name}</h4>
+                <span class={`px-2 py-1 text-xs rounded border ${getTypeBadgeColor(tool.type)}`}>
+                  {tool.type}
+                </span>
+                <span class={`px-2 py-1 text-xs rounded border ${getSecurityBadgeColor(tool.security)}`}>
+                  {tool.security} Security
+                </span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="text-sm text-[var(--muted)]">{tool.cost}</span>
+                <svg
+                  data-kct-chevron
+                  class="w-5 h-5 text-[var(--muted)] transition-transform"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="mt-2 flex flex-wrap gap-1">
+              {tool.keyTypes.slice(0, 3).map((type) => (
+                <span class="px-2 py-1 bg-[var(--band)] text-[var(--body)] text-xs rounded">
+                  {type}
+                </span>
+              ))}
+              {tool.keyTypes.length > 3 && (
+                <span class="px-2 py-1 bg-[var(--band)] text-[var(--body)] text-xs rounded">
+                  +{tool.keyTypes.length - 3} more
+                </span>
+              )}
+            </div>
+          </button>
+
+          {/* Expanded Details */}
+          <div data-kct-details class="hidden border-t border-[var(--border)] p-4 bg-[var(--band)]">
+            <div class="grid md:grid-cols-2 gap-6">
+              <div>
+                <h5 class="font-semibold text-green-800 mb-2">✅ Pros:</h5>
+                <ul class="list-disc list-inside text-sm text-[var(--body)] space-y-1">
+                  {tool.pros.map((pro) => (
+                    <li>{pro}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h5 class="font-semibold text-red-800 mb-2">❌ Cons:</h5>
+                <ul class="list-disc list-inside text-sm text-[var(--body)] space-y-1">
+                  {tool.cons.map((con) => (
+                    <li>{con}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h5 class="font-semibold text-blue-800 mb-2">🎯 Best For:</h5>
+                <ul class="list-disc list-inside text-sm text-[var(--body)] space-y-1">
+                  {tool.bestFor.map((use) => (
+                    <li>{use}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h5 class="font-semibold text-purple-800 mb-2">💻 Platforms:</h5>
+                <div class="flex flex-wrap gap-1">
+                  {tool.platforms.map((platform) => (
+                    <span class="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded">
+                      {platform}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <h5 class="font-semibold text-[var(--foreground)] mb-2">🔑 Supported Key Types:</h5>
+              <div class="flex flex-wrap gap-1">
+                {tool.keyTypes.map((type) => (
+                  <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded">
+                    {type}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div class="mt-4 flex items-center space-x-4 text-sm text-[var(--muted)]">
+              <span><strong>Ease of Use:</strong> {tool.easeOfUse}</span>
+              <span><strong>Cost:</strong> {tool.cost}</span>
+              <span><strong>Security Level:</strong> {tool.security}</span>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div data-kct-empty class="hidden text-center py-8 text-[var(--muted)]">
+    No tools match your current filters. Try adjusting the filter criteria.
+  </div>
+
+  <div class="mt-6 text-sm text-[var(--muted)]">
+    <p>
+      <strong>Note:</strong> This comparison includes both online and offline tools for different security needs.
+      Always choose tools appropriate for your security requirements and compliance needs.
+    </p>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-keygen-comparison]').forEach((root) => {
+    const selects = Array.from(root.querySelectorAll<HTMLSelectElement>('[data-kct-filter]'))
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('[data-kct-row]'))
+    const emptyEl = root.querySelector<HTMLElement>('[data-kct-empty]')
+
+    const applyFilters = () => {
+      const filters: Record<string, string> = {}
+      selects.forEach((s) => {
+        if (s.dataset.kctFilter) filters[s.dataset.kctFilter] = s.value
+      })
+
+      let visible = 0
+      rows.forEach((row) => {
+        const match =
+          (filters.type === 'All' || row.dataset.type === filters.type) &&
+          (filters.security === 'All' || row.dataset.security === filters.security) &&
+          (filters.cost === 'All' || row.dataset.cost === filters.cost) &&
+          (filters.easeOfUse === 'All' || row.dataset.easeOfUse === filters.easeOfUse)
+        row.classList.toggle('hidden', !match)
+        if (match) visible += 1
+      })
+
+      emptyEl?.classList.toggle('hidden', visible !== 0)
+    }
+
+    selects.forEach((s) => s.addEventListener('change', applyFilters))
+
+    rows.forEach((row) => {
+      const toggle = row.querySelector<HTMLButtonElement>('[data-kct-toggle]')
+      const details = row.querySelector<HTMLElement>('[data-kct-details]')
+      const chevron = row.querySelector<SVGElement>('[data-kct-chevron]')
+      toggle?.addEventListener('click', () => {
+        const expanded = toggle.getAttribute('aria-expanded') === 'true'
+        toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true')
+        details?.classList.toggle('hidden', expanded)
+        chevron?.classList.toggle('rotate-180', !expanded)
+      })
+    })
+  })
+</script>

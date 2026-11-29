@@ -8,7 +8,7 @@ import {
   generators,
   getSecureRandom,
   getSecureRandomInt,
-} from '../app/lib/crypto.ts'
+} from '../src/lib/crypto.ts'
 
 const originalCryptoDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'crypto')
 

@@ -1,0 +1,1224 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+import { crackTime } from '@/lib/crypto'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Passwords', url: '/passwords' },
+  { name: 'No Ambiguous Characters', url: '/password-generator/no-ambiguous-characters' },
+]
+
+const faqs = [
+  {
+    q: 'Which characters are considered ambiguous in passwords?',
+    a: 'The most common look-alike groups across sans-serif and monospace fonts are zero vs letter O (0, O, o) and one vs lowercase L vs uppercase I vs pipe (1, l, I, |). In handwriting or low-DPI printouts, 2/Z, 5/S, and 8/B can also be misread, and quotes or punctuation (\' " ` ; : , .) often break shell commands, CSV imports, or printed readability.',
+  },
+  {
+    q: 'Does removing 0, O, 1, l, and I make a password significantly weaker?',
+    a: 'No. Removing 7 look-alike characters from a 75-character pool reduces entropy per character from 6.23 bits to 6.09 bits—a difference of only ~2.3 bits across a 16-character password. Adding a single extra character (17 instead of 16) adds +6.09 bits, completely recovering and surpassing the original strength.',
+  },
+  {
+    q: 'When should I use a password without ambiguous characters?',
+    a: 'Use unambiguous passwords whenever a human has to read and type the password manually: guest WiFi cards, smart TV or game console logins, printed IT onboarding sheets, server BIOS/recovery keys, and temporary credentials read aloud over phone support.',
+  },
+  {
+    q: 'How does the NATO phonetic read-aloud helper work?',
+    a: 'Toggle the Read-Aloud / NATO Phonetic helper below the generated passwords to translate the top password character by character into standard NATO phonetic words (Alpha, Bravo, Charlie…) with explicit capitalization markers and spoken symbol names. You can copy the script directly into a support ticket or read it aloud cleanly.',
+  },
+  {
+    q: 'Are generated passwords unbiased and created locally?',
+    a: 'Yes. Every character is selected locally in your browser using Web Crypto API (crypto.getRandomValues) with unbiased rejection sampling over the exact active alphabet. No password ever leaves your device.',
+  },
+]
+
+const softwareAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Password Generator Without Ambiguous Characters',
+  alternateName: 'Unambiguous Password Generator (No 0/O/1/l/I)',
+  description:
+    'Generate cryptographically secure passwords with interactive look-alike character exclusions (0/O/o, 1/l/I/|, 2/Z, 5/S, 8/B, quotes & punctuation), live active alphabet preview, entropy delta calculator, and NATO phonetic read-aloud helper.',
+  url: 'https://randomkeygen.com/password-generator/no-ambiguous-characters',
+  applicationCategory: 'SecurityApplication',
+  applicationSubCategory: 'Password Generator',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+    availability: 'https://schema.org/InStock',
+  },
+  featureList: [
+    'Interactive ambiguous-character exclusion pills (0/O/o, 1/l/I/|, 2/Z, 5/S, 8/B, quotes & punctuation)',
+    'Unbiased Web Crypto rejection sampling',
+    'Live active alphabet preview and exact entropy delta readout',
+    'Built-in NATO phonetic read-aloud helper for IT helpdesks',
+    'Batch generation (1, 5, or 10 passwords) with 8–64 character length',
+  ],
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.a,
+    },
+  })),
+}
+
+const EXCLUSION_GROUPS = [
+  {
+    id: 'zero-o',
+    label: '0 / O / o',
+    desc: 'Zero & letter O',
+    chars: '0Oo',
+    defaultOn: true,
+  },
+  {
+    id: 'one-l-i',
+    label: '1 / l / I / |',
+    desc: 'One, lower L, upper I, pipe',
+    chars: '1lI|',
+    defaultOn: true,
+  },
+  {
+    id: 'two-z',
+    label: '2 / Z',
+    desc: 'Two & uppercase Z',
+    chars: '2Z',
+    defaultOn: false,
+  },
+  {
+    id: 'five-s',
+    label: '5 / S',
+    desc: 'Five & uppercase S',
+    chars: '5S',
+    defaultOn: false,
+  },
+  {
+    id: 'eight-b',
+    label: '8 / B',
+    desc: 'Eight & uppercase B',
+    chars: '8B',
+    defaultOn: false,
+  },
+  {
+    id: 'quotes-punct',
+    label: 'Quotes & brackets',
+    desc: '\' " ` ; : , .',
+    chars: '\'"`;:,.',
+    defaultOn: true,
+  },
+]
+
+const USE_CASES = [
+  {
+    title: 'Guest WiFi & Captive Portals',
+    body: 'Eliminate "is that a zero or an O?" when guests type a lobby or home WiFi password off a printed placard.',
+  },
+  {
+    title: 'Smart TVs & Game Consoles',
+    body: 'Entering a password with a D-pad remote is painful enough without retrying 1 vs l vs I three times.',
+  },
+  {
+    title: 'Printed Onboarding & Recovery Passes',
+    body: 'Laser-printed employee welcome sheets and offline emergency kits stay 100% legible in any typeface.',
+  },
+  {
+    title: 'IT Helpdesk & Phone Support',
+    body: 'Pair unambiguous glyphs with the built-in NATO phonetic breakdown to read reset credentials clearly over a call.',
+  },
+]
+
+const ENTROPY_TABLE_ROWS = [
+  { len: 12, std75: 74.7, clean68: 73.0, strict62: 71.4, note: 'Add +1 char to exceed standard' },
+  { len: 16, std75: 99.7, clean68: 97.4, strict62: 95.3, note: 'Default — strong daily account' },
+  { len: 17, std75: 105.9, clean68: 103.5, strict62: 101.2, note: 'Fully recovers 16-char standard' },
+  { len: 20, std75: 124.6, clean68: 121.7, strict62: 119.1, note: 'High-security & admin portals' },
+  { len: 24, std75: 149.5, clean68: 146.1, strict62: 142.9, note: 'Vault / infrastructure overkill' },
+]
+
+const SIBLING_LINKS = [
+  { href: '/password', label: 'Password Generator', blurb: 'full character set' },
+  { href: '/password-generator/no-special-characters', label: 'No Special Chars', blurb: 'alphanumeric only' },
+  { href: '/pronounceable-password', label: 'Pronounceable', blurb: 'easy to say' },
+  { href: '/passphrase', label: 'Passphrase', blurb: 'word-based' },
+  { href: '/wifi-password', label: 'WiFi Password', blurb: 'WPA3 + QR code' },
+]
+
+const RELATED_CARDS = [
+  {
+    href: '/password',
+    title: 'Full password generator →',
+    subtitle: 'Random, passphrases & bulk CSV export',
+  },
+  {
+    href: '/password-generator/no-special-characters',
+    title: 'No special characters →',
+    subtitle: 'Strict alphanumeric letters & digits',
+  },
+  {
+    href: '/wifi-password',
+    title: 'WiFi password & QR code →',
+    subtitle: 'WPA3 router keys with scannable QR',
+  },
+]
+
+const DEFAULT_LENGTH = 16
+const DEFAULT_POOL_SIZE = 68
+const DEFAULT_BITS = Math.round(DEFAULT_LENGTH * Math.log2(DEFAULT_POOL_SIZE))
+const DEFAULT_CRACK = crackTime(DEFAULT_BITS)
+const INITIAL_ROWS = [0, 1, 2, 3, 4]
+---
+
+<BaseLayout
+  title="Password Generator Without Ambiguous Characters (No 0/O/1/l/I) | RandomKeygen"
+  description="Generate cryptographically secure passwords without ambiguous look-alike characters (0/O/o, 1/l/I/|, 2/Z, 5/S, 8/B, quotes). Includes live active alphabet preview, entropy delta math, and NATO phonetic read-aloud helper."
+  keywords={[
+    'password generator without ambiguous characters',
+    'no ambiguous characters password',
+    'exclude lookalike characters password',
+    'no 0 O 1 l I password generator',
+    'unambiguous password generator',
+    'readable random password',
+    'NATO phonetic password helper',
+  ]}
+  canonical="https://randomkeygen.com/password-generator/no-ambiguous-characters"
+  ogTitle="Password Generator Without Ambiguous Characters (No 0/O/1/l/I)"
+  ogDescription="Exclude 0/O/o, 1/l/I/|, 2/Z, 5/S, 8/B, and tricky punctuation with live entropy delta math and a NATO phonetic read-aloud helper."
+  ogUrl="https://randomkeygen.com/password-generator/no-ambiguous-characters"
+  schemas={[softwareAppSchema, faqSchema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Local Web Crypto · Unambiguous Glyphs · NATO Phonetics
+      </p>
+      <h1>Password Generator Without Ambiguous Characters</h1>
+      <p class="lede">
+        Create strong random passwords that never confuse <code>0</code> with <code>O</code> or <code>1</code> with <code>l</code> and <code>I</code>. Toggle individual look-alike exclusion rules, inspect the exact remaining alphabet, and verify how little entropy is traded away.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <!-- Main column -->
+      <div class="min-w-0">
+        <section id="generator" class="glass card unit">
+          <!-- Unit header -->
+          <div class="unit-head flex-wrap">
+            <h2>Unambiguous Password</h2>
+            <select id="na-count" class="unit-select" aria-label="Number of passwords to generate">
+              <option value="1">1 password</option>
+              <option value="5" selected>5 passwords</option>
+              <option value="10">10 passwords</option>
+            </select>
+            <span class="spacer" aria-hidden="true"></span>
+            <div class="flex items-center gap-2">
+              <button id="na-copy-all" type="button" class="btn-sm">Copy all</button>
+              <button id="na-regen" type="button" class="btn-dark">↻ Regenerate</button>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="unit-controls space-y-4">
+            <!-- Row 1: Length + Character classes -->
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <div class="flex min-w-[210px] flex-1 items-center gap-3">
+                <label for="na-length-range" class="shrink-0 text-[13px] font-semibold text-[var(--foreground)]">
+                  Length
+                </label>
+                <input
+                  id="na-length-range"
+                  type="range"
+                  min="8"
+                  max="64"
+                  step="1"
+                  value="16"
+                  class="min-h-7 min-w-[100px] flex-1 cursor-pointer accent-[var(--accent)]"
+                />
+                <input
+                  id="na-length-num"
+                  aria-label="Password length"
+                  type="number"
+                  min="8"
+                  max="64"
+                  step="1"
+                  value="16"
+                  class="w-[62px] rounded-[8px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-2 py-1 text-center font-mono text-[13px] font-semibold text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none"
+                />
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Character sets">
+                <label class="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 text-[13px] font-medium text-[var(--foreground)] transition-colors hover:border-[var(--accent)]">
+                  <input id="na-upper" type="checkbox" checked class="h-3.5 w-3.5 accent-[var(--accent)]" />
+                  <span>A–Z</span>
+                </label>
+                <label class="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 text-[13px] font-medium text-[var(--foreground)] transition-colors hover:border-[var(--accent)]">
+                  <input id="na-lower" type="checkbox" checked class="h-3.5 w-3.5 accent-[var(--accent)]" />
+                  <span>a–z</span>
+                </label>
+                <label class="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 text-[13px] font-medium text-[var(--foreground)] transition-colors hover:border-[var(--accent)]">
+                  <input id="na-digits" type="checkbox" checked class="h-3.5 w-3.5 accent-[var(--accent)]" />
+                  <span>0–9</span>
+                </label>
+                <label class="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 text-[13px] font-medium text-[var(--foreground)] transition-colors hover:border-[var(--accent)]">
+                  <input id="na-symbols" type="checkbox" checked class="h-3.5 w-3.5 accent-[var(--accent)]" />
+                  <span>Safe Symbols</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Row 2: Interactive Ambiguous-Character Exclusion Pills -->
+            <div class="border-t border-[var(--hairline)] pt-3">
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--muted)]">
+                  Exclude Ambiguous Groups
+                </span>
+                <span id="na-pool-badge" class="font-mono text-[12px] font-semibold text-[var(--accent-strong)]">
+                  68 active chars · 14 excluded
+                </span>
+              </div>
+              <div class="flex flex-wrap gap-1.5" role="group" aria-label="Ambiguous character exclusions">
+                {EXCLUSION_GROUPS.map((grp) => (
+                  <button
+                    type="button"
+                    data-excl-group={grp.id}
+                    aria-pressed={grp.defaultOn ? 'true' : 'false'}
+                    title={`${grp.desc} (${grp.chars})`}
+                    class={`inline-flex min-h-[34px] items-center gap-1.5 rounded-[9px] border px-2.5 py-1 text-[12.5px] font-semibold transition-colors ${
+                      grp.defaultOn
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-strong)]'
+                        : 'border-[var(--border-strong)] bg-[var(--glass-subtle)] text-[var(--body)] hover:border-[var(--accent)] hover:text-[var(--foreground)]'
+                    }`}
+                  >
+                    <span class="font-mono">{grp.label}</span>
+                    <span class="text-[11px] font-normal opacity-80">{grp.defaultOn ? 'Excluded' : 'Allowed'}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <!-- Row 3: Live Active Alphabet Preview + Entropy Delta -->
+            <div class="rounded-[10px] border border-[var(--border)] bg-[var(--glass-subtle)] px-3.5 py-2.5">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <span class="text-[11.5px] font-bold uppercase tracking-[0.06em] text-[var(--muted)]">
+                  Active Alphabet Preview
+                </span>
+                <span id="na-bits-per-char" class="font-mono text-[12px] text-[var(--muted)]">
+                  6.09 bits/char
+                </span>
+              </div>
+              <code
+                id="na-alphabet-preview"
+                class="mt-1.5 block break-all font-mono text-[13px] leading-relaxed tracking-[0.06em] text-[var(--foreground)]"
+                style="font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0, 'zero' 1;"
+              ></code>
+              <p id="na-entropy-delta" class="mt-2 border-t border-[var(--hairline)] pt-2 text-[12.5px] text-[var(--body)]">
+                Excluding ambiguous characters costs minimal entropy — add 1 character to fully recover.
+              </p>
+            </div>
+
+            <!-- Inline error banner when alphabet is empty -->
+            <div
+              id="na-error"
+              role="alert"
+              class="hidden rounded-[9px] border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3 py-2 text-[13px] font-medium text-[var(--danger-text)]"
+            >
+              Select at least one character set with at least 2 remaining characters to generate passwords.
+            </div>
+          </div>
+
+          <!-- Generated Password Rows (0 CLS pre-rendered 5 rows) -->
+          <ul id="na-rows" class="rows" aria-label="Generated unambiguous passwords">
+            {INITIAL_ROWS.map((idx) => (
+              <li data-na-row={idx} class="unit-row group">
+                <code
+                  data-row-value
+                  class="secret-val min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[16.5px] leading-snug text-[var(--foreground)]"
+                  style="font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0, 'zero' 1;"
+                ></code>
+                <div class="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    data-row-regen={idx}
+                    aria-label={`Regenerate password ${idx + 1}`}
+                    title="Regenerate this password"
+                    class="grid h-8 w-8 place-items-center rounded-[8px] text-[13px] text-[var(--muted)] transition-colors hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]"
+                  >
+                    ↻
+                  </button>
+                  <button
+                    type="button"
+                    data-row-copy={idx}
+                    aria-label={`Copy password ${idx + 1}`}
+                    class="inline-flex h-8 min-w-[68px] items-center justify-center rounded-[8px] px-2 text-[12.5px] font-semibold text-[var(--muted-foreground)] transition-colors group-hover:text-[var(--foreground)] hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <!-- Read-Aloud / NATO Phonetic Helper Bar (for Password #1) -->
+          <div class="border-t border-[var(--hairline)] bg-[var(--glass-subtle)] px-5 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button
+                id="na-nato-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="na-nato-panel"
+                class="inline-flex min-h-[32px] items-center gap-2 rounded-[8px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-1 text-[12.5px] font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--accent)]"
+              >
+                <span aria-hidden="true">🔊</span>
+                <span>Read-Aloud / NATO Phonetic (Password #1)</span>
+                <span id="na-nato-caret" aria-hidden="true" class="font-mono text-[11px] text-[var(--muted)]">▸</span>
+              </button>
+              <button
+                id="na-nato-copy"
+                type="button"
+                class="btn-sm hidden"
+              >
+                Copy phonetic script
+              </button>
+            </div>
+            <div id="na-nato-panel" hidden class="mt-3">
+              <div
+                id="na-nato-grid"
+                class="flex flex-wrap gap-1.5"
+                aria-label="NATO phonetic spelling of first password"
+              ></div>
+              <p class="mt-2 text-[12px] text-[var(--muted)]">
+                Tip: <strong>CAP</strong> indicates an uppercase letter. Ideal for IT helpdesks reading temporary passwords over the phone.
+              </p>
+            </div>
+          </div>
+
+          <!-- 8-segment entropy meter footer -->
+          <div class="unit-foot meter-foot">
+            <div class="min-w-0">
+              <div id="na-meter" class="meter" aria-hidden="true">
+                <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i>
+              </div>
+              <div class="meter-scale">
+                <span>0</span>
+                <span>weak 40</span>
+                <span>ok 64</span>
+                <span>strong 80</span>
+                <span>128+ bits</span>
+              </div>
+            </div>
+            <div class="right">
+              <b id="na-strength-label">Strong</b> · <span id="na-meter-bits">{DEFAULT_BITS} bits</span>
+              <small id="na-meter-crack">{DEFAULT_CRACK}</small>
+            </div>
+          </div>
+
+          <div class="unit-foot">
+            <span>Click any password to copy · <strong>R</strong> regenerates</span>
+            <span class="text-[12.5px] text-[var(--muted)]">Unbiased Web Crypto rejection sampling</span>
+          </div>
+        </section>
+
+        <!-- 3-up live stats cards -->
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Password Entropy</small>
+            <strong id="na-stat-bits">{DEFAULT_BITS} bits</strong>
+            <small id="na-stat-bits-sub">16 chars × 6.09 bits/char</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Active Alphabet</small>
+            <strong id="na-stat-pool">{DEFAULT_POOL_SIZE} chars</strong>
+            <small id="na-stat-pool-sub">Zero look-alike ambiguity</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Offline Crack Time</small>
+            <strong id="na-stat-crack">Universe age+</strong>
+            <small id="na-stat-crack-sub">At 1 trillion offline guesses/sec</small>
+          </div>
+        </div>
+
+        <!-- Section: Why look-alike exclusion matters -->
+        <h2 id="why">When look-alike exclusion matters</h2>
+        <p class="sub">
+          Random passwords inside a password manager never get typed by hand. Everywhere else, human transcription errors waste hours and create support tickets.
+        </p>
+        <div class="steps">
+          {USE_CASES.map((item, idx) => (
+            <div class="glass-lite step">
+              <div class="step-n">{String(idx + 1).padStart(2, '0')}</div>
+              <strong>{item.title}</strong>
+              <small>{item.body}</small>
+            </div>
+          ))}
+        </div>
+
+        <!-- Section: Entropy Math Table -->
+        <h2 id="entropy-math">Entropy math: how much strength does excluding look-alikes cost?</h2>
+        <p class="sub">
+          Removing confusing characters shrinks the alphabet only slightly—and adding a single extra character always more than pays it back.
+        </p>
+        <div class="glass card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[540px] border-collapse text-left text-[13.5px]">
+              <thead>
+                <tr class="border-b border-[var(--hairline)] bg-[var(--glass-subtle)] text-[11.5px] font-bold uppercase tracking-[0.05em] text-[var(--muted)]">
+                  <th class="px-5 py-3">Length</th>
+                  <th class="px-3 py-3 text-right">Standard (75 chars)</th>
+                  <th class="px-3 py-3 text-right">No 0/O/o/1/l/I (68)</th>
+                  <th class="px-3 py-3 text-right">Strict (62 chars)</th>
+                  <th class="px-5 py-3">Takeaway</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--hairline)]">
+                {ENTROPY_TABLE_ROWS.map((row) => (
+                  <tr class="hover:bg-[var(--tint-hover)]">
+                    <td class="px-5 py-3 font-mono font-semibold text-[var(--foreground)]">{row.len} chars</td>
+                    <td class="px-3 py-3 text-right font-mono text-[var(--body)]">{row.std75.toFixed(1)} bits</td>
+                    <td class="px-3 py-3 text-right font-mono font-semibold text-[var(--accent-strong)]">
+                      {row.clean68.toFixed(1)} bits
+                    </td>
+                    <td class="px-3 py-3 text-right font-mono text-[var(--body)]">{row.strict62.toFixed(1)} bits</td>
+                    <td class="px-5 py-3 text-[12.5px] text-[var(--muted)]">{row.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div class="kv-note">
+            <strong class="text-[var(--foreground)]">Rule of thumb:</strong> Each extra character from a 68-character unambiguous alphabet adds <code>log₂(68) = 6.09 bits</code> (multiplying offline crack time by 68×). Want to see how 97+ bits holds up against RTX 4090 GPUs? Test it in the{' '}
+            <a class="font-semibold text-[var(--link)] hover:underline" href="/password-crack-time-calculator">
+              Password &amp; KDF Crack Time Calculator
+            </a>.
+          </div>
+        </div>
+
+        <!-- FAQ -->
+        <h2 id="faq">Frequently asked questions</h2>
+        <p class="sub">Common questions about ambiguous glyphs, font rendering, and entropy recovery.</p>
+        <div class="space-y-2.5">
+          {faqs.map((item, idx) => (
+            <details
+              open={idx === 0}
+              class="glass-lite group rounded-[14px] border border-[var(--glass-border)] px-5 py-3.5"
+            >
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold text-[var(--foreground)]">
+                <span>{item.q}</span>
+                <span aria-hidden="true" class="shrink-0 font-mono text-[var(--muted)] transition-transform group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p class="mt-2.5 text-[14px] leading-relaxed text-[var(--body)]">{item.a}</p>
+            </details>
+          ))}
+        </div>
+
+        <!-- 3-up Related cards -->
+        <div class="related">
+          <div class="related-grid three-up">
+            {RELATED_CARDS.map((card) => (
+              <a class="glass-lite" href={card.href}>
+                <strong>{card.title}</strong>
+                <small>{card.subtitle}</small>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky right rail -->
+      <aside class="gen-rail" aria-label="No ambiguous characters sidebar">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">On this page</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+            <li><a href="#why">When it matters</a></li>
+            <li><a href="#entropy-math">Entropy math</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">Related generators</p>
+          {SIBLING_LINKS.map((item) => (
+            <a href={item.href}>
+              {item.label}
+              <span>{item.blurb}</span>
+            </a>
+          ))}
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Curious how long it resists GPUs?</b> Compare your password’s entropy across MD5, bcrypt, PBKDF2, and Argon2id.{' '}
+          <a href="/password-crack-time-calculator">Open crack time calculator ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div
+    id="na-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span aria-hidden="true" class="font-bold text-[#7fe0a8]">✓</span>
+    <span id="na-toast-text">Copied</span>
+  </div>
+
+  <script>
+    import { LOWERCASE, UPPERCASE, DIGITS, crackTime, getSecureRandomInt } from '@/lib/crypto'
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    type ExclusionGroupId = 'zero-o' | 'one-l-i' | 'two-z' | 'five-s' | 'eight-b' | 'quotes-punct'
+
+    // Base symbol pool = Safe Symbols (!@#$%^&*_-+=) + pipe (|) + quotes/punctuation ('"`;:,.)
+    // When default exclusions (1/l/I/| and Quotes & brackets) are active, exactly !@#$%^&*_-+= remain.
+    const SYMBOLS_POOL = '!@#$%^&*_-+=|\'"`;:,.'
+
+    const EXCLUSION_CHARS: Record<ExclusionGroupId, string> = {
+      'zero-o': '0Oo',
+      'one-l-i': '1lI|',
+      'two-z': '2Z',
+      'five-s': '5S',
+      'eight-b': '8B',
+      'quotes-punct': '\'"`;:,.',
+    }
+
+    const NATO_LETTERS: Record<string, string> = {
+      a: 'alpha',
+      b: 'bravo',
+      c: 'charlie',
+      d: 'delta',
+      e: 'echo',
+      f: 'foxtrot',
+      g: 'golf',
+      h: 'hotel',
+      i: 'india',
+      j: 'juliett',
+      k: 'kilo',
+      l: 'lima',
+      m: 'mike',
+      n: 'november',
+      o: 'oscar',
+      p: 'papa',
+      q: 'quebec',
+      r: 'romeo',
+      s: 'sierra',
+      t: 'tango',
+      u: 'uniform',
+      v: 'victor',
+      w: 'whiskey',
+      x: 'x-ray',
+      y: 'yankee',
+      z: 'zulu',
+    }
+
+    const DIGIT_WORDS: Record<string, string> = {
+      '0': 'zero',
+      '1': 'one',
+      '2': 'two',
+      '3': 'three',
+      '4': 'four',
+      '5': 'five',
+      '6': 'six',
+      '7': 'seven',
+      '8': 'eight',
+      '9': 'nine',
+    }
+
+    const SYMBOL_WORDS: Record<string, string> = {
+      '!': 'exclamation',
+      '@': 'at-sign',
+      '#': 'hash',
+      $: 'dollar',
+      '%': 'percent',
+      '^': 'caret',
+      '&': 'ampersand',
+      '*': 'asterisk',
+      _: 'underscore',
+      '-': 'dash',
+      '+': 'plus',
+      '=': 'equals',
+      '|': 'pipe',
+      "'": 'apostrophe',
+      '"': 'quote',
+      '`': 'backtick',
+      ';': 'semicolon',
+      ':': 'colon',
+      ',': 'comma',
+      '.': 'period',
+    }
+
+    let length = 16
+    let count = 5
+    let includeUpper = true
+    let includeLower = true
+    let includeDigits = true
+    let includeSymbols = true
+    let natoOpen = false
+    const activeExclusions = new Set<ExclusionGroupId>(['zero-o', 'one-l-i', 'quotes-punct'])
+    let values: string[] = []
+
+    const countSelect = document.getElementById('na-count') as HTMLSelectElement | null
+    const lengthRange = document.getElementById('na-length-range') as HTMLInputElement | null
+    const lengthNum = document.getElementById('na-length-num') as HTMLInputElement | null
+    const upperCb = document.getElementById('na-upper') as HTMLInputElement | null
+    const lowerCb = document.getElementById('na-lower') as HTMLInputElement | null
+    const digitsCb = document.getElementById('na-digits') as HTMLInputElement | null
+    const symbolsCb = document.getElementById('na-symbols') as HTMLInputElement | null
+
+    const exclButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-excl-group]'))
+    const poolBadgeEl = document.getElementById('na-pool-badge')
+    const bitsPerCharEl = document.getElementById('na-bits-per-char')
+    const alphabetPreviewEl = document.getElementById('na-alphabet-preview')
+    const entropyDeltaEl = document.getElementById('na-entropy-delta')
+    const errorEl = document.getElementById('na-error')
+
+    const rowsList = document.getElementById('na-rows')
+    const copyAllBtn = document.getElementById('na-copy-all') as HTMLButtonElement | null
+    const regenBtn = document.getElementById('na-regen') as HTMLButtonElement | null
+
+    const natoToggleBtn = document.getElementById('na-nato-toggle') as HTMLButtonElement | null
+    const natoCaretEl = document.getElementById('na-nato-caret')
+    const natoCopyBtn = document.getElementById('na-nato-copy') as HTMLButtonElement | null
+    const natoPanel = document.getElementById('na-nato-panel')
+    const natoGrid = document.getElementById('na-nato-grid')
+
+    const meterSegs = Array.from(document.querySelectorAll<HTMLElement>('#na-meter i'))
+    const strengthLabelEl = document.getElementById('na-strength-label')
+    const meterBitsEl = document.getElementById('na-meter-bits')
+    const meterCrackEl = document.getElementById('na-meter-crack')
+
+    const statBitsEl = document.getElementById('na-stat-bits')
+    const statBitsSubEl = document.getElementById('na-stat-bits-sub')
+    const statPoolEl = document.getElementById('na-stat-pool')
+    const statPoolSubEl = document.getElementById('na-stat-pool-sub')
+    const statCrackEl = document.getElementById('na-stat-crack')
+    const statCrackSubEl = document.getElementById('na-stat-crack-sub')
+
+    const toastEl = document.getElementById('na-toast')
+    const toastTextEl = document.getElementById('na-toast-text')
+
+    let toastTimer: number | null = null
+    const rowCopyTimers = new Map<number, number>()
+
+    function showToast(msg: string): void {
+      if (!toastEl || !toastTextEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastTextEl.textContent = msg
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1600)
+    }
+
+    function computeAlphabets(): { unfiltered: string; active: string; excludedCount: number } {
+      let base = ''
+      if (includeUpper) base += UPPERCASE
+      if (includeLower) base += LOWERCASE
+      if (includeDigits) base += DIGITS
+      if (includeSymbols) base += SYMBOLS_POOL
+
+      const blocked = new Set<string>()
+      for (const groupId of activeExclusions) {
+        for (const ch of EXCLUSION_CHARS[groupId]) {
+          blocked.add(ch)
+        }
+      }
+
+      let active = ''
+      for (const ch of base) {
+        if (!blocked.has(ch)) active += ch
+      }
+
+      return {
+        unfiltered: base,
+        active,
+        excludedCount: base.length - active.length,
+      }
+    }
+
+    function generateUnambiguousPassword(len: number, alphabet: string): string {
+      const chars = Array.from(alphabet)
+      let out = ''
+      for (let i = 0; i < len; i++) {
+        out += chars[getSecureRandomInt(chars.length)]
+      }
+      return out
+    }
+
+    function compactCrackHeadline(bits: number): string {
+      if (bits <= 0) return '—'
+      const secs = Math.pow(2, bits - 1) / 1e12
+      const year = 31557600
+      const universe = 13.8e9 * year
+      if (secs < 1) return '< 1 second'
+      if (secs < 60) return `~${Math.round(secs)} sec`
+      if (secs < 3600) return `~${Math.round(secs / 60)} min`
+      if (secs < 86400) return `~${Math.round(secs / 3600)} hours`
+      if (secs < year) return `~${Math.round(secs / 86400)} days`
+      const years = secs / year
+      if (secs < universe) {
+        if (years >= 1e9) return `~${(years / 1e9).toFixed(1)}B yrs`
+        if (years >= 1e6) return `~${(years / 1e6).toFixed(1)}M yrs`
+        if (years >= 1e3) return `~${Math.round(years / 1e3).toLocaleString('en-US')}k yrs`
+        return `~${Math.round(years)} yrs`
+      }
+      return 'Universe age+'
+    }
+
+    function phoneticEntry(ch: string): { spoken: string; kind: 'upper' | 'lower' | 'digit' | 'symbol' } {
+      if (ch >= 'A' && ch <= 'Z') {
+        const word = NATO_LETTERS[ch.toLowerCase()] ?? ch
+        return { spoken: word.toUpperCase(), kind: 'upper' }
+      }
+      if (ch >= 'a' && ch <= 'z') {
+        return { spoken: NATO_LETTERS[ch] ?? ch, kind: 'lower' }
+      }
+      if (ch >= '0' && ch <= '9') {
+        return { spoken: DIGIT_WORDS[ch] ?? ch, kind: 'digit' }
+      }
+      return { spoken: SYMBOL_WORDS[ch] ?? ch, kind: 'symbol' }
+    }
+
+    function renderNatoHelper(): void {
+      if (!natoGrid) return
+      const top = values[0] ?? ''
+      if (!top) {
+        natoGrid.replaceChildren()
+        return
+      }
+
+      const frag = document.createDocumentFragment()
+      for (const ch of top) {
+        const entry = phoneticEntry(ch)
+        const chip = document.createElement('span')
+        chip.className =
+          'inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--glass-lite)] px-2 py-1 text-[12px]'
+
+        const glyph = document.createElement('code')
+        glyph.className = 'font-mono text-[13px] font-bold'
+        if (entry.kind === 'digit') glyph.classList.add('syn-d')
+        else if (entry.kind === 'symbol') glyph.classList.add('syn-s')
+        else glyph.style.color = 'var(--foreground)'
+        glyph.textContent = ch
+
+        const word = document.createElement('span')
+        word.className = 'text-[var(--body)]'
+        word.textContent = entry.spoken
+
+        chip.appendChild(glyph)
+        chip.appendChild(word)
+
+        if (entry.kind === 'upper') {
+          const cap = document.createElement('span')
+          cap.className =
+            'rounded bg-[var(--accent-soft)] px-1 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-strong)]'
+          cap.textContent = 'cap'
+          chip.appendChild(cap)
+        }
+
+        frag.appendChild(chip)
+      }
+      natoGrid.replaceChildren(frag)
+    }
+
+    function buildPhoneticScript(secret: string): string {
+      return Array.from(secret)
+        .map((ch) => {
+          const entry = phoneticEntry(ch)
+          if (entry.kind === 'upper') return `${entry.spoken} (cap)`
+          if (entry.kind === 'digit') return `${entry.spoken} (${ch})`
+          if (entry.kind === 'symbol') return `${entry.spoken} (${ch})`
+          return entry.spoken
+        })
+        .join(' · ')
+    }
+
+    function createRowEl(index: number): HTMLLIElement {
+      const li = document.createElement('li')
+      li.dataset.naRow = String(index)
+      li.className = 'unit-row group'
+
+      const code = document.createElement('code')
+      code.dataset.rowValue = ''
+      code.className =
+        'secret-val min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[16.5px] leading-snug text-[var(--foreground)]'
+      code.style.fontVariantLigatures = 'none'
+      code.style.fontFeatureSettings = "'liga' 0, 'calt' 0, 'zero' 1"
+
+      const actions = document.createElement('div')
+      actions.className = 'flex shrink-0 items-center gap-1'
+
+      const regenOne = document.createElement('button')
+      regenOne.type = 'button'
+      regenOne.dataset.rowRegen = String(index)
+      regenOne.setAttribute('aria-label', `Regenerate password ${index + 1}`)
+      regenOne.title = 'Regenerate this password'
+      regenOne.className =
+        'grid h-8 w-8 place-items-center rounded-[8px] text-[13px] text-[var(--muted)] transition-colors hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]'
+      regenOne.textContent = '↻'
+
+      const copyOne = document.createElement('button')
+      copyOne.type = 'button'
+      copyOne.dataset.rowCopy = String(index)
+      copyOne.setAttribute('aria-label', `Copy password ${index + 1}`)
+      copyOne.className =
+        'inline-flex h-8 min-w-[68px] items-center justify-center rounded-[8px] px-2 text-[12.5px] font-semibold text-[var(--muted-foreground)] transition-colors group-hover:text-[var(--foreground)] hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]'
+      copyOne.textContent = 'Copy'
+
+      actions.appendChild(regenOne)
+      actions.appendChild(copyOne)
+      li.appendChild(code)
+      li.appendChild(actions)
+      return li
+    }
+
+    function ensureRowCount(target: number): void {
+      if (!rowsList) return
+      const existing = Array.from(rowsList.querySelectorAll<HTMLLIElement>('[data-na-row]'))
+      while (existing.length < target) {
+        const el = createRowEl(existing.length)
+        rowsList.appendChild(el)
+        existing.push(el)
+      }
+      while (existing.length > target) {
+        existing.pop()?.remove()
+      }
+    }
+
+    function updateReadout(unfiltered: string, active: string, excludedCount: number): void {
+      const poolSize = active.length
+      const unfilteredSize = unfiltered.length
+      const valid = poolSize >= 2
+      const bitsPerChar = valid ? Math.log2(poolSize) : 0
+      const exactBits = valid ? length * bitsPerChar : 0
+      const roundedBits = Math.round(exactBits)
+
+      if (poolBadgeEl) {
+        poolBadgeEl.textContent = `${poolSize} active chars · ${excludedCount} excluded`
+      }
+      if (bitsPerCharEl) {
+        bitsPerCharEl.textContent = valid ? `${bitsPerChar.toFixed(2)} bits/char` : '0.00 bits/char'
+      }
+      if (alphabetPreviewEl) {
+        if (valid) {
+          renderColoredSecret(alphabetPreviewEl, active)
+        } else {
+          alphabetPreviewEl.textContent = '— (enable at least one character set)'
+        }
+      }
+      if (entropyDeltaEl) {
+        if (!valid) {
+          entropyDeltaEl.textContent = 'Select at least one character set to calculate entropy.'
+        } else if (excludedCount === 0) {
+          entropyDeltaEl.textContent = `0 characters excluded — full ${poolSize}-character pool active (${exactBits.toFixed(1)} bits at ${length} chars).`
+        } else {
+          const unfilteredBits = length * Math.log2(unfilteredSize)
+          const delta = Math.max(0, unfilteredBits - exactBits)
+          const neededLen = Math.ceil(unfilteredBits / bitsPerChar)
+          const extra = Math.max(1, neededLen - length)
+          entropyDeltaEl.textContent = `Excluding ${excludedCount} ambiguous char${excludedCount === 1 ? '' : 's'} (${unfilteredSize} → ${poolSize}) costs only ${delta.toFixed(1)} bits at ${length} chars — add ${extra} character${extra === 1 ? '' : 's'} (${length + extra} total) to fully recover.`
+        }
+      }
+
+      if (errorEl) errorEl.classList.toggle('hidden', valid)
+
+      // 8-segment meter
+      const lit = roundedBits <= 0 ? 0 : Math.max(1, Math.min(8, Math.round((roundedBits / 128) * 8)))
+      meterSegs.forEach((seg, i) => seg.classList.toggle('on', i < lit))
+
+      let label = 'Weak'
+      let color = 'var(--danger-text)'
+      if (roundedBits >= 128) {
+        label = 'Overkill'
+        color = 'var(--accent-strong)'
+      } else if (roundedBits >= 80) {
+        label = 'Strong'
+        color = 'var(--accent-strong)'
+      } else if (roundedBits >= 60) {
+        label = 'Fair'
+        color = 'var(--warn-strong)'
+      }
+
+      const crackLine = valid ? crackTime(roundedBits) : 'Select a character set'
+      if (strengthLabelEl) {
+        strengthLabelEl.textContent = label
+        strengthLabelEl.style.color = color
+      }
+      if (meterBitsEl) meterBitsEl.textContent = `${roundedBits} bits`
+      if (meterCrackEl) meterCrackEl.textContent = crackLine
+
+      if (statBitsEl) statBitsEl.textContent = `${roundedBits} bits`
+      if (statBitsSubEl) {
+        statBitsSubEl.textContent = valid
+          ? `${length} chars × ${bitsPerChar.toFixed(2)} bits/char`
+          : 'No active alphabet'
+      }
+      if (statPoolEl) statPoolEl.textContent = `${poolSize} chars`
+      if (statPoolSubEl) {
+        statPoolSubEl.textContent =
+          excludedCount > 0 ? `${excludedCount} look-alike chars excluded` : 'Full selected pool'
+      }
+      if (statCrackEl) statCrackEl.textContent = compactCrackHeadline(roundedBits)
+      if (statCrackSubEl) statCrackSubEl.textContent = crackLine
+    }
+
+    function regenerate(announce = false): void {
+      const { unfiltered, active, excludedCount } = computeAlphabets()
+      updateReadout(unfiltered, active, excludedCount)
+      ensureRowCount(count)
+
+      if (!rowsList) return
+      const items = Array.from(rowsList.querySelectorAll<HTMLLIElement>('[data-na-row]'))
+
+      if (active.length < 2) {
+        values = Array.from({ length: count }, () => '')
+        items.forEach((item) => {
+          const code = item.querySelector<HTMLElement>('[data-row-value]')
+          if (code) code.textContent = ''
+        })
+        renderNatoHelper()
+        return
+      }
+
+      values = Array.from({ length: count }, () => generateUnambiguousPassword(length, active))
+      items.forEach((item, idx) => {
+        const code = item.querySelector<HTMLElement>('[data-row-value]')
+        if (code) renderColoredSecret(code, values[idx] ?? '')
+      })
+
+      renderNatoHelper()
+      if (announce) showToast('Generated new unambiguous passwords')
+    }
+
+    function regenerateRow(index: number): void {
+      const { active } = computeAlphabets()
+      if (active.length < 2 || !rowsList) return
+      const nextVal = generateUnambiguousPassword(length, active)
+      values[index] = nextVal
+      const row = rowsList.querySelector<HTMLLIElement>(`[data-na-row="${index}"]`)
+      const code = row?.querySelector<HTMLElement>('[data-row-value]')
+      if (code) renderColoredSecret(code, nextVal)
+      if (index === 0) renderNatoHelper()
+      showToast(`Regenerated password #${index + 1}`)
+    }
+
+    async function copyRow(index: number): Promise<void> {
+      const val = values[index]
+      if (!val || !rowsList) return
+      try {
+        await navigator.clipboard.writeText(val)
+        const btn = rowsList.querySelector<HTMLButtonElement>(`[data-row-copy="${index}"]`)
+        if (btn) {
+          const prev = rowCopyTimers.get(index)
+          if (prev !== undefined) window.clearTimeout(prev)
+          btn.textContent = 'Copied ✓'
+          const timer = window.setTimeout(() => {
+            btn.textContent = 'Copy'
+            rowCopyTimers.delete(index)
+          }, 1500)
+          rowCopyTimers.set(index, timer)
+        }
+        showToast('Copied password')
+      } catch (err) {
+        console.error('Failed to copy password:', err)
+      }
+    }
+
+    function setLength(next: number): void {
+      const clamped = Math.min(64, Math.max(8, Math.round(next) || 16))
+      length = clamped
+      if (lengthRange) lengthRange.value = String(clamped)
+      if (lengthNum) lengthNum.value = String(clamped)
+      regenerate(false)
+    }
+
+    function syncExclButtonUI(btn: HTMLButtonElement, isActive: boolean): void {
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false')
+      btn.classList.toggle('border-[var(--accent)]', isActive)
+      btn.classList.toggle('bg-[var(--accent-soft)]', isActive)
+      btn.classList.toggle('text-[var(--accent-strong)]', isActive)
+      btn.classList.toggle('border-[var(--border-strong)]', !isActive)
+      btn.classList.toggle('bg-[var(--glass-subtle)]', !isActive)
+      btn.classList.toggle('text-[var(--body)]', !isActive)
+      const statusSpan = btn.querySelector<HTMLElement>('span:last-child')
+      if (statusSpan) statusSpan.textContent = isActive ? 'Excluded' : 'Allowed'
+    }
+
+    exclButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.exclGroup as ExclusionGroupId | undefined
+        if (!id || !(id in EXCLUSION_CHARS)) return
+        if (activeExclusions.has(id)) {
+          activeExclusions.delete(id)
+          syncExclButtonUI(btn, false)
+        } else {
+          activeExclusions.add(id)
+          syncExclButtonUI(btn, true)
+        }
+        regenerate(false)
+      })
+    })
+
+    countSelect?.addEventListener('change', () => {
+      count = Number(countSelect.value) || 5
+      regenerate(false)
+    })
+
+    lengthRange?.addEventListener('input', () => setLength(Number(lengthRange.value)))
+    lengthNum?.addEventListener('change', () => setLength(Number(lengthNum.value)))
+
+    upperCb?.addEventListener('change', () => {
+      includeUpper = upperCb.checked
+      regenerate(false)
+    })
+    lowerCb?.addEventListener('change', () => {
+      includeLower = lowerCb.checked
+      regenerate(false)
+    })
+    digitsCb?.addEventListener('change', () => {
+      includeDigits = digitsCb.checked
+      regenerate(false)
+    })
+    symbolsCb?.addEventListener('change', () => {
+      includeSymbols = symbolsCb.checked
+      regenerate(false)
+    })
+
+    rowsList?.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null
+      if (!target) return
+
+      const regenOneBtn = target.closest<HTMLButtonElement>('[data-row-regen]')
+      if (regenOneBtn) {
+        const idx = Number(regenOneBtn.dataset.rowRegen)
+        if (Number.isInteger(idx)) regenerateRow(idx)
+        return
+      }
+
+      const copyOneBtn = target.closest<HTMLButtonElement>('[data-row-copy]')
+      if (copyOneBtn) {
+        const idx = Number(copyOneBtn.dataset.rowCopy)
+        if (Number.isInteger(idx)) void copyRow(idx)
+        return
+      }
+
+      const row = target.closest<HTMLLIElement>('[data-na-row]')
+      if (row) {
+        const idx = Number(row.dataset.naRow)
+        if (Number.isInteger(idx)) void copyRow(idx)
+      }
+    })
+
+    copyAllBtn?.addEventListener('click', async () => {
+      const validValues = values.filter(Boolean)
+      if (validValues.length === 0) return
+      try {
+        await navigator.clipboard.writeText(validValues.join('\n'))
+        showToast(`Copied all ${validValues.length} passwords`)
+      } catch (err) {
+        console.error('Failed to copy passwords:', err)
+      }
+    })
+
+    regenBtn?.addEventListener('click', () => regenerate(true))
+
+    natoToggleBtn?.addEventListener('click', () => {
+      natoOpen = !natoOpen
+      natoToggleBtn.setAttribute('aria-expanded', natoOpen ? 'true' : 'false')
+      if (natoPanel) natoPanel.hidden = !natoOpen
+      if (natoCopyBtn) natoCopyBtn.classList.toggle('hidden', !natoOpen)
+      if (natoCaretEl) natoCaretEl.textContent = natoOpen ? '▾' : '▸'
+    })
+
+    natoCopyBtn?.addEventListener('click', async () => {
+      const top = values[0]
+      if (!top) return
+      try {
+        await navigator.clipboard.writeText(buildPhoneticScript(top))
+        showToast('Copied NATO phonetic script')
+      } catch (err) {
+        console.error('Failed to copy phonetic script:', err)
+      }
+    })
+
+    // Scroll-spy for sticky rail TOC
+    const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      const entries = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1) ?? ''
+          const target = id ? document.getElementById(id) : null
+          return target ? { link, target } : null
+        })
+        .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+      let activeLink: HTMLAnchorElement | null = links[0] ?? null
+      let rafId = 0
+
+      const updateToc = () => {
+        rafId = 0
+        if (entries.length === 0) return
+        let next = entries[0].link
+        for (const entry of entries) {
+          if (entry.target.getBoundingClientRect().top <= 132) {
+            next = entry.link
+          } else {
+            break
+          }
+        }
+        if (next !== activeLink) {
+          if (activeLink) {
+            activeLink.classList.remove('active')
+            activeLink.removeAttribute('aria-current')
+          }
+          next.classList.add('active')
+          next.setAttribute('aria-current', 'location')
+          activeLink = next
+        }
+      }
+
+      const scheduleToc = () => {
+        if (rafId) return
+        rafId = window.requestAnimationFrame(updateToc)
+      }
+
+      window.addEventListener('scroll', scheduleToc, { passive: true })
+      window.addEventListener('resize', scheduleToc, { passive: true })
+      updateToc()
+    }
+
+    // `R` hotkey
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'r' && event.key !== 'R') return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.matches('input, select, textarea') || target.isContentEditable)) return
+      regenerate(true)
+    })
+
+    regenerate(false)
+  </script>
+</BaseLayout>

@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import LaravelKeyPageClient from '../components/tools/dev/LaravelKeyPageClient'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Developer Generators', url: '/developer' },
+  { name: 'Laravel APP_KEY Generator', url: '/laravel-key' },
+]
+---
+
+<BaseLayout
+  title="Laravel Key Generator - Generate APP_KEY Online | RandomKeygen"
+  description="Free Laravel APP_KEY generator. Generate secure application keys for Laravel projects. Compatible with php artisan key:generate format (base64:...)."
+  keywords={[
+    'laravel key generator',
+    'laravel app key',
+    'php artisan key:generate',
+    'APP_KEY generator',
+    'laravel secret key',
+    'laravel generate key',
+  ]}
+  canonical="https://randomkeygen.com/laravel-key"
+  ogTitle="Laravel Key Generator - Generate APP_KEY Online"
+  ogDescription="Generate secure application keys for Laravel projects."
+  ogUrl="https://randomkeygen.com/laravel-key"
+>
+  <LaravelKeyPageClient client:load breadcrumbItems={breadcrumbItems} />
+</BaseLayout>

@@ -1,0 +1,626 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Developer Generators', url: '/developer' },
+  { name: 'UUID Generator', url: '/uuid' },
+]
+
+const uuidToolSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'UUID Generator',
+  alternateName: 'GUID Generator',
+  description:
+    'Generate RFC 4122 compliant UUID v4 (Universally Unique Identifiers). Random 128-bit identifiers perfect for database primary keys and unique IDs.',
+  url: 'https://randomkeygen.com/uuid',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  featureList: [
+    'RFC 4122 compliant UUID v4 generation',
+    'Multiple output formats (standard, uppercase, no dashes)',
+    '122 bits of entropy',
+    'Cryptographically secure random generation',
+    'Client-side generation - no server storage',
+    'One-click copy to clipboard',
+  ],
+}
+
+const INITIAL_ROWS = [0, 1, 2, 3, 4, 5]
+---
+
+<BaseLayout
+  title="UUID Generator - Free Random UUID v4 & GUIDs | RandomKeygen"
+  description="Generate random UUID v4 and GUID values in standard, uppercase, or no-dash formats. Create one or bulk identifiers locally in your browser."
+  keywords={['UUID generator', 'UUID v4', 'GUID generator', 'unique identifier', 'random UUID', 'RFC 4122']}
+  canonical="https://randomkeygen.com/uuid"
+  ogTitle="UUID Generator - Free Random UUID v4 & GUIDs"
+  ogDescription="Generate random UUID v4 and GUID values in standard, uppercase, or no-dash formats."
+  ogUrl="https://randomkeygen.com/uuid"
+  schemas={[uuidToolSchema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Local-only · RFC 4122 v4
+      </p>
+      <h1>UUID Generator</h1>
+      <p class="lede">
+        Random version-4 UUIDs (RFC 4122) — 122 bits of randomness, generated on this device and never transmitted.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="gen-main min-w-0">
+        <section id="generator" class="glass card unit">
+          <div class="unit-head">
+            <h2>UUID v4</h2>
+            <select id="uuid-format" class="unit-select" aria-label="UUID format">
+              <option value="standard" selected>Lowercase, hyphens</option>
+              <option value="uppercase">Uppercase, hyphens</option>
+              <option value="nodash">No hyphens</option>
+            </select>
+            <select id="uuid-count" class="unit-select" aria-label="Number of UUIDs">
+              <option value="4">4 values</option>
+              <option value="6" selected>6 values</option>
+              <option value="10">10 values</option>
+            </select>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="uuid-copy-all" type="button" class="btn-sm">Copy all</button>
+            <button id="uuid-regen" type="button" class="btn-dark">↻ Regenerate</button>
+          </div>
+
+          <div id="uuid-rows" class="unit-rows" role="list" aria-label="Generated UUID v4 values">
+            {INITIAL_ROWS.map((index) => (
+              <button
+                type="button"
+                role="listitem"
+                class="unit-row"
+                data-uuid-row={index}
+                aria-label={`Copy UUID ${index + 1}`}
+              >
+                <code class="unit-val secret-val" data-row-val></code>
+                <span class="unit-copy" data-row-copy>Copy</span>
+              </button>
+            ))}
+          </div>
+
+          <div class="unit-foot">
+            <span>Click a value to copy · <b>R</b> regenerates</span>
+            <button id="uuid-export-csv" type="button" class="btn-sm">Export 100 as CSV</button>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Randomness</small>
+            <strong>122 bits</strong>
+            <small>6 of 128 bits are fixed by version and variant</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Collision odds</small>
+            <strong>1 in 2.7×10¹⁸</strong>
+            <small>1 billion per second for 85 years reaches 50%</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Format</small>
+            <strong id="uuid-stat-format">36 chars</strong>
+            <small id="uuid-stat-format-sub">32 hex digits in 8-4-4-4-12 groups</small>
+          </div>
+        </div>
+
+        <h2 id="anatomy">Anatomy of a v4 UUID</h2>
+        <p class="sub">Your first value, annotated.</p>
+        <div class="glass anatomy">
+          <div id="uuid-anatomy" class="anatomy-val" aria-live="polite"></div>
+          <p>
+            The <b style="color: var(--accent-strong)">4</b> marks the version; the{' '}
+            <b style="color: var(--syntax-symbol)">8, 9, a or b</b> marks the RFC 4122 variant. Everything else is
+            random hex, which is why v4 UUIDs are safe to generate anywhere without coordination — but not safe to use
+            as secrets.
+          </p>
+        </div>
+
+        <h2 id="code">Use it in code</h2>
+        <p class="sub">One block, pick your language.</p>
+        <div class="glass code-tabs-card" data-tabs-root>
+          <div class="gen-tabs" role="tablist" aria-label="UUID code examples">
+            <button type="button" role="tab" id="uuid-tab-sql" aria-controls="uuid-panel-sql" data-tab="sql" aria-selected="true">
+              SQL
+            </button>
+            <button type="button" role="tab" id="uuid-tab-js" aria-controls="uuid-panel-js" data-tab="js" aria-selected="false">
+              JavaScript
+            </button>
+            <button type="button" role="tab" id="uuid-tab-py" aria-controls="uuid-panel-py" data-tab="py" aria-selected="false">
+              Python
+            </button>
+            <button type="button" role="tab" id="uuid-tab-sh" aria-controls="uuid-panel-sh" data-tab="sh" aria-selected="false">
+              Terminal
+            </button>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="uuid-copy-code" type="button" class="btn-sm">Copy</button>
+          </div>
+          <pre id="uuid-panel-sql" role="tabpanel" aria-labelledby="uuid-tab-sql" data-panel="sql">CREATE TABLE users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email VARCHAR(255) NOT NULL
+);
+
+INSERT INTO users (id, email)
+VALUES ('<span data-uuid-slot></span>', 'user@example.com');</pre>
+          <pre id="uuid-panel-js" role="tabpanel" aria-labelledby="uuid-tab-js" data-panel="js" hidden>// Node 14.17+ and modern browsers
+const id = crypto.randomUUID();
+// → '<span data-uuid-slot></span>'</pre>
+          <pre id="uuid-panel-py" role="tabpanel" aria-labelledby="uuid-tab-py" data-panel="py" hidden>import uuid
+id = uuid.uuid4()
+# → <span data-uuid-slot></span></pre>
+          <pre id="uuid-panel-sh" role="tabpanel" aria-labelledby="uuid-tab-sh" data-panel="sh" hidden>$ uuidgen | tr A-F a-f
+$ cat /proc/sys/kernel/random/uuid
+$ python3 -c "import uuid; print(uuid.uuid4())"
+$ node -e "console.log(require('crypto').randomUUID())"</pre>
+        </div>
+
+        <h2 id="which">When to use which UUID</h2>
+        <p class="sub">Short answer, then the guide if you need it.</p>
+        <div class="glass decision">
+          <div class="th">
+            <span>Version</span>
+            <span>Good for</span>
+            <span>Watch out</span>
+          </div>
+          <div>
+            <b>v4</b>
+            <span>Almost everything — IDs for rows, files, requests</span>
+            <span class="warn">Random order hurts B-tree indexes at scale</span>
+          </div>
+          <div>
+            <b><a href="/uuid-v7" class="underline decoration-[var(--accent-border)] underline-offset-2 hover:text-[var(--accent-strong)]">v7</a></b>
+            <span>Database primary keys that should sort by time</span>
+            <span class="warn">Leaks creation time</span>
+          </div>
+          <div>
+            <b>v1 / v5</b>
+            <span>Legacy systems; deterministic names (v5)</span>
+            <span class="warn">v1 can expose MAC address and time</span>
+          </div>
+        </div>
+
+        <div class="related">
+          <div class="related-grid three-up">
+            <a class="glass-lite" href="/uuid-v7">
+              <strong>UUID v7 generator →</strong>
+              <small>RFC 9562 time-ordered database keys</small>
+            </a>
+            <a class="glass-lite" href="/ulid">
+              <strong>ULID generator →</strong>
+              <small>26-char sortable Crockford Base32 IDs</small>
+            </a>
+            <a class="glass-lite" href="/nanoid">
+              <strong>NanoID generator →</strong>
+              <small>Compact 21-char URL-safe random IDs</small>
+            </a>
+          </div>
+          <div class="related-grid two-up mt-3">
+            <a class="glass-lite" href="/guides/uuid-version-comparison">
+              <strong>UUID version comparison →</strong>
+              <small>v1 vs v4 vs v5 vs v7 explained</small>
+            </a>
+            <a class="glass-lite" href="/guides/uuid-vs-sequential">
+              <strong>UUID vs sequential IDs →</strong>
+              <small>Guide · when to use each</small>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="gen-rail" aria-label="UUID navigation and related tools">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">On this page</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+            <li><a href="#anatomy">Anatomy</a></li>
+            <li><a href="#code">Use it in code</a></li>
+            <li><a href="#which">Which version</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">Other identifiers</p>
+          <a href="/uuid-v7">UUID v7<span>RFC 9562 sortable</span></a>
+          <a href="/ulid">ULID<span>26-char Base32</span></a>
+          <a href="/nanoid">NanoID<span>compact URL-safe</span></a>
+          <a href="/random-string">Random String<span>custom length</span></a>
+          <a href="/api-key">API Key<span>prefixed tokens</span></a>
+          <a href="/keygen-hub">All Generators<span>all 55+ tools</span></a>
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Identifiers aren't secrets.</b> UUIDs are unguessable enough for URLs, not for auth. Need a token?{' '}
+          <a href="/api-key">API key generator ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div
+    id="rkg-uuid-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-uuid-toast-msg">Copied</span>
+    <code id="rkg-uuid-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+
+  <script>
+    import { generators } from '@/lib/crypto'
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    type UuidFormat = 'standard' | 'uppercase' | 'nodash'
+
+    const UUID_V4_BITS = 122
+
+    const formatSelect = document.getElementById('uuid-format') as HTMLSelectElement | null
+    const countSelect = document.getElementById('uuid-count') as HTMLSelectElement | null
+    const copyAllBtn = document.getElementById('uuid-copy-all') as HTMLButtonElement | null
+    const regenBtn = document.getElementById('uuid-regen') as HTMLButtonElement | null
+    const exportCsvBtn = document.getElementById('uuid-export-csv') as HTMLButtonElement | null
+    const rowsList = document.getElementById('uuid-rows') as HTMLElement | null
+    const anatomyEl = document.getElementById('uuid-anatomy')
+    const statFormatEl = document.getElementById('uuid-stat-format')
+    const statFormatSubEl = document.getElementById('uuid-stat-format-sub')
+    const copyCodeBtn = document.getElementById('uuid-copy-code') as HTMLButtonElement | null
+    const uuidSlots = Array.from(document.querySelectorAll<HTMLElement>('[data-uuid-slot]'))
+
+    const toastEl = document.getElementById('rkg-uuid-toast')
+    const toastMsgEl = document.getElementById('rkg-uuid-toast-msg')
+    const toastCodeEl = document.getElementById('rkg-uuid-toast-code')
+
+    let format: UuidFormat = 'standard'
+    let count = 6
+    let values: string[] = []
+    let copiedIndex = -1
+    let copiedTimer: number | null = null
+    let codeCopyTimer: number | null = null
+    let toastTimer: number | null = null
+
+    function showToast(msg: string, snippet?: string): void {
+      if (!toastEl || !toastMsgEl || !toastCodeEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastMsgEl.textContent = msg
+      if (snippet) {
+        toastCodeEl.textContent = snippet.length > 26 ? `${snippet.slice(0, 26)}…` : snippet
+        toastCodeEl.classList.remove('hidden')
+      } else {
+        toastCodeEl.textContent = ''
+        toastCodeEl.classList.add('hidden')
+      }
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1700)
+    }
+
+    function formatUuid(rawUuid: string, fmt: UuidFormat): string {
+      switch (fmt) {
+        case 'uppercase':
+          return rawUuid.toUpperCase()
+        case 'nodash':
+          return rawUuid.replace(/-/g, '')
+        default:
+          return rawUuid
+      }
+    }
+
+    function generateUuid(): string {
+      return formatUuid(generators.uuid(), format)
+    }
+
+    function buildSegment(text: string, label?: string, extraClass?: string): HTMLSpanElement {
+      const seg = document.createElement('span')
+      seg.className = extraClass ? `anatomy-seg ${extraClass}` : 'anatomy-seg'
+      const valueSpan = document.createElement('span')
+      valueSpan.textContent = text
+      seg.appendChild(valueSpan)
+      if (label !== undefined) {
+        const small = document.createElement('small')
+        small.textContent = label
+        seg.appendChild(small)
+      }
+      return seg
+    }
+
+    function renderAnatomy(firstUuid: string): void {
+      if (!anatomyEl || !firstUuid) return
+      const cleanHex = firstUuid.replace(/-/g, '')
+      if (cleanHex.length !== 32) return
+      const hasHyphens = firstUuid.includes('-')
+
+      const p0 = cleanHex.slice(0, 8)
+      const p1 = cleanHex.slice(8, 12)
+      const p2 = cleanHex.slice(12, 16)
+      const p3 = cleanHex.slice(16, 20)
+      const p4 = cleanHex.slice(20, 32)
+
+      const frag = document.createDocumentFragment()
+      frag.appendChild(buildSegment(p0, 'random'))
+      if (hasHyphens) frag.appendChild(buildSegment('-', undefined, 'is-dash'))
+      frag.appendChild(buildSegment(p1, 'random'))
+      if (hasHyphens) frag.appendChild(buildSegment('-', undefined, 'is-dash'))
+      frag.appendChild(buildSegment(p2.charAt(0), 'version 4', 'is-v'))
+      frag.appendChild(buildSegment(p2.slice(1), 'random'))
+      if (hasHyphens) frag.appendChild(buildSegment('-', undefined, 'is-dash'))
+      frag.appendChild(buildSegment(p3.charAt(0), 'variant 8–b', 'is-r'))
+      frag.appendChild(buildSegment(p3.slice(1), 'random'))
+      if (hasHyphens) frag.appendChild(buildSegment('-', undefined, 'is-dash'))
+      frag.appendChild(buildSegment(p4, 'random'))
+
+      anatomyEl.textContent = ''
+      anatomyEl.appendChild(frag)
+    }
+
+    function syncFormatStats(): void {
+      if (statFormatEl) {
+        statFormatEl.textContent = format === 'nodash' ? '32 chars' : '36 chars'
+      }
+      if (statFormatSubEl) {
+        statFormatSubEl.textContent =
+          format === 'nodash'
+            ? '32 contiguous hex digits without hyphens'
+            : '32 hex digits in 8-4-4-4-12 groups'
+      }
+    }
+
+    function syncCodeAndAnatomy(): void {
+      const first = values[0] ?? ''
+      if (!first) return
+      renderAnatomy(first)
+      for (const slot of uuidSlots) {
+        slot.textContent = first
+      }
+    }
+
+    function syncRowLabels(): void {
+      if (!rowsList) return
+      const items = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-uuid-row]'))
+      items.forEach((item, idx) => {
+        const isCopied = idx === copiedIndex
+        item.classList.toggle('is-copied', isCopied)
+        item.classList.toggle('copied', isCopied)
+        const copyEl = item.querySelector<HTMLElement>('[data-row-copy]')
+        if (copyEl) copyEl.textContent = isCopied ? 'Copied ✓' : 'Copy'
+      })
+    }
+
+    function createRowElement(index: number): HTMLButtonElement {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.setAttribute('role', 'listitem')
+      btn.className = 'unit-row'
+      btn.dataset.uuidRow = String(index)
+      btn.setAttribute('aria-label', `Copy UUID ${index + 1}`)
+
+      const code = document.createElement('code')
+      code.className = 'unit-val secret-val'
+      code.dataset.rowVal = ''
+
+      const copySpan = document.createElement('span')
+      copySpan.className = 'unit-copy'
+      copySpan.dataset.rowCopy = ''
+      copySpan.textContent = 'Copy'
+
+      btn.appendChild(code)
+      btn.appendChild(copySpan)
+      return btn
+    }
+
+    function ensureRowCount(target: number): void {
+      if (!rowsList) return
+      const existing = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-uuid-row]'))
+      while (existing.length < target) {
+        const el = createRowElement(existing.length)
+        rowsList.appendChild(el)
+        existing.push(el)
+      }
+      while (existing.length > target) {
+        const last = existing.pop()
+        last?.remove()
+      }
+    }
+
+    function regenerate(announce = false): void {
+      if (!rowsList) return
+      ensureRowCount(count)
+      values = Array.from({ length: count }, () => generateUuid())
+      copiedIndex = -1
+      if (copiedTimer !== null) {
+        window.clearTimeout(copiedTimer)
+        copiedTimer = null
+      }
+
+      const items = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-uuid-row]'))
+      items.forEach((item, idx) => {
+        const valEl = item.querySelector<HTMLElement>('[data-row-val]')
+        if (valEl) renderColoredSecret(valEl, values[idx] ?? '')
+      })
+
+      syncFormatStats()
+      syncRowLabels()
+      syncCodeAndAnatomy()
+      if (announce) showToast('Generated new UUIDs')
+    }
+
+    function buildCsv(items: string[]): string {
+      const quote = (cell: string | number) => `"${String(cell).replace(/"/g, '""')}"`
+      const lines = [
+        ['value', 'estimated_entropy_bits'].map(quote).join(','),
+        ...items.map((val) => [quote(val), quote(UUID_V4_BITS)].join(',')),
+      ]
+      return lines.join('\n')
+    }
+
+    function export100Csv(): void {
+      const batch = Array.from({ length: 100 }, () => generateUuid())
+      const blob = new Blob([buildCsv(batch)], { type: 'text/csv' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'uuids.csv'
+      a.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      showToast('Exported 100 UUIDs', 'uuids.csv')
+    }
+
+    rowsList?.addEventListener('click', async (event) => {
+      const target = event.target as HTMLElement | null
+      const row = target?.closest<HTMLButtonElement>('[data-uuid-row]')
+      if (!row) return
+      const index = Number(row.dataset.uuidRow)
+      const value = values[index]
+      if (!value) return
+
+      try {
+        await navigator.clipboard.writeText(value)
+        copiedIndex = index
+        if (copiedTimer !== null) window.clearTimeout(copiedTimer)
+        syncRowLabels()
+        showToast('Copied', value)
+        copiedTimer = window.setTimeout(() => {
+          copiedIndex = -1
+          syncRowLabels()
+          copiedTimer = null
+        }, 1500)
+      } catch (err) {
+        console.error('Failed to copy UUID:', err)
+      }
+    })
+
+    formatSelect?.addEventListener('change', () => {
+      format = formatSelect.value as UuidFormat
+      regenerate(false)
+    })
+
+    countSelect?.addEventListener('change', () => {
+      count = Number(countSelect.value) || 6
+      regenerate(false)
+    })
+
+    copyAllBtn?.addEventListener('click', async () => {
+      if (values.length === 0) return
+      try {
+        await navigator.clipboard.writeText(values.join('\n'))
+        showToast(`Copied all ${values.length} UUIDs`)
+      } catch (err) {
+        console.error('Failed to copy all UUIDs:', err)
+      }
+    })
+
+    regenBtn?.addEventListener('click', () => regenerate(true))
+    exportCsvBtn?.addEventListener('click', () => export100Csv())
+
+    // Code block tabs + live Copy button
+    const codeCard = document.querySelector<HTMLElement>('.code-tabs-card[data-tabs-root]')
+    if (codeCard) {
+      const tabs = Array.from(codeCard.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+      const panels = Array.from(codeCard.querySelectorAll<HTMLElement>('[data-panel]'))
+
+      codeCard.addEventListener('click', (event) => {
+        const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-tab]')
+        if (!btn) return
+        const targetId = btn.dataset.tab
+        tabs.forEach((tab) => {
+          tab.setAttribute('aria-selected', tab === btn ? 'true' : 'false')
+        })
+        panels.forEach((panel) => {
+          panel.hidden = panel.dataset.panel !== targetId
+        })
+      })
+
+      copyCodeBtn?.addEventListener('click', async () => {
+        const activePanel = panels.find((panel) => !panel.hidden)
+        const text = activePanel?.textContent ?? ''
+        if (!text) return
+        try {
+          await navigator.clipboard.writeText(text)
+          if (codeCopyTimer !== null) window.clearTimeout(codeCopyTimer)
+          copyCodeBtn.textContent = 'Copied ✓'
+          showToast('Copied code snippet')
+          codeCopyTimer = window.setTimeout(() => {
+            copyCodeBtn.textContent = 'Copy'
+            codeCopyTimer = null
+          }, 1600)
+        } catch (err) {
+          console.error('Failed to copy code snippet:', err)
+        }
+      })
+    }
+
+    // Scroll-spy for sticky rail TOC
+    const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      const entries = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1) ?? ''
+          const target = id ? document.getElementById(id) : null
+          return target ? { link, target } : null
+        })
+        .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+      let activeLink: HTMLAnchorElement | null = links[0] ?? null
+      let rafId = 0
+
+      const updateToc = () => {
+        rafId = 0
+        if (entries.length === 0) return
+        let next = entries[0].link
+        for (const entry of entries) {
+          if (entry.target.getBoundingClientRect().top <= 132) {
+            next = entry.link
+          } else {
+            break
+          }
+        }
+        if (next !== activeLink) {
+          if (activeLink) {
+            activeLink.classList.remove('active')
+            activeLink.removeAttribute('aria-current')
+          }
+          next.classList.add('active')
+          next.setAttribute('aria-current', 'location')
+          activeLink = next
+        }
+      }
+
+      const scheduleToc = () => {
+        if (rafId) return
+        rafId = window.requestAnimationFrame(updateToc)
+      }
+
+      window.addEventListener('scroll', scheduleToc, { passive: true })
+      window.addEventListener('resize', scheduleToc, { passive: true })
+      updateToc()
+    }
+
+    // `R` hotkey (ignoring focused inputs, selects, textareas, contentEditable)
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'r' && event.key !== 'R') return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.matches('input, select, textarea') || target.isContentEditable)) return
+      regenerate(true)
+    })
+
+    // Initial generation immediately on load
+    regenerate(false)
+  </script>
+</BaseLayout>

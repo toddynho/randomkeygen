@@ -1,0 +1,818 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Developer Generators', url: '/developer' },
+  { name: 'UUID v7 Generator', url: '/uuid-v7' },
+]
+
+const uuidv7Schema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'UUID v7 Generator & Timestamp Decoder',
+  alternateName: 'RFC 9562 Time-Ordered UUID Generator',
+  description:
+    'Generate RFC 9562 time-ordered UUID v7 identifiers with 48-bit millisecond timestamps, monotonic ordering, and 74 bits of cryptographic randomness, plus a built-in timestamp decoder.',
+  url: 'https://randomkeygen.com/uuid-v7',
+  applicationCategory: 'DeveloperApplication',
+  applicationSubCategory: 'Database & Identifier Tool',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+    availability: 'https://schema.org/InStock',
+  },
+  featureList: [
+    'RFC 9562 compliant UUID v7 generation',
+    '48-bit Unix millisecond timestamp prefix',
+    'Monotonic sub-millisecond ordering (12-bit rand_a counter)',
+    '74 bits of Web Crypto CSPRNG randomness',
+    'Built-in UUID v7 timestamp decoder',
+    'Standard, uppercase, and no-hyphen formats',
+    'Bulk CSV export (100 UUID v7 values)',
+    '100% client-side generation',
+  ],
+}
+
+const INITIAL_ROWS = [0, 1, 2, 3, 4, 5]
+---
+
+<BaseLayout
+  title="UUID v7 Generator & Timestamp Decoder (RFC 9562) | RandomKeygen"
+  description="Generate RFC 9562 time-ordered UUID v7 values with 48-bit millisecond timestamps and 74 random bits. Includes a live UUID v7 timestamp decoder, PostgreSQL 18 examples, and CSV export."
+  keywords={[
+    'UUID v7 generator',
+    'UUIDv7',
+    'RFC 9562',
+    'time-ordered UUID',
+    'sortable UUID',
+    'UUID v7 decoder',
+    'PostgreSQL 18 uuidv7',
+    'B-tree primary key',
+  ]}
+  canonical="https://randomkeygen.com/uuid-v7"
+  ogTitle="UUID v7 Generator & Timestamp Decoder (RFC 9562)"
+  ogDescription="Generate sortable RFC 9562 UUID v7 primary keys locally in your browser and decode any UUID v7 timestamp."
+  ogUrl="https://randomkeygen.com/uuid-v7"
+  schemas={[uuidv7Schema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Local-only · RFC 9562 v7
+      </p>
+      <h1>UUID v7 Generator</h1>
+      <p class="lede">
+        Time-ordered, B-tree friendly UUIDs (RFC 9562) — a 48-bit Unix millisecond timestamp followed by 74 bits of Web Crypto randomness, monotonically sorted within each millisecond.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="gen-main min-w-0">
+        <section id="generator" class="glass card unit">
+          <div class="unit-head">
+            <h2>UUID v7</h2>
+            <select id="v7-format" class="unit-select" aria-label="UUID v7 format">
+              <option value="standard" selected>Lowercase, hyphens</option>
+              <option value="uppercase">Uppercase, hyphens</option>
+              <option value="nodash">No hyphens</option>
+            </select>
+            <select id="v7-count" class="unit-select" aria-label="Number of UUID v7 values">
+              <option value="4">4 values</option>
+              <option value="6" selected>6 values</option>
+              <option value="10">10 values</option>
+            </select>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="v7-copy-all" type="button" class="btn-sm">Copy all</button>
+            <button id="v7-regen" type="button" class="btn-dark">↻ Regenerate</button>
+          </div>
+
+          <div id="v7-rows" class="unit-rows" role="list" aria-label="Generated UUID v7 values">
+            {INITIAL_ROWS.map((index) => (
+              <button
+                type="button"
+                role="listitem"
+                class="unit-row"
+                data-v7-row={index}
+                aria-label={`Copy UUID v7 ${index + 1}`}
+              >
+                <code class="unit-val secret-val" data-row-val></code>
+                <span class="unit-copy" data-row-copy>Copy</span>
+              </button>
+            ))}
+          </div>
+
+          <div class="unit-foot">
+            <span>Click a value to copy · <b>R</b> regenerates</span>
+            <button id="v7-export-csv" type="button" class="btn-sm">Export 100 as CSV</button>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Randomness</small>
+            <strong>74 bits random</strong>
+            <small>12-bit monotonic rand_a + 62-bit rand_b</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Time prefix</small>
+            <strong>48-bit ms timestamp</strong>
+            <small>Unix epoch milliseconds through year 10889</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Database indexing</small>
+            <strong>B-tree friendly</strong>
+            <small>Sequential inserts eliminate random page splits</small>
+          </div>
+        </div>
+
+        <h2 id="anatomy">Anatomy of a v7 UUID</h2>
+        <p class="sub">Your first generated value, annotated bit-by-bit per RFC 9562.</p>
+        <div class="glass anatomy">
+          <div id="v7-anatomy" class="anatomy-val" aria-live="polite"></div>
+          <p>
+            The leading <b style="color: var(--accent-strong)">12 hex digits (48 bits)</b> encode the big-endian Unix
+            millisecond timestamp, followed by version <b style="color: var(--accent-strong)">7</b>, a 12-bit monotonic{' '}
+            <code>rand_a</code> counter, RFC variant <b style="color: var(--syntax-symbol)">8, 9, a or b</b>, and 62
+            bits of <b style="color: var(--syntax-symbol)">rand_b</b> entropy. Because the timestamp sits in the most
+            significant bits, lexical sort order matches creation order.
+          </p>
+        </div>
+
+        <h2 id="decoder">UUID v7 Timestamp Decoder</h2>
+        <p class="sub">Paste any UUID v7 to inspect its embedded UTC creation time and RFC 9562 version bits.</p>
+        <div class="glass card p-5 md:p-6">
+          <div class="grid gap-5 lg:grid-cols-2">
+            <div class="min-w-0">
+              <label class="form-label" for="v7-decode-input">UUID v7 to decode</label>
+              <input
+                id="v7-decode-input"
+                type="text"
+                class="form-input w-full font-mono text-sm"
+                placeholder="01936a1b-7c40-7a2e-9b1c-4d5e6f7a8b9c"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button id="v7-decode-use-first" type="button" class="btn-dark">
+                  Use first generated
+                </button>
+                <button id="v7-decode-clear" type="button" class="btn-sm">
+                  Clear
+                </button>
+              </div>
+            </div>
+            <div class="min-w-0">
+              <label class="form-label">Decoded timestamp &amp; header</label>
+              <div
+                id="v7-decode-output"
+                class="rounded-[10px] border border-[var(--border)] bg-[var(--glass-subtle)] p-4 font-mono text-sm"
+                aria-live="polite"
+              >
+                <div class="text-[var(--muted)]">Enter or load a UUID v7 to decode its timestamp</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h2 id="code">Use it in code</h2>
+        <p class="sub">One block, pick your stack — live-synced to your first generated UUID v7.</p>
+        <div class="glass code-tabs-card" data-tabs-root>
+          <div class="gen-tabs" role="tablist" aria-label="UUID v7 code examples">
+            <button type="button" role="tab" id="v7-tab-pg" aria-controls="v7-panel-pg" data-tab="pg" aria-selected="true">
+              PostgreSQL 18
+            </button>
+            <button type="button" role="tab" id="v7-tab-js" aria-controls="v7-panel-js" data-tab="js" aria-selected="false">
+              JavaScript
+            </button>
+            <button type="button" role="tab" id="v7-tab-py" aria-controls="v7-panel-py" data-tab="py" aria-selected="false">
+              Python
+            </button>
+            <button type="button" role="tab" id="v7-tab-go" aria-controls="v7-panel-go" data-tab="go" aria-selected="false">
+              Go
+            </button>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="v7-copy-code" type="button" class="btn-sm">Copy</button>
+          </div>
+          <pre id="v7-panel-pg" role="tabpanel" aria-labelledby="v7-tab-pg" data-panel="pg">-- PostgreSQL 18+ ships built-in uuidv7() and uuid_extract_timestamp()
+CREATE TABLE events (
+  id UUID PRIMARY KEY DEFAULT uuidv7(),
+  payload JSONB NOT NULL
+);
+
+INSERT INTO events (id, payload)
+VALUES ('<span data-v7-slot></span>', '&#123;"event":"signup"&#125;');
+
+SELECT uuid_extract_timestamp('<span data-v7-slot></span>'::uuid);</pre>
+          <pre id="v7-panel-js" role="tabpanel" aria-labelledby="v7-tab-js" data-panel="js" hidden>// npm install uuid  (v11+ supports RFC 9562 v7)
+import &#123; v7 as uuidv7 &#125; from 'uuid';
+
+const id = uuidv7();
+// → '<span data-v7-slot></span>'
+
+// Extract 48-bit Unix ms timestamp
+const ms = parseInt(id.replace(/-/g, '').slice(0, 12), 16);
+console.log(new Date(ms).toISOString());</pre>
+          <pre id="v7-panel-py" role="tabpanel" aria-labelledby="v7-tab-py" data-panel="py" hidden># Python 3.14+ adds uuid.uuid7(); on 3.8–3.13 use `pip install uuid6`
+from uuid6 import uuid7
+
+event_id = uuid7()
+# → <span data-v7-slot></span>
+print(event_id.time)  # Unix timestamp in milliseconds</pre>
+          <pre id="v7-panel-go" role="tabpanel" aria-labelledby="v7-tab-go" data-panel="go" hidden>// go get github.com/google/uuid
+package main
+
+import (
+  "fmt"
+  "github.com/google/uuid"
+)
+
+func main() &#123;
+  id, _ := uuid.NewV7()
+  fmt.Println(id.String())
+  // → <span data-v7-slot></span>
+&#125;</pre>
+        </div>
+
+        <h2 id="compare">UUID v7 vs UUID v4 vs ULID</h2>
+        <p class="sub">Pick the identifier format that matches your database and API requirements.</p>
+        <div class="glass decision">
+          <div class="th">
+            <span>Format</span>
+            <span>Strengths</span>
+            <span>Watch out</span>
+          </div>
+          <div>
+            <b>UUID v7</b>
+            <span>RFC 9562 standard, native SQL <code>UUID</code> column (16 bytes), chronological B-tree locality</span>
+            <span class="warn">Reveals millisecond creation time; 74 random bits vs v4's 122</span>
+          </div>
+          <div>
+            <b>UUID v4</b>
+            <span>122 random bits, leaks zero timing metadata, universally supported everywhere</span>
+            <span class="warn">Random insertion order fragments large B-tree indexes</span>
+          </div>
+          <div>
+            <b>ULID</b>
+            <span>Compact 26-char Crockford Base32, 80 random bits, case-insensitive and URL-friendly</span>
+            <span class="warn">Not a native SQL <code>UUID</code> type without binary conversion</span>
+          </div>
+        </div>
+
+        <div class="related">
+          <div class="related-grid three-up">
+            <a class="glass-lite" href="/uuid">
+              <strong>UUID v4 generator →</strong>
+              <small>Purely random 122-bit RFC 4122 IDs</small>
+            </a>
+            <a class="glass-lite" href="/ulid">
+              <strong>ULID generator →</strong>
+              <small>26-char sortable Crockford Base32 IDs</small>
+            </a>
+            <a class="glass-lite" href="/guides/uuid-version-comparison">
+              <strong>UUID version comparison →</strong>
+              <small>Guide · v1 vs v4 vs v5 vs v7 explained</small>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="gen-rail" aria-label="UUID v7 navigation and related tools">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">On this page</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+            <li><a href="#anatomy">Anatomy</a></li>
+            <li><a href="#decoder">Timestamp decoder</a></li>
+            <li><a href="#code">Use it in code</a></li>
+            <li><a href="#compare">v7 vs v4 vs ULID</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">Other identifiers</p>
+          <a href="/uuid">UUID v4<span>122 random bits</span></a>
+          <a href="/ulid">ULID<span>26-char Base32</span></a>
+          <a href="/nanoid">NanoID<span>compact URL-safe</span></a>
+          <a href="/random-string">Random String<span>custom length</span></a>
+        </div>
+
+        <div class="glass rail-callout">
+          <b>UUID v7 embeds creation time.</b> Great for database primary keys, but avoid exposing internal creation
+          rates on sensitive public URLs — or use a non-sequential token.{' '}
+          <a href="/api-key">API key generator ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div
+    id="rkg-v7-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-v7-toast-msg">Copied</span>
+    <code id="rkg-v7-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+
+  <script>
+    import { bytesToHex, getSecureRandom } from '@/lib/crypto'
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    type UuidFormat = 'standard' | 'uppercase' | 'nodash'
+
+    const UUID_V7_RANDOM_BITS = 74
+
+    const formatSelect = document.getElementById('v7-format') as HTMLSelectElement | null
+    const countSelect = document.getElementById('v7-count') as HTMLSelectElement | null
+    const copyAllBtn = document.getElementById('v7-copy-all') as HTMLButtonElement | null
+    const regenBtn = document.getElementById('v7-regen') as HTMLButtonElement | null
+    const exportCsvBtn = document.getElementById('v7-export-csv') as HTMLButtonElement | null
+    const rowsList = document.getElementById('v7-rows') as HTMLElement | null
+    const anatomyEl = document.getElementById('v7-anatomy')
+    const decodeInput = document.getElementById('v7-decode-input') as HTMLInputElement | null
+    const decodeUseFirstBtn = document.getElementById('v7-decode-use-first') as HTMLButtonElement | null
+    const decodeClearBtn = document.getElementById('v7-decode-clear') as HTMLButtonElement | null
+    const decodeOutputEl = document.getElementById('v7-decode-output')
+    const copyCodeBtn = document.getElementById('v7-copy-code') as HTMLButtonElement | null
+    const v7Slots = Array.from(document.querySelectorAll<HTMLElement>('[data-v7-slot]'))
+
+    const toastEl = document.getElementById('rkg-v7-toast')
+    const toastMsgEl = document.getElementById('rkg-v7-toast-msg')
+    const toastCodeEl = document.getElementById('rkg-v7-toast-code')
+
+    let format: UuidFormat = 'standard'
+    let count = 6
+    let values: string[] = []
+    let copiedIndex = -1
+    let copiedTimer: number | null = null
+    let codeCopyTimer: number | null = null
+    let toastTimer: number | null = null
+
+    // Monotonic state for RFC 9562 Section 6.2 (Method 1: 12-bit rand_a counter)
+    let lastTimestampMs = 0
+    let lastRandA = 0
+
+    function showToast(msg: string, snippet?: string): void {
+      if (!toastEl || !toastMsgEl || !toastCodeEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastMsgEl.textContent = msg
+      if (snippet) {
+        toastCodeEl.textContent = snippet.length > 26 ? `${snippet.slice(0, 26)}…` : snippet
+        toastCodeEl.classList.remove('hidden')
+      } else {
+        toastCodeEl.textContent = ''
+        toastCodeEl.classList.add('hidden')
+      }
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1700)
+    }
+
+    function generateRawUuidV7(): string {
+      const randBytes = getSecureRandom(10) // 2 bytes for rand_a + 8 bytes for rand_b
+      let now = Date.now()
+      let randA: number
+
+      if (now > lastTimestampMs) {
+        lastTimestampMs = now
+        // Use 11 random bits (0..2047) on a fresh ms so monotonic increments have headroom
+        randA = ((randBytes[0] & 0x07) << 8) | randBytes[1]
+        lastRandA = randA
+      } else {
+        lastRandA += 1
+        if (lastRandA > 0x0fff) {
+          lastTimestampMs += 1
+          lastRandA = ((randBytes[0] & 0x07) << 8) | randBytes[1]
+        }
+        now = lastTimestampMs
+        randA = lastRandA
+      }
+
+      const bytes = new Uint8Array(16)
+      // 48-bit big-endian Unix ms timestamp
+      const tsBig = BigInt(now)
+      bytes[0] = Number((tsBig >> 40n) & 0xffn)
+      bytes[1] = Number((tsBig >> 32n) & 0xffn)
+      bytes[2] = Number((tsBig >> 24n) & 0xffn)
+      bytes[3] = Number((tsBig >> 16n) & 0xffn)
+      bytes[4] = Number((tsBig >> 8n) & 0xffn)
+      bytes[5] = Number(tsBig & 0xffn)
+
+      // Version 7 (0111) + 12-bit rand_a
+      bytes[6] = 0x70 | ((randA >> 8) & 0x0f)
+      bytes[7] = randA & 0xff
+
+      // Variant 10xx + 62-bit rand_b
+      bytes[8] = (randBytes[2] & 0x3f) | 0x80
+      for (let i = 0; i < 7; i++) {
+        bytes[9 + i] = randBytes[3 + i]
+      }
+
+      const hex = bytesToHex(bytes)
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+    }
+
+    function formatUuid(rawUuid: string, fmt: UuidFormat): string {
+      switch (fmt) {
+        case 'uppercase':
+          return rawUuid.toUpperCase()
+        case 'nodash':
+          return rawUuid.replace(/-/g, '')
+        default:
+          return rawUuid
+      }
+    }
+
+    function generateUuidV7(): string {
+      return formatUuid(generateRawUuidV7(), format)
+    }
+
+    function buildSegment(text: string, label?: string, extraClass?: string): HTMLSpanElement {
+      const seg = document.createElement('span')
+      seg.className = extraClass ? `anatomy-seg ${extraClass}` : 'anatomy-seg'
+      const valueSpan = document.createElement('span')
+      valueSpan.textContent = text
+      seg.appendChild(valueSpan)
+      if (label !== undefined) {
+        const small = document.createElement('small')
+        small.textContent = label
+        seg.appendChild(small)
+      }
+      return seg
+    }
+
+    function renderAnatomy(firstUuid: string): void {
+      if (!anatomyEl || !firstUuid) return
+      const cleanHex = firstUuid.replace(/-/g, '')
+      if (cleanHex.length !== 32) return
+      const hasHyphens = firstUuid.includes('-')
+
+      const p0 = cleanHex.slice(0, 8)
+      const p1 = cleanHex.slice(8, 12)
+      const p2 = cleanHex.slice(12, 16)
+      const p3 = cleanHex.slice(16, 20)
+      const p4 = cleanHex.slice(20, 32)
+
+      const frag = document.createDocumentFragment()
+      frag.appendChild(buildSegment(p0, '48-bit Unix ms', 'is-v'))
+      if (hasHyphens) frag.appendChild(buildSegment('-', undefined, 'is-dash'))
+      frag.appendChild(buildSegment(p1, 'ms (low 16b)', 'is-v'))
+      if (hasHyphens) frag.appendChild(buildSegment('-', undefined, 'is-dash'))
+      frag.appendChild(buildSegment(p2.charAt(0), 'ver 7', 'is-v'))
+      frag.appendChild(buildSegment(p2.slice(1), 'rand_a', 'is-r'))
+      if (hasHyphens) frag.appendChild(buildSegment('-', undefined, 'is-dash'))
+      frag.appendChild(buildSegment(p3.charAt(0), 'variant', 'is-r'))
+      frag.appendChild(buildSegment(p3.slice(1), 'rand_b', 'is-r'))
+      if (hasHyphens) frag.appendChild(buildSegment('-', undefined, 'is-dash'))
+      frag.appendChild(buildSegment(p4, 'rand_b (48b)', 'is-r'))
+
+      anatomyEl.replaceChildren(frag)
+    }
+
+    function renderDecoder(): void {
+      if (!decodeOutputEl) return
+      const raw = decodeInput?.value.trim() ?? ''
+      decodeOutputEl.replaceChildren()
+
+      if (!raw) {
+        const empty = document.createElement('div')
+        empty.className = 'text-[var(--muted)]'
+        empty.textContent = 'Enter or load a UUID v7 to decode its timestamp'
+        decodeOutputEl.appendChild(empty)
+        return
+      }
+
+      const stripped = raw.replace(/-/g, '')
+      const validShape =
+        /^[0-9a-fA-F]{32}$/.test(stripped) &&
+        (raw.length === 32 || /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(raw))
+
+      const wrap = document.createElement('div')
+      wrap.className = 'space-y-1.5'
+
+      if (!validShape) {
+        const err = document.createElement('div')
+        err.className = 'text-[var(--danger-text)]'
+        err.textContent = '✗ Not a valid UUID format (expected 32 hex chars or 8-4-4-4-12)'
+        wrap.appendChild(err)
+        decodeOutputEl.appendChild(wrap)
+        return
+      }
+
+      const lower = stripped.toLowerCase()
+      const versionChar = lower.charAt(12)
+      const variantNibble = parseInt(lower.charAt(16), 16)
+      const isRfcVariant = (variantNibble & 0xc) === 0x8
+
+      if (versionChar !== '7') {
+        const warn = document.createElement('div')
+        warn.className = 'text-[var(--danger-text)]'
+        warn.textContent = `✗ Version nibble is "${versionChar}" — expected version "7" for UUID v7`
+        wrap.appendChild(warn)
+        decodeOutputEl.appendChild(wrap)
+        return
+      }
+
+      const ms = parseInt(lower.slice(0, 12), 16)
+      const date = new Date(ms)
+      const randAHex = lower.slice(13, 16)
+
+      const lines: Array<[string, string]> = [
+        ['text-[var(--accent-strong)]', `✓ Valid RFC 9562 UUID v7${isRfcVariant ? ' (variant 10xx)' : ' (non-standard variant)'}`],
+        ['text-[var(--foreground)]', `UTC ISO:   ${date.toISOString()}`],
+        ['text-[var(--foreground)]', `Local:     ${date.toLocaleString()}`],
+        ['text-[var(--body)]', `Unix ms:   ${ms}`],
+        ['text-[var(--muted)]', `rand_a:    0x${randAHex} (${parseInt(randAHex, 16)})`],
+      ]
+
+      for (const [cls, text] of lines) {
+        const row = document.createElement('div')
+        row.className = cls
+        row.textContent = text
+        wrap.appendChild(row)
+      }
+      decodeOutputEl.appendChild(wrap)
+    }
+
+    function syncCodeAndAnatomy(): void {
+      const first = values[0] ?? ''
+      if (!first) return
+      renderAnatomy(first)
+      for (const slot of v7Slots) {
+        slot.textContent = first
+      }
+      if (decodeInput && !decodeInput.value.trim()) {
+        decodeInput.value = first
+        renderDecoder()
+      }
+    }
+
+    function syncRowLabels(): void {
+      if (!rowsList) return
+      const items = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-v7-row]'))
+      items.forEach((item, idx) => {
+        const isCopied = idx === copiedIndex
+        item.classList.toggle('is-copied', isCopied)
+        item.classList.toggle('copied', isCopied)
+        const copyEl = item.querySelector<HTMLElement>('[data-row-copy]')
+        if (copyEl) copyEl.textContent = isCopied ? 'Copied ✓' : 'Copy'
+      })
+    }
+
+    function createRowElement(index: number): HTMLButtonElement {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.setAttribute('role', 'listitem')
+      btn.className = 'unit-row'
+      btn.dataset.v7Row = String(index)
+      btn.setAttribute('aria-label', `Copy UUID v7 ${index + 1}`)
+
+      const code = document.createElement('code')
+      code.className = 'unit-val secret-val'
+      code.dataset.rowVal = ''
+
+      const copySpan = document.createElement('span')
+      copySpan.className = 'unit-copy'
+      copySpan.dataset.rowCopy = ''
+      copySpan.textContent = 'Copy'
+
+      btn.appendChild(code)
+      btn.appendChild(copySpan)
+      return btn
+    }
+
+    function ensureRowCount(target: number): void {
+      if (!rowsList) return
+      const existing = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-v7-row]'))
+      while (existing.length < target) {
+        const el = createRowElement(existing.length)
+        rowsList.appendChild(el)
+        existing.push(el)
+      }
+      while (existing.length > target) {
+        const last = existing.pop()
+        last?.remove()
+      }
+    }
+
+    function regenerate(announce = false): void {
+      if (!rowsList) return
+      ensureRowCount(count)
+      values = Array.from({ length: count }, () => generateUuidV7())
+      copiedIndex = -1
+      if (copiedTimer !== null) {
+        window.clearTimeout(copiedTimer)
+        copiedTimer = null
+      }
+
+      const items = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-v7-row]'))
+      items.forEach((item, idx) => {
+        const valEl = item.querySelector<HTMLElement>('[data-row-val]')
+        if (valEl) renderColoredSecret(valEl, values[idx] ?? '')
+      })
+
+      syncRowLabels()
+      syncCodeAndAnatomy()
+      if (announce) showToast('Generated new UUID v7 values')
+    }
+
+    function buildCsv(items: string[]): string {
+      const quote = (cell: string | number) => `"${String(cell).replace(/"/g, '""')}"`
+      const lines = [
+        ['uuid_v7', 'unix_ms', 'random_bits'].map(quote).join(','),
+        ...items.map((val) => {
+          const ms = parseInt(val.replace(/-/g, '').slice(0, 12), 16)
+          return [quote(val), quote(ms), quote(UUID_V7_RANDOM_BITS)].join(',')
+        }),
+      ]
+      return lines.join('\n')
+    }
+
+    function export100Csv(): void {
+      const batch = Array.from({ length: 100 }, () => generateUuidV7())
+      const blob = new Blob([buildCsv(batch)], { type: 'text/csv' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'uuid-v7.csv'
+      a.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      showToast('Exported 100 UUID v7 values', 'uuid-v7.csv')
+    }
+
+    rowsList?.addEventListener('click', async (event) => {
+      const target = event.target as HTMLElement | null
+      const row = target?.closest<HTMLButtonElement>('[data-v7-row]')
+      if (!row) return
+      const index = Number(row.dataset.v7Row)
+      const value = values[index]
+      if (!value) return
+
+      try {
+        await navigator.clipboard.writeText(value)
+        copiedIndex = index
+        if (copiedTimer !== null) window.clearTimeout(copiedTimer)
+        syncRowLabels()
+        showToast('Copied', value)
+        copiedTimer = window.setTimeout(() => {
+          copiedIndex = -1
+          syncRowLabels()
+          copiedTimer = null
+        }, 1500)
+      } catch (err) {
+        console.error('Failed to copy UUID v7:', err)
+      }
+    })
+
+    formatSelect?.addEventListener('change', () => {
+      format = formatSelect.value as UuidFormat
+      regenerate(false)
+    })
+
+    countSelect?.addEventListener('change', () => {
+      count = Number(countSelect.value) || 6
+      regenerate(false)
+    })
+
+    copyAllBtn?.addEventListener('click', async () => {
+      if (values.length === 0) return
+      try {
+        await navigator.clipboard.writeText(values.join('\n'))
+        showToast(`Copied all ${values.length} UUID v7 values`)
+      } catch (err) {
+        console.error('Failed to copy UUID v7 batch:', err)
+      }
+    })
+
+    regenBtn?.addEventListener('click', () => regenerate(true))
+    exportCsvBtn?.addEventListener('click', () => export100Csv())
+
+    decodeInput?.addEventListener('input', () => renderDecoder())
+    decodeUseFirstBtn?.addEventListener('click', () => {
+      if (decodeInput && values[0]) {
+        decodeInput.value = values[0]
+        renderDecoder()
+      }
+    })
+    decodeClearBtn?.addEventListener('click', () => {
+      if (decodeInput) {
+        decodeInput.value = ''
+        renderDecoder()
+      }
+    })
+
+    // Code block tabs + live Copy button
+    const codeCard = document.querySelector<HTMLElement>('.code-tabs-card[data-tabs-root]')
+    if (codeCard) {
+      const tabs = Array.from(codeCard.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+      const panels = Array.from(codeCard.querySelectorAll<HTMLElement>('[data-panel]'))
+
+      codeCard.addEventListener('click', (event) => {
+        const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-tab]')
+        if (!btn) return
+        const targetId = btn.dataset.tab
+        tabs.forEach((tab) => {
+          tab.setAttribute('aria-selected', tab === btn ? 'true' : 'false')
+        })
+        panels.forEach((panel) => {
+          panel.hidden = panel.dataset.panel !== targetId
+        })
+      })
+
+      copyCodeBtn?.addEventListener('click', async () => {
+        const activePanel = panels.find((panel) => !panel.hidden)
+        const text = activePanel?.textContent ?? ''
+        if (!text) return
+        try {
+          await navigator.clipboard.writeText(text)
+          if (codeCopyTimer !== null) window.clearTimeout(codeCopyTimer)
+          copyCodeBtn.textContent = 'Copied ✓'
+          showToast('Copied code snippet')
+          codeCopyTimer = window.setTimeout(() => {
+            copyCodeBtn.textContent = 'Copy'
+            codeCopyTimer = null
+          }, 1600)
+        } catch (err) {
+          console.error('Failed to copy code snippet:', err)
+        }
+      })
+    }
+
+    // Scroll-spy for sticky rail TOC
+    const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      const entries = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1) ?? ''
+          const target = id ? document.getElementById(id) : null
+          return target ? { link, target } : null
+        })
+        .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+      let activeLink: HTMLAnchorElement | null = links[0] ?? null
+      let rafId = 0
+
+      const updateToc = () => {
+        rafId = 0
+        if (entries.length === 0) return
+        let next = entries[0].link
+        for (const entry of entries) {
+          if (entry.target.getBoundingClientRect().top <= 132) {
+            next = entry.link
+          } else {
+            break
+          }
+        }
+        if (next !== activeLink) {
+          if (activeLink) {
+            activeLink.classList.remove('active')
+            activeLink.removeAttribute('aria-current')
+          }
+          next.classList.add('active')
+          next.setAttribute('aria-current', 'location')
+          activeLink = next
+        }
+      }
+
+      const scheduleToc = () => {
+        if (rafId) return
+        rafId = window.requestAnimationFrame(updateToc)
+      }
+
+      window.addEventListener('scroll', scheduleToc, { passive: true })
+      window.addEventListener('resize', scheduleToc, { passive: true })
+      updateToc()
+    }
+
+    // `R` hotkey
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'r' && event.key !== 'R') return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.matches('input, select, textarea') || target.isContentEditable)) return
+      regenerate(true)
+    })
+
+    regenerate(false)
+  </script>
+</BaseLayout>

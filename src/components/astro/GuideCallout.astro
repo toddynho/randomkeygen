@@ -1,0 +1,13 @@
+---
+export interface Props {
+  kind: 'warning' | 'success' | 'danger'
+  /** Bold colored lead-in, e.g. "Important:". */
+  label: string
+}
+
+const { kind, label } = Astro.props
+---
+
+<div class={`guide-callout guide-callout-${kind}`}>
+  <strong>{label}</strong> <slot />
+</div>

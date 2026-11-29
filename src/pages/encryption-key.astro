@@ -1,0 +1,988 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const softwareApplicationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Encryption Key Generator',
+  description:
+    'Generate cryptographically secure encryption keys for AES-128, AES-192, and AES-256. Includes initialization vectors (IVs) for CBC and GCM modes.',
+  url: 'https://randomkeygen.com/encryption-key',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  softwareVersion: '1.0',
+  author: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+  },
+  downloadUrl: 'https://randomkeygen.com/encryption-key',
+  featureList: [
+    'Cryptographically secure generation',
+    'Client-side processing',
+    'No data storage',
+    'Open source',
+    'Free to use',
+  ],
+  requirements: 'Web browser with JavaScript enabled',
+  softwareHelp: {
+    '@type': 'CreativeWork',
+    url: 'https://randomkeygen.com/encryption-key',
+  },
+}
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Encryption Key Generators', url: '/encryption' },
+  { name: 'Encryption Key Generator', url: '/encryption-key' },
+]
+
+const SIBLING_LINKS = [
+  { href: '/aes-key', label: 'AES key', blurb: '128/192/256-bit' },
+  { href: '/aes-256-key', label: 'AES-256 key', blurb: '32-byte max' },
+  { href: '/rsa-key', label: 'RSA key pairs', blurb: 'asymmetric' },
+  { href: '/hmac-key', label: 'HMAC key', blurb: 'message auth' },
+  { href: '/salt', label: 'Salt generator', blurb: 'hashing bytes' },
+]
+
+const RELATED_CARDS = [
+  {
+    href: '/aes-256-key',
+    title: 'AES-256 key generator →',
+    subtitle: 'Dedicated 256-bit symmetric keys',
+  },
+  {
+    href: '/rsa-key',
+    title: 'RSA key pair generator →',
+    subtitle: 'Asymmetric public & private keys',
+  },
+  {
+    href: '/guides/encryption-explained',
+    title: 'Encryption explained →',
+    subtitle: 'Guide · AES vs RSA, modes & IVs',
+  },
+]
+
+const defaultNodeCode = `const crypto = require('crypto');
+
+const key = Buffer.from('...', 'hex');
+const iv = Buffer.from('...', 'hex');
+
+// Encrypt (AES-256-GCM authenticated encryption)
+const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+let encrypted = cipher.update('Hello, World!', 'utf8', 'hex');
+encrypted += cipher.final('hex');
+const authTag = cipher.getAuthTag();
+
+// Decrypt
+const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+decipher.setAuthTag(authTag);
+let decrypted = decipher.update(encrypted, 'hex', 'utf8');
+decrypted += decipher.final('utf8');`
+
+const defaultPythonCode = `from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+key = bytes.fromhex('...')
+nonce = bytes.fromhex('...')[:12]  # 96-bit nonce recommended for AES-GCM
+
+aesgcm = AESGCM(key)
+ciphertext = aesgcm.encrypt(nonce, b'Hello, World!', associated_data=None)
+plaintext = aesgcm.decrypt(nonce, ciphertext, associated_data=None)`
+
+const defaultGoCode = `package main
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"encoding/hex"
+)
+
+func encrypt(plaintext []byte) ([]byte, error) {
+	key, _ := hex.DecodeString("...")
+	iv, _ := hex.DecodeString("...")
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, err
+	}
+	nonce := iv[:gcm.NonceSize()] // 12-byte GCM nonce
+	return gcm.Seal(nil, nonce, plaintext, nil), nil
+}`
+
+const defaultOpensslCode = `# Generate fresh AES-256 key & 128-bit IV locally
+openssl rand -hex 32
+openssl rand -hex 16
+
+# Encrypt a file with the current key & IV (AES-256-CBC)
+openssl enc -aes-256-cbc -in secret.txt -out secret.enc \\
+  -K ... \\
+  -iv ...`
+---
+
+<BaseLayout
+  title="Encryption Key Generator - AES Keys & IVs | RandomKeygen"
+  description="Generate cryptographically secure encryption keys for AES-128, AES-192, and AES-256. Includes initialization vectors (IVs) for CBC and GCM modes."
+  keywords={[
+    'encryption key generator',
+    'AES key',
+    'AES-256',
+    'initialization vector',
+    'IV generator',
+    'symmetric encryption',
+  ]}
+  canonical="https://randomkeygen.com/encryption-key"
+  ogTitle="Encryption Key Generator - AES Keys & IVs"
+  ogDescription="Generate cryptographically secure encryption keys for AES encryption."
+  ogUrl="https://randomkeygen.com/encryption-key"
+  schemas={[softwareApplicationSchema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <h1>Encryption Key Generator</h1>
+      <p class="lede">
+        Generate cryptographically secure keys for AES encryption. Includes paired initialization vectors (IVs) for CBC and GCM modes — created locally in your browser and never transmitted.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <!-- Main column -->
+      <div class="min-w-0">
+        <!-- Generator card -->
+        <section id="generator" class="glass card unit">
+          <!-- Inline header controls -->
+          <div class="unit-head flex-wrap">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="encryption-key-size" class="sr-only">AES key size</label>
+              <select id="encryption-key-size" class="unit-select">
+                <option value="128">AES-128 (16B)</option>
+                <option value="192">AES-192 (24B)</option>
+                <option value="256" selected>AES-256 (32B)</option>
+              </select>
+
+              <label for="encryption-key-format" class="sr-only">Encoding format</label>
+              <select id="encryption-key-format" class="unit-select">
+                <option value="hex" selected>Hex</option>
+                <option value="base64">Base64</option>
+              </select>
+
+              <label class="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[9px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 text-[13px] font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--accent)]">
+                <input id="enc-include-iv" type="checkbox" checked class="h-3.5 w-3.5 accent-[var(--accent)]" />
+                <span>Include IV</span>
+              </label>
+            </div>
+
+            <span class="spacer"></span>
+
+            <div class="flex items-center gap-2">
+              <button id="enc-copy-all" type="button" class="btn-sm">
+                Copy all
+              </button>
+              <button id="enc-regen-all" type="button" class="btn-dark">
+                ↻ Regenerate
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 pre-rendered paired Key + IV rows (0 CLS) -->
+          <ul id="enc-results" class="rows">
+            {[0, 1, 2, 3].map((i) => (
+              <li
+                data-pair-row={i}
+                class="border-b border-[var(--hairline)] last:border-b-0"
+              >
+                <!-- Key line -->
+                <div
+                  data-key-click={i}
+                  class="unit-row group !border-b-0 flex min-h-[48px] cursor-pointer items-center justify-between gap-3 py-2.5 transition-colors hover:bg-[var(--tint-hover)]"
+                >
+                  <span class="shrink-0 rounded-[6px] bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[11px] font-bold tracking-wide text-[var(--accent-strong)]">
+                    KEY
+                  </span>
+                  <code
+                    data-key-value
+                    class="secret-val min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[15px] leading-snug text-[var(--foreground)]"
+                  ></code>
+                  <div class="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      data-pair-regen={i}
+                      aria-label="Regenerate this key and IV pair"
+                      title="Regenerate key & IV pair"
+                      class="grid h-8 w-8 place-items-center rounded-[8px] text-[13px] text-[var(--muted)] transition-colors hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]"
+                    >
+                      ↻
+                    </button>
+                    <button
+                      type="button"
+                      data-key-copy={i}
+                      aria-label="Copy this encryption key"
+                      class="inline-flex h-8 min-w-[68px] items-center justify-center rounded-[8px] px-2 text-[12.5px] font-semibold text-[var(--muted-foreground)] transition-colors group-hover:text-[var(--foreground)] hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Matching IV line -->
+                <div
+                  data-iv-line
+                  data-iv-click={i}
+                  class="group flex min-h-[40px] cursor-pointer items-center justify-between gap-3 border-t border-dashed border-[var(--hairline)] bg-[var(--glass-subtle)] px-5 py-1.5 transition-colors hover:bg-[var(--tint-hover)] max-md:px-[14px]"
+                >
+                  <span class="shrink-0 rounded-[6px] bg-[var(--tint-neutral)] px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-[var(--muted)]">
+                    IV
+                  </span>
+                  <code
+                    data-iv-value
+                    class="secret-val min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[13.5px] leading-snug text-[var(--body)]"
+                  ></code>
+                  <div class="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      data-iv-regen={i}
+                      aria-label="Regenerate this IV"
+                      title="Regenerate IV only"
+                      class="grid h-7 w-8 place-items-center rounded-[7px] text-[12px] text-[var(--muted)] transition-colors hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]"
+                    >
+                      ↻
+                    </button>
+                    <button
+                      type="button"
+                      data-iv-copy={i}
+                      aria-label="Copy this initialization vector"
+                      class="inline-flex h-7 min-w-[68px] items-center justify-center rounded-[7px] px-2 text-[12px] font-semibold text-[var(--muted-foreground)] transition-colors group-hover:text-[var(--foreground)] hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]"
+                    >
+                      Copy IV
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <!-- 8-segment entropy meter footer -->
+          <div class="unit-foot meter-foot">
+            <div class="min-w-0">
+              <div id="enc-meter" class="meter" aria-hidden="true">
+                <i class="on"></i>
+                <i class="on"></i>
+                <i class="on"></i>
+                <i class="on"></i>
+                <i class="on"></i>
+                <i class="on"></i>
+                <i class="on"></i>
+                <i class="on"></i>
+              </div>
+              <div class="meter-scale">
+                <span>0</span>
+                <span>weak 40</span>
+                <span>ok 64</span>
+                <span>strong 80</span>
+                <span>128+ bits</span>
+              </div>
+            </div>
+            <div class="right">
+              <b id="enc-strength-label">AES-256</b> · <span id="enc-meter-bits">256 bits</span>
+              <small id="enc-meter-sub">32 random bytes · strongest, recommended</small>
+            </div>
+          </div>
+
+          <!-- Compact bulk export bar -->
+          <div class="unit-foot">
+            <span>
+              Click any key or IV to copy · <strong>R</strong> regenerates
+            </span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label for="enc-bulk-count" class="sr-only">Bulk key count</label>
+              <select id="enc-bulk-count" class="unit-select">
+                <option value="10" selected>10 keys</option>
+                <option value="25">25 keys</option>
+                <option value="50">50 keys</option>
+                <option value="100">100 keys</option>
+              </select>
+              <button id="enc-bulk-copy" type="button" class="btn-sm">
+                Copy All
+              </button>
+              <button id="enc-bulk-csv" type="button" class="btn-sm">
+                ⇩ CSV
+              </button>
+              <button id="enc-bulk-json" type="button" class="btn-sm">
+                ⇩ JSON
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3-up live stats cards -->
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Key strength</small>
+            <strong id="enc-stat-bits">256 bits</strong>
+            <small id="enc-stat-rounds">14 AES rounds · post-quantum headroom</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Byte length</small>
+            <strong id="enc-stat-bytes">32 bytes</strong>
+            <small id="enc-stat-chars">64 hexadecimal characters</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>IV size</small>
+            <strong id="enc-stat-iv">128 bits</strong>
+            <small id="enc-stat-iv-sub">16 bytes · 32 hex chars (slice 12B for GCM)</small>
+          </div>
+        </div>
+
+        <!-- AES key sizes ladder + GCM vs CBC comparison -->
+        <h2 id="aes-sizes">AES-128 vs AES-192 vs AES-256</h2>
+        <p class="sub">All three key sizes resist classical brute force; AES-256 adds post-quantum safety margin.</p>
+        <div class="ladder">
+          <div class="glass-lite">
+            <strong>AES-128</strong>
+            <em class="tier-good">Good</em>
+            <small>16 bytes · 10 rounds · fastest</small>
+          </div>
+          <div class="glass-lite">
+            <strong>AES-192</strong>
+            <em class="tier-good">Strong</em>
+            <small>24 bytes · 12 rounds · balanced</small>
+          </div>
+          <div class="glass-lite">
+            <strong>AES-256</strong>
+            <em class="tier-best">Best</em>
+            <small>32 bytes · 14 rounds · recommended</small>
+          </div>
+        </div>
+        <div class="glass compare">
+          <div>
+            <strong>AES-GCM (recommended)</strong>
+            <p>
+              Authenticated encryption providing both confidentiality and integrity via an authentication tag. No padding oracle risk, supports parallel hardware acceleration, and is standard in TLS 1.3 and modern APIs. Use a 96-bit (12-byte) nonce.
+            </p>
+          </div>
+          <div>
+            <strong>AES-CBC (legacy compatibility)</strong>
+            <p>
+              Widely supported across older libraries and databases, using a 128-bit (16-byte) unpredictable IV. Always pair CBC with an Encrypt-then-MAC (HMAC-SHA256) check to prevent tampering and padding oracle attacks.
+            </p>
+          </div>
+          <div class="compare-mig">
+            <b>Critical IV / nonce rule:</b> Never reuse an IV or nonce with the same encryption key. Reusing a GCM nonce reveals XORed plaintexts and lets attackers forge auth tags; always draw a fresh CSPRNG IV per message and store keys in a KMS/HSM, never in source code.
+          </div>
+        </div>
+
+        <!-- Live-synced Code Tabs -->
+        <h2 id="code">Use it in code</h2>
+        <p class="sub">Live-synced to your first generated key, IV, key size, and encoding format.</p>
+        <div class="glass code-tabs-card" data-code-tabs>
+          <div class="gen-tabs" role="tablist" aria-label="Programming language">
+            <button type="button" role="tab" data-tab="node" aria-selected="true">
+              Node.js
+            </button>
+            <button type="button" role="tab" data-tab="python" aria-selected="false">
+              Python
+            </button>
+            <button type="button" role="tab" data-tab="go" aria-selected="false">
+              Go
+            </button>
+            <button type="button" role="tab" data-tab="openssl" aria-selected="false">
+              OpenSSL
+            </button>
+            <span class="spacer"></span>
+            <button type="button" class="btn-sm bg-[var(--tint-neutral)] text-[var(--foreground)]" data-copy-code>
+              Copy
+            </button>
+          </div>
+          <pre id="enc-code-node" data-panel="node">{defaultNodeCode}</pre>
+          <pre id="enc-code-python" data-panel="python" hidden>{defaultPythonCode}</pre>
+          <pre id="enc-code-go" data-panel="go" hidden>{defaultGoCode}</pre>
+          <pre id="enc-code-openssl" data-panel="openssl" hidden>{defaultOpensslCode}</pre>
+        </div>
+
+        <!-- 3-up Related cards -->
+        <div class="related">
+          <div class="related-grid three-up">
+            {RELATED_CARDS.map((card) => (
+              <a class="glass-lite" href={card.href}>
+                <strong>{card.title}</strong>
+                <small>{card.subtitle}</small>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky right rail -->
+      <aside class="gen-rail" aria-label="Tool sidebar">
+        <div class="glass guide-toc-card">
+          <p class="guide-rail-label">ON THIS PAGE</p>
+          <nav aria-label="On this page">
+            <ol data-toc-list>
+              <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+              <li><a href="#aes-sizes">AES-128 vs 192 vs 256</a></li>
+              <li><a href="#code">Use it in code</a></li>
+            </ol>
+          </nav>
+        </div>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">OTHER ENCRYPTION KEYS</p>
+          {SIBLING_LINKS.map((item) => (
+            <a href={item.href}>
+              {item.label}
+              <span>{item.blurb}</span>
+            </a>
+          ))}
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Never reuse an IV/nonce with the same key.</b> Reusing an IV breaks semantic security — generate a fresh CSPRNG IV per message and keep keys in a KMS or secrets manager.{' '}
+          <a href="/guides/encryption-explained">Encryption explained ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div
+    id="enc-toast"
+    role="status"
+    aria-live="polite"
+    class="toast fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 whitespace-nowrap"
+  >
+    <span aria-hidden="true" class="font-bold text-[#7fe0a8]">✓</span>
+    <span data-toast-text></span>
+  </div>
+</BaseLayout>
+
+<script>
+  import { generators } from '@/lib/crypto'
+  import { renderColoredSecret } from '@/lib/syntax-color'
+
+  type KeySize = 128 | 192 | 256
+  type KeyFormat = 'hex' | 'base64'
+
+  const KEY_SIZE_INFO: Record<
+    KeySize,
+    { bytes: number; rounds: number; note: string; roundsNote: string }
+  > = {
+    128: {
+      bytes: 16,
+      rounds: 10,
+      note: '16 random bytes · fast, standard security',
+      roundsNote: '10 AES rounds · fast hardware default',
+    },
+    192: {
+      bytes: 24,
+      rounds: 12,
+      note: '24 random bytes · intermediate headroom',
+      roundsNote: '12 AES rounds · balanced margin',
+    },
+    256: {
+      bytes: 32,
+      rounds: 14,
+      note: '32 random bytes · strongest, recommended',
+      roundsNote: '14 AES rounds · post-quantum headroom',
+    },
+  }
+
+  let keySize: KeySize = 256
+  let format: KeyFormat = 'hex'
+  let includeIV = true
+  let keys: string[] = ['', '', '', '']
+  let ivs: string[] = ['', '', '', '']
+
+  const keySizeSelect = document.getElementById('encryption-key-size') as HTMLSelectElement
+  const formatSelect = document.getElementById('encryption-key-format') as HTMLSelectElement
+  const includeIvCb = document.getElementById('enc-include-iv') as HTMLInputElement
+  const copyAllBtn = document.getElementById('enc-copy-all') as HTMLButtonElement
+  const regenAllBtn = document.getElementById('enc-regen-all') as HTMLButtonElement
+
+  const pairRowEls = Array.from(document.querySelectorAll<HTMLElement>('[data-pair-row]'))
+  const ivLineEls = Array.from(document.querySelectorAll<HTMLElement>('[data-iv-line]'))
+
+  const strengthLabelEl = document.getElementById('enc-strength-label')!
+  const meterBitsEl = document.getElementById('enc-meter-bits')!
+  const meterSubEl = document.getElementById('enc-meter-sub')!
+
+  const statBitsEl = document.getElementById('enc-stat-bits')!
+  const statRoundsEl = document.getElementById('enc-stat-rounds')!
+  const statBytesEl = document.getElementById('enc-stat-bytes')!
+  const statCharsEl = document.getElementById('enc-stat-chars')!
+  const statIvSubEl = document.getElementById('enc-stat-iv-sub')!
+
+  const codeNodeEl = document.getElementById('enc-code-node')!
+  const codePythonEl = document.getElementById('enc-code-python')!
+  const codeGoEl = document.getElementById('enc-code-go')!
+  const codeOpensslEl = document.getElementById('enc-code-openssl')!
+
+  const bulkCountSelect = document.getElementById('enc-bulk-count') as HTMLSelectElement
+  const bulkCopyBtn = document.getElementById('enc-bulk-copy') as HTMLButtonElement
+  const bulkCsvBtn = document.getElementById('enc-bulk-csv') as HTMLButtonElement
+  const bulkJsonBtn = document.getElementById('enc-bulk-json') as HTMLButtonElement
+
+  const toastEl = document.getElementById('enc-toast')!
+  const toastTextEl = toastEl.querySelector<HTMLElement>('[data-toast-text]')!
+
+  let toastTimer: ReturnType<typeof setTimeout> | undefined
+  const keyCopyTimers = new Map<number, ReturnType<typeof setTimeout>>()
+  const ivCopyTimers = new Map<number, ReturnType<typeof setTimeout>>()
+
+  function flash(msg: string) {
+    clearTimeout(toastTimer)
+    toastTextEl.textContent = msg
+    toastEl.classList.remove('hidden')
+    toastTimer = setTimeout(() => {
+      toastEl.classList.add('hidden')
+    }, 1600)
+  }
+
+  function generateKey(): string {
+    const bytes = KEY_SIZE_INFO[keySize].bytes
+    return format === 'hex' ? generators.hex(bytes) : generators.base64(bytes)
+  }
+
+  function generateIV(): string {
+    return format === 'hex' ? generators.hex(16) : generators.base64(16)
+  }
+
+  function encodedCharCount(bytes: number, fmt: KeyFormat): number {
+    return fmt === 'hex' ? bytes * 2 : Math.ceil(bytes / 3) * 4
+  }
+
+  function updateReadoutAndStats() {
+    const info = KEY_SIZE_INFO[keySize]
+    const keyChars = encodedCharCount(info.bytes, format)
+    const ivChars = encodedCharCount(16, format)
+    const fmtLabel = format === 'hex' ? 'hex' : 'Base64'
+
+    strengthLabelEl.textContent = `AES-${keySize}`
+    meterBitsEl.textContent = `${keySize} bits`
+    meterSubEl.textContent = info.note
+
+    statBitsEl.textContent = `${keySize} bits`
+    statRoundsEl.textContent = info.roundsNote
+    statBytesEl.textContent = `${info.bytes} bytes`
+    statCharsEl.textContent = `${keyChars} ${fmtLabel} characters`
+    statIvSubEl.textContent = includeIV
+      ? `16 bytes · ${ivChars} ${fmtLabel} chars (slice 12B for GCM)`
+      : 'IV display hidden · enable for CBC/GCM'
+  }
+
+  function updateCodeExamples() {
+    const info = KEY_SIZE_INFO[keySize]
+    const firstKey = keys[0] || '...'
+    const firstIv = ivs[0] || '...'
+    const isHex = format === 'hex'
+
+    codeNodeEl.textContent = `const crypto = require('crypto');
+
+const key = Buffer.from('${firstKey}', '${format}');
+const iv = Buffer.from('${firstIv}', '${format}').subarray(0, 12); // 96-bit GCM nonce
+
+// Encrypt (AES-${keySize}-GCM authenticated encryption)
+const cipher = crypto.createCipheriv('aes-${keySize}-gcm', key, iv);
+let encrypted = cipher.update('Hello, World!', 'utf8', 'hex');
+encrypted += cipher.final('hex');
+const authTag = cipher.getAuthTag();
+
+// Decrypt
+const decipher = crypto.createDecipheriv('aes-${keySize}-gcm', key, iv);
+decipher.setAuthTag(authTag);
+let decrypted = decipher.update(encrypted, 'hex', 'utf8');
+decrypted += decipher.final('utf8');`
+
+    codePythonEl.textContent = isHex
+      ? `from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+key = bytes.fromhex('${firstKey}')
+nonce = bytes.fromhex('${firstIv}')[:12]  # 96-bit nonce for AES-${keySize}-GCM
+
+aesgcm = AESGCM(key)
+ciphertext = aesgcm.encrypt(nonce, b'Hello, World!', associated_data=None)
+plaintext = aesgcm.decrypt(nonce, ciphertext, associated_data=None)`
+      : `import base64
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+key = base64.b64decode('${firstKey}')
+nonce = base64.b64decode('${firstIv}')[:12]  # 96-bit nonce for AES-${keySize}-GCM
+
+aesgcm = AESGCM(key)
+ciphertext = aesgcm.encrypt(nonce, b'Hello, World!', associated_data=None)
+plaintext = aesgcm.decrypt(nonce, ciphertext, associated_data=None)`
+
+    codeGoEl.textContent = isHex
+      ? `package main
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"encoding/hex"
+)
+
+func encrypt(plaintext []byte) ([]byte, error) {
+	key, _ := hex.DecodeString("${firstKey}")
+	iv, _ := hex.DecodeString("${firstIv}")
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, err
+	}
+	nonce := iv[:gcm.NonceSize()] // 12-byte GCM nonce
+	return gcm.Seal(nil, nonce, plaintext, nil), nil
+}`
+      : `package main
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"encoding/base64"
+)
+
+func encrypt(plaintext []byte) ([]byte, error) {
+	key, _ := base64.StdEncoding.DecodeString("${firstKey}")
+	iv, _ := base64.StdEncoding.DecodeString("${firstIv}")
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, err
+	}
+	nonce := iv[:gcm.NonceSize()] // 12-byte GCM nonce
+	return gcm.Seal(nil, nonce, plaintext, nil), nil
+}`
+
+    codeOpensslEl.textContent = isHex
+      ? `# Generate fresh AES-${keySize} key & 128-bit IV locally
+openssl rand -hex ${info.bytes}
+openssl rand -hex 16
+
+# Encrypt with the current hex key & IV (AES-${keySize}-CBC)
+openssl enc -aes-${keySize}-cbc -in secret.txt -out secret.enc \\
+  -K ${firstKey} \\
+  -iv ${firstIv}`
+      : `# Generate fresh AES-${keySize} key & 128-bit IV in Base64
+openssl rand -base64 ${info.bytes}
+openssl rand -base64 16
+
+# Decode Base64 key & IV to hex for openssl enc (AES-${keySize}-CBC)
+KEY_HEX=$(printf '%s' '${firstKey}' | base64 -d | xxd -p -c 256)
+IV_HEX=$(printf '%s' '${firstIv}' | base64 -d | xxd -p -c 256)
+openssl enc -aes-${keySize}-cbc -in secret.txt -out secret.enc -K "$KEY_HEX" -iv "$IV_HEX"`
+  }
+
+  function renderPairRow(index: number) {
+    const row = pairRowEls[index]
+    if (!row) return
+    renderColoredSecret(row.querySelector<HTMLElement>('[data-key-value]')!, keys[index] ?? '')
+    renderColoredSecret(row.querySelector<HTMLElement>('[data-iv-value]')!, ivs[index] ?? '')
+  }
+
+  function generateAll() {
+    keys = Array.from({ length: 4 }, () => generateKey())
+    ivs = Array.from({ length: 4 }, () => generateIV())
+    updateReadoutAndStats()
+    for (let i = 0; i < pairRowEls.length; i++) {
+      renderPairRow(i)
+    }
+    updateCodeExamples()
+  }
+
+  async function copyKey(index: number) {
+    const row = pairRowEls[index]
+    const value = keys[index] ?? ''
+    if (!row || !value) return
+    const copyBtn = row.querySelector<HTMLButtonElement>('[data-key-copy]')!
+    try {
+      await navigator.clipboard.writeText(value)
+      clearTimeout(keyCopyTimers.get(index))
+      copyBtn.textContent = 'Copied ✓'
+      copyBtn.style.color = 'var(--accent-strong)'
+      flash(`Copied AES-${keySize} key`)
+      keyCopyTimers.set(
+        index,
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy'
+          copyBtn.style.color = ''
+        }, 1400)
+      )
+    } catch (err) {
+      console.error('Failed to copy key:', err)
+    }
+  }
+
+  async function copyIv(index: number) {
+    const row = pairRowEls[index]
+    const value = ivs[index] ?? ''
+    if (!row || !value) return
+    const copyBtn = row.querySelector<HTMLButtonElement>('[data-iv-copy]')!
+    try {
+      await navigator.clipboard.writeText(value)
+      clearTimeout(ivCopyTimers.get(index))
+      copyBtn.textContent = 'Copied ✓'
+      copyBtn.style.color = 'var(--accent-strong)'
+      flash('Copied 128-bit IV')
+      ivCopyTimers.set(
+        index,
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy IV'
+          copyBtn.style.color = ''
+        }, 1400)
+      )
+    } catch (err) {
+      console.error('Failed to copy IV:', err)
+    }
+  }
+
+  function generateBulkRecords() {
+    const count = parseInt(bulkCountSelect.value, 10)
+    return Array.from({ length: count }, () => ({
+      key: generateKey(),
+      ...(includeIV ? { iv: generateIV() } : {}),
+      bits: keySize,
+      format,
+    }))
+  }
+
+  function buildBulkCsv(
+    records: Array<{ key: string; iv?: string; bits: number; format: KeyFormat }>
+  ): string {
+    const quote = (cell: string | number) => '"' + String(cell).replace(/"/g, '""') + '"'
+    if (includeIV) {
+      return [
+        ['key', 'iv', 'bits', 'format'].map(quote).join(','),
+        ...records.map((r) => [quote(r.key), quote(r.iv ?? ''), quote(r.bits), quote(r.format)].join(',')),
+      ].join('\n')
+    }
+    return [
+      ['key', 'bits', 'format'].map(quote).join(','),
+      ...records.map((r) => [quote(r.key), quote(r.bits), quote(r.format)].join(',')),
+    ].join('\n')
+  }
+
+  function downloadBlob(content: string, mime: string, filename: string) {
+    const blob = new Blob([content], { type: mime })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  // Controls
+  keySizeSelect.addEventListener('change', () => {
+    keySize = Number(keySizeSelect.value) as KeySize
+    generateAll()
+  })
+
+  formatSelect.addEventListener('change', () => {
+    format = formatSelect.value as KeyFormat
+    generateAll()
+  })
+
+  includeIvCb.addEventListener('change', () => {
+    includeIV = includeIvCb.checked
+    for (const line of ivLineEls) {
+      line.classList.toggle('hidden', !includeIV)
+    }
+    updateReadoutAndStats()
+  })
+
+  copyAllBtn.addEventListener('click', async () => {
+    const lines = includeIV
+      ? keys.map((k, i) => `KEY=${k}\nIV=${ivs[i] ?? ''}`)
+      : keys
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'))
+      flash(includeIV ? 'Copied all 4 keys & IVs' : 'Copied all 4 keys')
+    } catch (err) {
+      console.error('Failed to copy all:', err)
+    }
+  })
+
+  regenAllBtn.addEventListener('click', () => {
+    generateAll()
+    flash('Regenerated all keys & IVs')
+  })
+
+  // Row listeners
+  for (const row of pairRowEls) {
+    const index = Number(row.dataset.pairRow)
+    const keyClickArea = row.querySelector<HTMLElement>('[data-key-click]')!
+    const ivClickArea = row.querySelector<HTMLElement>('[data-iv-click]')!
+    const pairRegenBtn = row.querySelector<HTMLButtonElement>('[data-pair-regen]')!
+    const keyCopyBtn = row.querySelector<HTMLButtonElement>('[data-key-copy]')!
+    const ivRegenBtn = row.querySelector<HTMLButtonElement>('[data-iv-regen]')!
+    const ivCopyBtn = row.querySelector<HTMLButtonElement>('[data-iv-copy]')!
+
+    pairRegenBtn.addEventListener('click', (event) => {
+      event.stopPropagation()
+      keys[index] = generateKey()
+      ivs[index] = generateIV()
+      renderPairRow(index)
+      if (index === 0) updateCodeExamples()
+    })
+
+    keyCopyBtn.addEventListener('click', (event) => {
+      event.stopPropagation()
+      copyKey(index)
+    })
+
+    keyClickArea.addEventListener('click', () => {
+      copyKey(index)
+    })
+
+    ivRegenBtn.addEventListener('click', (event) => {
+      event.stopPropagation()
+      ivs[index] = generateIV()
+      renderPairRow(index)
+      if (index === 0) updateCodeExamples()
+    })
+
+    ivCopyBtn.addEventListener('click', (event) => {
+      event.stopPropagation()
+      copyIv(index)
+    })
+
+    ivClickArea.addEventListener('click', () => {
+      copyIv(index)
+    })
+  }
+
+  // Compact bulk export
+  bulkCopyBtn.addEventListener('click', async () => {
+    const records = generateBulkRecords()
+    const text = includeIV
+      ? records.map((r) => `${r.key},${r.iv ?? ''}`).join('\n')
+      : records.map((r) => r.key).join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      flash(`Copied ${records.length} AES-${keySize} keys`)
+    } catch (err) {
+      console.error('Failed to copy bulk keys:', err)
+    }
+  })
+
+  bulkCsvBtn.addEventListener('click', () => {
+    const records = generateBulkRecords()
+    downloadBlob(buildBulkCsv(records), 'text/csv', `aes-${keySize}-keys.csv`)
+    flash(`Exported ${records.length} keys as CSV — delete after use`)
+  })
+
+  bulkJsonBtn.addEventListener('click', () => {
+    const records = generateBulkRecords()
+    downloadBlob(JSON.stringify(records, null, 2), 'application/json', `aes-${keySize}-keys.json`)
+    flash(`Exported ${records.length} keys as JSON — delete after use`)
+  })
+
+  // Code tabs + Copy button
+  for (const card of Array.from(document.querySelectorAll<HTMLElement>('[data-code-tabs]'))) {
+    const tabBtns = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+    const panels = Array.from(card.querySelectorAll<HTMLElement>('[data-panel]'))
+    const copyBtn = card.querySelector<HTMLButtonElement>('[data-copy-code]')
+    let copyTimer: ReturnType<typeof setTimeout> | undefined
+
+    for (const btn of tabBtns) {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab
+        for (const b of tabBtns) {
+          b.setAttribute('aria-selected', b === btn ? 'true' : 'false')
+        }
+        for (const panel of panels) {
+          panel.hidden = panel.dataset.panel !== target
+        }
+      })
+    }
+
+    copyBtn?.addEventListener('click', async () => {
+      const activePanel = panels.find((p) => !p.hidden)
+      const text = activePanel?.textContent ?? ''
+      if (!text) return
+      try {
+        await navigator.clipboard.writeText(text)
+        clearTimeout(copyTimer)
+        copyBtn.textContent = 'Copied ✓'
+        flash('Copied code snippet')
+        copyTimer = setTimeout(() => {
+          copyBtn.textContent = 'Copy'
+        }, 1600)
+      } catch (err) {
+        console.error('Failed to copy code:', err)
+      }
+    })
+  }
+
+  // Scroll-spy for ON THIS PAGE TOC
+  const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-list] a'))
+  const tocSections = tocLinks
+    .map((link) => {
+      const id = link.getAttribute('href')?.slice(1)
+      const el = id ? document.getElementById(id) : null
+      return el ? { link, el } : null
+    })
+    .filter((item): item is { link: HTMLAnchorElement; el: HTMLElement } => item !== null)
+
+  if (tocSections.length > 0) {
+    let rafId = 0
+    const updateToc = () => {
+      rafId = 0
+      let current = tocSections[0]
+      for (const item of tocSections) {
+        if (item.el.getBoundingClientRect().top <= 130) {
+          current = item
+        }
+      }
+      for (const item of tocSections) {
+        const isActive = item === current
+        item.link.classList.toggle('active', isActive)
+        if (isActive) {
+          item.link.setAttribute('aria-current', 'location')
+        } else {
+          item.link.removeAttribute('aria-current')
+        }
+      }
+    }
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!rafId) rafId = requestAnimationFrame(updateToc)
+      },
+      { passive: true }
+    )
+    updateToc()
+  }
+
+  // `R` hotkey when no input/select/textarea has focus
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'r' && event.key !== 'R') return
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    const target = event.target as HTMLElement | null
+    if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) {
+      return
+    }
+    generateAll()
+    flash('Regenerated all keys & IVs')
+  })
+
+  // Initial generation immediately on load
+  generateAll()
+</script>

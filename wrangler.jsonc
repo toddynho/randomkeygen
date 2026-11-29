@@ -1,0 +1,12 @@
+{
+  "name": "randomkeygen",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash",
+    "run_worker_first": ["/api/*"]
+  }
+}

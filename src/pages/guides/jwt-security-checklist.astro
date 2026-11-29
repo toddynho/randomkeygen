@@ -1,0 +1,489 @@
+---
+import GuideLayout from '@/layouts/GuideLayout.astro'
+import GuideCallout from '@/components/astro/GuideCallout.astro'
+import GuideChecklist from '@/components/astro/GuideChecklist.astro'
+import GuideCodeBlock from '@/components/astro/GuideCodeBlock.astro'
+import GuideRows from '@/components/astro/GuideRows.astro'
+
+const CHECKLIST_ITEMS = [
+  '[Critical] Enforce HTTPS Only',
+  '[Critical] Use Cryptographically Strong Secrets',
+  '[High] Set Short Token Expiration',
+  '[Critical] Validate and Specify Algorithm',
+  '[Critical] Never Store Sensitive Data in JWT',
+  '[Critical] Always Verify Token Signature',
+  '[Critical] Validate Token Expiration',
+  '[High] Validate Token Issuer (iss)',
+  '[High] Validate Token Audience (aud)',
+  "[Medium] Validate 'Not Before' Claim (nbf)",
+  '[High] Use Secure Storage Methods',
+  '[High] Use Authorization Header',
+  '[High] Implement CSRF Protection',
+  '[Medium] Configure CORS Properly',
+  '[High] Implement Refresh Token Strategy',
+  '[High] Implement Token Blacklisting',
+  '[Medium] Implement Rate Limiting',
+  '[Medium] Implement Security Logging',
+  '[Medium] Set Security Headers',
+  '[Critical] Secure Environment Configuration',
+  '[High] Use Different Secrets Per Environment',
+  '[Medium] Test Security Scenarios',
+  '[Medium] Regular Security Audits',
+  '[Medium] Document Security Decisions',
+]
+
+const cardClass = 'rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)]'
+const cardTitleClass = 'mb-2 font-semibold text-[var(--foreground)]'
+const cardListClass = 'list-disc space-y-1 pl-5 text-sm leading-6 text-[var(--body)]'
+
+const severityBadge = {
+  critical: 'bg-[var(--chip-danger-bg)] text-[var(--danger-text)] border border-[var(--chip-danger-border)]',
+  high: 'bg-[var(--orange-bg)] text-[var(--orange-text)] border border-[var(--orange-border)]',
+  medium: 'bg-[var(--warn-bg)] text-[var(--warn-strong)] border border-[var(--warn-border)]',
+} as const
+
+const toc = [
+  { id: 'critical-priorities', label: 'Critical Security Priorities' },
+  { id: 'checklist', label: 'Security Implementation Progress' },
+  { id: 'token-generation', label: 'Token Generation Security' },
+  { id: 'token-validation', label: 'Token Validation Security' },
+  { id: 'storage-transmission', label: 'Storage and Transmission Security' },
+  { id: 'application-security', label: 'Application Security' },
+  { id: 'development-testing', label: 'Development and Testing' },
+]
+
+const httpsCode = `# VULNERABLE: Never do this
+http://api.example.com/login
+
+# SECURE: Always use HTTPS
+https://api.example.com/login`
+
+const secretCode = `// SECURE: Generate strong secret
+const secret = crypto.randomBytes(32).toString('hex');
+// Result: 64-character hex string (256 bits)`
+
+const algCode = `// VULNERABLE: Accepts any algorithm
+jwt.verify(token, secret)
+
+// SECURE: Specify expected algorithm
+jwt.verify(token, secret, { algorithms: ['HS256'] })`
+
+const sigCode = `// SECURE: Proper verification
+try {
+  const decoded = jwt.verify(token, secret, { algorithms: ['HS256'] });
+  // Token is valid and verified
+} catch (error) {
+  // Invalid token - reject request
+  return res.status(401).json({ error: 'Invalid token' });
+}`
+
+const expCode = `// Expiration is automatically checked by most libraries
+// But you can also manually verify:
+if (decoded.exp && Date.now() >= decoded.exp * 1000) {
+  throw new Error('Token has expired');
+}`
+
+const issCode = `const decoded = jwt.verify(token, secret, {
+  algorithms: ['HS256'],
+  issuer: 'your-app-name',
+  audience: 'your-api'
+});`
+
+const audCode = `// Token should specify intended audience
+const payload = {
+  sub: 'user123',
+  aud: 'api.yourapp.com', // Your API endpoint
+  iss: 'yourapp.com'
+};`
+
+const nbfCode = `if (decoded.nbf && Date.now() < decoded.nbf * 1000) {
+  throw new Error('Token not yet valid');
+}`
+
+const authHeaderCode = `# SECURE: Correct way
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+
+# VULNERABLE: Never in URL
+https://api.example.com/data?token=eyJhbGc...`
+
+const csrfCode = `// Set secure cookie with CSRF protection
+res.cookie('jwt', token, {
+  httpOnly: true,
+  secure: true,
+  sameSite: 'strict'
+});`
+
+const corsCode = `# SECURE: Specific origins
+Access-Control-Allow-Origin: https://yourapp.com
+Access-Control-Allow-Credentials: true
+
+# VULNERABLE: Never with credentials
+Access-Control-Allow-Origin: *`
+
+const refreshCode = `// Access token: short-lived (15-60 minutes)
+const accessToken = jwt.sign(payload, secret, { expiresIn: '15m' });
+
+// Refresh token: longer-lived (7-30 days)
+const refreshToken = jwt.sign({ type: 'refresh' }, secret, { expiresIn: '7d' });`
+
+const blacklistCode = `// Store revoked token IDs in Redis/database
+await redis.setex('blacklist:' + jti, expTime, 'true');
+
+// Check blacklist on each request
+const isBlacklisted = await redis.get('blacklist:' + decoded.jti);`
+
+const loggingCode = `// Log security events
+logger.warn('Invalid JWT signature', { ip, userAgent, token: token.slice(0,20) });
+logger.info('Token refreshed', { userId, ip });
+logger.error('Expired token used', { userId, expired: decoded.exp });`
+
+const secHeadersCode = `Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-XSS-Protection: 1; mode=block
+Content-Security-Policy: default-src 'self'`
+
+const envConfigCode = `// VULNERABLE: Never do this
+const secret = 'mysecretkey123';
+const secret = 'hardcoded-in-repo';
+
+// SECURE: Always do this
+const secret = process.env.JWT_SECRET;
+if (!secret) throw new Error('Missing JWT_SECRET');`
+
+const envFileCode = `# Development .env
+JWT_SECRET=dev_secret_32_char_minimum_12345
+
+# Production .env
+JWT_SECRET=prod_different_secret_67890_xyz
+
+# Never reuse secrets across environments`
+
+const testCasesCode = `// Test cases to include:
+// - Expired token rejection
+// - Invalid signature detection
+// - Malformed token handling
+// - Algorithm confusion prevention
+// - Missing claims validation`
+---
+
+<GuideLayout
+  slug="jwt-security-checklist"
+  title="JWT Security Checklist - Essential Security Best Practices for Developers"
+  description="Comprehensive JWT security checklist for developers. Essential best practices, common vulnerabilities, and security configurations for secure JWT implementation."
+  keywords={['jwt security', 'jwt security checklist', 'jwt best practices', 'jwt vulnerabilities', 'jwt security guide', 'jwt secure implementation']}
+  ogTitle="JWT Security Checklist for Developers"
+  ogDescription="Essential security checklist for JWT implementation. Protect your apps with proven security practices and avoid common vulnerabilities."
+  ogUrl="https://randomkeygen.com/guides/jwt-security-checklist"
+  twitterTitle="JWT Security Checklist for Developers"
+  twitterDescription="Essential security checklist for JWT implementation. Protect your apps with proven security practices and avoid common vulnerabilities."
+  canonical="https://randomkeygen.com/guides/jwt-security-checklist"
+  toc={toc}
+>
+  <Fragment slot="header">
+    <h1>JWT Security Checklist</h1>
+    <p class="guide-deck">
+      Essential security checklist for JWT implementation. Follow these proven practices
+      to protect your applications from common JWT vulnerabilities and attacks.
+    </p>
+  </Fragment>
+
+    <h2 id="critical-priorities">Critical Security Priorities</h2>
+    <GuideRows
+      items={[
+        ['1. Always Use HTTPS', 'Never transmit JWTs over unencrypted connections'],
+        ['2. Set Short Expiration', 'Limit token lifetime to reduce attack window'],
+        ['3. Validate Everything', 'Verify signature, expiration, and all claims'],
+      ]}
+    />
+
+    <h2 id="checklist">Security Implementation Progress</h2>
+    <GuideChecklist items={CHECKLIST_ITEMS} storageKey="rk-jwt-security-checklist" />
+
+    <h2 id="token-generation">Token Generation Security</h2>
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Enforce HTTPS Only
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.critical}`}>critical</span>
+    </h3>
+    <p>Never generate, transmit, or accept JWT tokens over unencrypted HTTP connections.</p>
+    <GuideCodeBlock label="HTTPS" code={httpsCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Use Cryptographically Strong Secrets
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.critical}`}>critical</span>
+    </h3>
+    <p>Generate secrets with at least 256 bits of entropy. Never use predictable or weak secrets.</p>
+    <GuideCodeBlock label="Node.js" code={secretCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Set Short Token Expiration
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.high}`}>high</span>
+    </h3>
+    <p>Use 15-60 minutes for access tokens. Implement refresh tokens for longer sessions.</p>
+    <GuideRows
+      compact
+      items={[
+        ['Access Tokens', '15-60 minutes'],
+        ['API Tokens', '1-24 hours'],
+        ['Refresh Tokens', '7-30 days'],
+      ]}
+    />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Validate and Specify Algorithm
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.critical}`}>critical</span>
+    </h3>
+    <p>Always specify and validate the expected signing algorithm. Prevent algorithm confusion attacks.</p>
+    <GuideCodeBlock label="Node.js" code={algCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Never Store Sensitive Data in JWT
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.critical}`}>critical</span>
+    </h3>
+    <p>JWTs are encoded, not encrypted. Never include passwords, SSNs, or other sensitive information.</p>
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class={cardClass}>
+        <h4 class={cardTitleClass}>Never Include</h4>
+        <ul class={cardListClass}>
+          <li>Passwords or password hashes</li>
+          <li>Social Security Numbers</li>
+          <li>Credit card information</li>
+          <li>API secrets or keys</li>
+          <li>Personal identification numbers</li>
+        </ul>
+      </div>
+      <div class={cardClass}>
+        <h4 class={cardTitleClass}>Safe to Include</h4>
+        <ul class={cardListClass}>
+          <li>User ID (non-sequential)</li>
+          <li>Username or email</li>
+          <li>User roles and permissions</li>
+          <li>Non-sensitive metadata</li>
+          <li>Application preferences</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="token-validation">Token Validation Security</h2>
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Always Verify Token Signature
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.critical}`}>critical</span>
+    </h3>
+    <p>Never skip signature verification. This is your primary defense against token tampering.</p>
+    <GuideCodeBlock label="Node.js" code={sigCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Validate Token Expiration
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.critical}`}>critical</span>
+    </h3>
+    <p>Always check the &apos;exp&apos; claim. Expired tokens should be immediately rejected.</p>
+    <GuideCodeBlock label="Node.js" code={expCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Validate Token Issuer (iss)
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.high}`}>high</span>
+    </h3>
+    <p>Check that tokens come from expected issuers to prevent token confusion attacks.</p>
+    <GuideCodeBlock label="Node.js" code={issCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Validate Token Audience (aud)
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.high}`}>high</span>
+    </h3>
+    <p>Ensure tokens are intended for your application by validating the audience claim.</p>
+    <GuideCodeBlock label="Node.js" code={audCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Validate &apos;Not Before&apos; Claim (nbf)
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.medium}`}>medium</span>
+    </h3>
+    <p>If using nbf claim, ensure tokens are not used before their valid time.</p>
+    <GuideCodeBlock label="Node.js" code={nbfCode} />
+
+    <h2 id="storage-transmission">Storage and Transmission Security</h2>
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Use Secure Storage Methods
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.high}`}>high</span>
+    </h3>
+    <p>Store tokens in httpOnly cookies or secure storage. Avoid localStorage for sensitive tokens.</p>
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class={cardClass}>
+        <h4 class={cardTitleClass}>Secure Options</h4>
+        <ul class={cardListClass}>
+          <li>httpOnly cookies</li>
+          <li>Secure cookies</li>
+          <li>SameSite cookies</li>
+          <li>Memory (temporary)</li>
+        </ul>
+      </div>
+      <div class={cardClass}>
+        <h4 class={cardTitleClass}>Use with Caution</h4>
+        <ul class={cardListClass}>
+          <li>localStorage (XSS risk)</li>
+          <li>sessionStorage</li>
+          <li>Regular cookies</li>
+        </ul>
+      </div>
+      <div class={cardClass}>
+        <h4 class={cardTitleClass}>Never Use</h4>
+        <ul class={cardListClass}>
+          <li>URL parameters</li>
+          <li>Referer headers</li>
+          <li>Unencrypted storage</li>
+          <li>Plain text files</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Use Authorization Header
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.high}`}>high</span>
+    </h3>
+    <p>Send tokens in Authorization header with Bearer scheme, not in URL or body.</p>
+    <GuideCodeBlock label="HTTP" code={authHeaderCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Implement CSRF Protection
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.high}`}>high</span>
+    </h3>
+    <p>Use CSRF tokens or double-submit cookie pattern when storing JWTs in cookies.</p>
+    <GuideCodeBlock label="Node.js" code={csrfCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Configure CORS Properly
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.medium}`}>medium</span>
+    </h3>
+    <p>Set specific origins in CORS, never use wildcards (*) for credentials.</p>
+    <GuideCodeBlock label="HTTP headers" code={corsCode} />
+
+    <h2 id="application-security">Application Security</h2>
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Implement Refresh Token Strategy
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.high}`}>high</span>
+    </h3>
+    <p>Use refresh tokens for long-lived sessions to minimize exposure of access tokens.</p>
+    <GuideCodeBlock label="Node.js" code={refreshCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Implement Token Blacklisting
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.high}`}>high</span>
+    </h3>
+    <p>Maintain a blacklist for revoked tokens, especially for logout and security incidents.</p>
+    <GuideCodeBlock label="Node.js" code={blacklistCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Implement Rate Limiting
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.medium}`}>medium</span>
+    </h3>
+    <p>Add rate limiting to token endpoints to prevent brute force and abuse.</p>
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class={cardClass}>
+        <h4 class={cardTitleClass}>Login Endpoint</h4>
+        <ul class={cardListClass}>
+          <li>5 attempts per minute per IP</li>
+          <li>10 attempts per hour per user</li>
+          <li>Progressive delays</li>
+        </ul>
+      </div>
+      <div class={cardClass}>
+        <h4 class={cardTitleClass}>Token Refresh</h4>
+        <ul class={cardListClass}>
+          <li>10 requests per minute</li>
+          <li>Monitor for unusual patterns</li>
+          <li>Implement circuit breakers</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Implement Security Logging
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.medium}`}>medium</span>
+    </h3>
+    <p>Log security events for monitoring and incident response.</p>
+    <GuideCodeBlock label="Node.js" code={loggingCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Set Security Headers
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.medium}`}>medium</span>
+    </h3>
+    <p>Configure security headers to protect against common attacks.</p>
+    <GuideCodeBlock label="HTTP headers" code={secHeadersCode} />
+
+    <h2 id="development-testing">Development and Testing</h2>
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Secure Environment Configuration
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.critical}`}>critical</span>
+    </h3>
+    <p>Use environment variables for secrets, never hardcode in source code.</p>
+    <GuideCodeBlock label="Node.js" code={envConfigCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Use Different Secrets Per Environment
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.high}`}>high</span>
+    </h3>
+    <p>Development, staging, and production should use completely different secrets.</p>
+    <GuideCodeBlock label=".env" code={envFileCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Test Security Scenarios
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.medium}`}>medium</span>
+    </h3>
+    <p>Write tests for token validation, expiration, and attack scenarios.</p>
+    <GuideCodeBlock label="Test cases" code={testCasesCode} />
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Regular Security Audits
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.medium}`}>medium</span>
+    </h3>
+    <p>Conduct regular security reviews and dependency updates.</p>
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class={cardClass}>
+        <h4 class={cardTitleClass}>Monthly Tasks</h4>
+        <ul class={cardListClass}>
+          <li>Review token lifetimes</li>
+          <li>Check for library updates</li>
+          <li>Analyze security logs</li>
+          <li>Review access patterns</li>
+        </ul>
+      </div>
+      <div class={cardClass}>
+        <h4 class={cardTitleClass}>Quarterly Tasks</h4>
+        <ul class={cardListClass}>
+          <li>Rotate signing secrets</li>
+          <li>Security penetration testing</li>
+          <li>Update security policies</li>
+          <li>Team security training</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="flex flex-wrap items-center gap-2">
+      Document Security Decisions
+      <span class={`rounded-full px-2 py-0.5 text-11 font-bold uppercase tracking-wide ${severityBadge.medium}`}>medium</span>
+    </h3>
+    <p>Document your JWT configuration, security policies, and incident procedures.</p>
+    <ul>
+      <li>Document algorithm choices and rationale</li>
+      <li>Record token lifetime decisions</li>
+      <li>Maintain incident response procedures</li>
+      <li>Document key rotation schedule</li>
+      <li>Keep security contact information current</li>
+    </ul>
+
+    <GuideCallout kind="success" label="Keep improving:">
+      Work through the checklist above until every practice is implemented, then keep monitoring and updating.
+    </GuideCallout>
+
+    <section class="guide-related" aria-labelledby="related-tools-title">
+      <h2 id="related-tools-title">Related tools</h2>
+      <div class="guide-card-grid">
+        <a href="/jwt-secret"><strong>Generate Secure JWT Tokens →</strong><span>Create strong signing secrets locally in your browser.</span></a>
+        <a href="/guides/common-jwt-mistakes"><strong>Common JWT Mistakes →</strong><span>The most dangerous JWT implementation mistakes and how to fix them.</span></a>
+      </div>
+    </section>
+</GuideLayout>

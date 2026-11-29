@@ -1,0 +1,107 @@
+import type { APIRoute } from 'astro'
+
+// Automatically discover every static Astro page at build time.
+// Adding a new `.astro` page under `src/pages/` automatically includes it in `sitemap.xml`.
+const pageModules = import.meta.glob('./**/*.astro')
+
+const EXCLUDED_ROUTES = new Set(['/404'])
+
+// Explicit priority overrides; all other tools default to 0.8 and guides to 0.75.
+const PRIORITY_OVERRIDES: Record<string, number> = {
+  '/': 1.0,
+  '/password': 0.9,
+  '/passphrase': 0.9,
+  '/pronounceable-password': 0.9,
+  '/memorable-password': 0.9,
+  '/master-password': 0.9,
+  '/bulk-password-generator': 0.9,
+  '/password-strength': 0.9,
+  '/password-entropy-calculator': 0.9,
+  '/ai-key-generator': 0.9,
+  '/api-key': 0.9,
+  '/jwt-secret': 0.9,
+  '/env-generator': 0.9,
+  '/uuid': 0.9,
+  '/uuid-v7': 0.9,
+  '/random-string': 0.9,
+  '/hash-generator': 0.9,
+  '/encryption-key': 0.9,
+  '/diceware-password-generator': 0.85,
+  '/password-crack-time-calculator': 0.85,
+  '/guides/1password-vs-bitwarden': 0.85,
+  '/guides/apple-passwords-vs-1password': 0.85,
+  '/guides/bitwarden-vs-keepassxc': 0.85,
+  '/guides/proton-pass-vs-bitwarden': 0.85,
+  '/guides/password-manager-cryptography': 0.85,
+  '/guides/passkeys-vs-passwords': 0.85,
+  '/guides/nist-password-guidelines': 0.85,
+  '/guides/choosing-a-password-manager': 0.85,
+  '/guides/how-randomkeygen-works': 0.8,
+  '/guides/password-manager-vs-browser': 0.8,
+  '/guides/migrate-chrome-passwords-safely': 0.8,
+  '/guides/password-manager-emergency-kit': 0.8,
+  '/guides/1password-vs-proton-pass': 0.8,
+  '/guides/1password-vs-dashlane': 0.8,
+  '/credit-card-generator': 0.7,
+  '/pgp-key': 0.7,
+  '/wireguard-key': 0.7,
+  '/vapid-key': 0.7,
+  '/privacy': 0.3,
+}
+
+function fileToRoute(filePath: string): string {
+  const withoutPrefix = filePath.replace(/^\.\//, '').replace(/\.astro$/, '')
+  if (withoutPrefix === 'index') return '/'
+  if (withoutPrefix.endsWith('/index')) {
+    return `/${withoutPrefix.slice(0, -'/index'.length)}`
+  }
+  return `/${withoutPrefix}`
+}
+
+function priorityFor(route: string): number {
+  if (route in PRIORITY_OVERRIDES) return PRIORITY_OVERRIDES[route]
+  if (route.startsWith('/guides/')) return 0.7
+  return 0.8
+}
+
+function formatPriority(priority: number): string {
+  return Math.abs(priority * 10 - Math.round(priority * 10)) < 1e-9
+    ? priority.toFixed(1)
+    : priority.toFixed(2)
+}
+
+export const GET: APIRoute = () => {
+  const baseUrl = 'https://randomkeygen.com'
+  const lastmod = new Date().toISOString().slice(0, 10)
+
+  const routes = Object.keys(pageModules)
+    .map(fileToRoute)
+    .filter((route) => !EXCLUDED_ROUTES.has(route))
+    .sort((a, b) => {
+      if (a === '/') return -1
+      if (b === '/') return 1
+      return a.localeCompare(b)
+    })
+
+  const urls = routes
+    .map((route) => {
+      const locPath = route === '/' ? '' : route
+      return [
+        '  <url>',
+        `    <loc>${baseUrl}${locPath}</loc>`,
+        `    <lastmod>${lastmod}</lastmod>`,
+        '    <changefreq>monthly</changefreq>',
+        `    <priority>${formatPriority(priorityFor(route))}</priority>`,
+        '  </url>',
+      ].join('\n')
+    })
+    .join('\n')
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+
+  return new Response(xml, {
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+    },
+  })
+}

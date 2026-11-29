@@ -1,0 +1,360 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'OpenSSL rand -hex 32 Generator',
+  description:
+    'Generate the same random hex string as openssl rand -hex 32 in your browser using the Web Crypto API. Supports 16, 32, and 64 random bytes with matching OpenSSL, Python, and Node.js CLI commands.',
+  url: 'https://randomkeygen.com/openssl-rand-hex',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+}
+---
+
+<BaseLayout
+  title="OpenSSL rand -hex 32 Generator – Random Hex Strings Online | RandomKeygen"
+  description="Generate the same random hex string as openssl rand -hex 32 in your browser. 16, 32 or 64 random bytes as hexadecimal, with the matching openssl rand -hex and -base64 commands."
+  keywords={[
+    'openssl rand -hex 32',
+    'openssl rand hex',
+    'openssl rand -base64 32',
+    'random hex string generator',
+    'random hex key',
+    '64 character hex string',
+  ]}
+  canonical="https://randomkeygen.com/openssl-rand-hex"
+  ogTitle="OpenSSL rand -hex 32 Generator – Random Hex Strings Online"
+  ogDescription="Generate random hex strings like openssl rand -hex 32, with the matching OpenSSL commands."
+  ogUrl="https://randomkeygen.com/openssl-rand-hex"
+  ogImage="/og/encryption-key.png"
+  schemas={[softwareSchema]}
+>
+  <DetailSubnav
+    items={[
+      { name: 'Home', url: '/' },
+      { name: 'Encryption Key Generators', url: '/encryption' },
+      { name: 'OpenSSL rand -hex Generator', url: '/openssl-rand-hex' },
+    ]}
+    trailing="CSPRNG · 100% browser-local"
+  />
+
+  <div class="page-container pb-12" data-openssl-page>
+    <section class="gen-hero pt-5 pb-6">
+      <div class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Web Crypto · openssl rand -hex
+      </div>
+      <h1 class="mb-2.5 text-[clamp(1.85rem,3.6vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[var(--foreground)]">
+        OpenSSL rand -hex 32 Generator
+      </h1>
+      <p class="max-w-[66ch] text-16 leading-relaxed text-[var(--body)]">
+        Generate the same kind of random hexadecimal string that <code>openssl rand -hex 32</code> prints in a terminal:
+        16, 32, or 64 cryptographically random bytes encoded as hex, created locally in your browser.
+      </p>
+    </section>
+
+    <div class="gen-grid">
+      <div class="min-w-0">
+        <section class="glass unit mb-6" aria-label="OpenSSL hex generator">
+          <div class="unit-head">
+            <div class="unit-controls">
+              <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Byte length presets">
+                <button type="button" class="pill-btn" data-bytes="16">16 bytes (128-bit)</button>
+                <button type="button" class="pill-btn is-active" data-bytes="32">32 bytes (256-bit)</button>
+                <button type="button" class="pill-btn" data-bytes="64">64 bytes (512-bit)</button>
+              </div>
+              <label class="inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-[var(--body)]">
+                <input type="checkbox" id="openssl-upper" class="accent-[var(--accent)]" />
+                UPPERCASE
+              </label>
+            </div>
+            <div class="unit-actions">
+              <button type="button" id="openssl-copy-all" class="btn btn-secondary">Copy all</button>
+              <button type="button" id="openssl-regen" class="btn btn-primary">↻ Regenerate</button>
+            </div>
+          </div>
+
+          <div class="unit-rows" id="openssl-rows" role="list" aria-label="Generated random hex strings">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <button
+                type="button"
+                role="listitem"
+                class="unit-row"
+                data-hex-row={i}
+                aria-label={`Copy random hex string ${i + 1}`}
+              >
+                <code class="unit-val secret-val" data-row-val></code>
+                <span class="unit-copy" data-row-copy>Copy</span>
+              </button>
+            ))}
+          </div>
+
+          <div class="unit-foot meter-foot">
+            <div class="meter-col">
+              <div class="meter" aria-hidden="true">
+                <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i>
+                <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i>
+              </div>
+              <div class="meter-scale" aria-hidden="true">
+                <span>0</span><span>128</span><span>256</span><span>512 bits</span>
+              </div>
+            </div>
+            <div class="meter-right">
+              <b id="openssl-bits">256 bits</b> · <span id="openssl-chars">64 hex chars</span>
+              <small>Press <code>R</code> to regenerate · Click any row to copy</small>
+            </div>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Random bytes</small>
+            <strong id="stat-bytes">32 bytes</strong>
+            <small>Raw entropy from <code>crypto.getRandomValues()</code></small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Hex output</small>
+            <strong id="stat-hex">64 chars</strong>
+            <small>Two hex digits per byte (<code>0–9, a–f</code>)</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Base64 equivalent</small>
+            <strong id="stat-b64">44 chars</strong>
+            <small>Same entropy via <code>openssl rand -base64</code></small>
+          </div>
+        </div>
+
+        <h2 id="commands" class="mt-9 mb-2 text-[22px] font-bold tracking-[-0.02em]">The matching CLI commands</h2>
+        <p class="mb-4 text-15 text-[var(--body)]">
+          Both commands read <span id="cmd-bytes-inline">32</span> random bytes from a CSPRNG. Hex is shell- and URL-safe with zero escaping; Base64 is ~33% shorter.
+        </p>
+
+        <div class="space-y-3 mb-8">
+          <div class="terminal-command group flex items-center justify-between gap-3 rounded-[12px] bg-[#16181e] px-4 py-3 font-mono text-sm">
+            <code id="cmd-openssl-hex" class="flex-1 overflow-x-auto">openssl rand -hex 32</code>
+            <button type="button" data-copy-cmd="cmd-openssl-hex" class="shrink-0 text-xs text-[#b6bcc9] hover:text-white">Copy</button>
+          </div>
+          <div class="terminal-command group flex items-center justify-between gap-3 rounded-[12px] bg-[#16181e] px-4 py-3 font-mono text-sm">
+            <code id="cmd-openssl-b64" class="flex-1 overflow-x-auto">openssl rand -base64 32</code>
+            <button type="button" data-copy-cmd="cmd-openssl-b64" class="shrink-0 text-xs text-[#b6bcc9] hover:text-white">Copy</button>
+          </div>
+          <div class="terminal-command group flex items-center justify-between gap-3 rounded-[12px] bg-[#16181e] px-4 py-3 font-mono text-sm">
+            <code id="cmd-python" class="flex-1 overflow-x-auto">python3 -c "import secrets; print(secrets.token_hex(32))"</code>
+            <button type="button" data-copy-cmd="cmd-python" class="shrink-0 text-xs text-[#b6bcc9] hover:text-white">Copy</button>
+          </div>
+          <div class="terminal-command group flex items-center justify-between gap-3 rounded-[12px] bg-[#16181e] px-4 py-3 font-mono text-sm">
+            <code id="cmd-node" class="flex-1 overflow-x-auto">node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"</code>
+            <button type="button" data-copy-cmd="cmd-node" class="shrink-0 text-xs text-[#b6bcc9] hover:text-white">Copy</button>
+          </div>
+        </div>
+
+        <h2 id="what-it-does" class="mt-8 mb-3 text-[22px] font-bold tracking-[-0.02em]">What openssl rand -hex 32 does</h2>
+        <div class="glass-lite rounded-[16px] p-5 mb-8">
+          <ul class="list-disc space-y-2 pl-5 text-15 leading-relaxed text-[var(--body)]">
+            <li><code>rand</code> requests cryptographically secure pseudo-random bytes from OpenSSL&apos;s CSPRNG.</li>
+            <li><code>32</code> is the number of <strong>bytes</strong>, not characters — 32 bytes equals 256 bits of entropy.</li>
+            <li><code>-hex</code> prints each byte as two hexadecimal digits, producing a 64-character string (<code>0–9</code>, <code>a–f</code>).</li>
+            <li><code>-base64</code> encodes the exact same entropy into 44 characters (including <code>+</code>, <code>/</code>, and <code>=</code>).</li>
+            <li><code>openssl rand -hex 16</code> gives 32 hex chars (128 bits); <code>openssl rand -hex 64</code> gives 128 hex chars (512 bits).</li>
+          </ul>
+        </div>
+
+        <h2 id="usage" class="mt-8 mb-3 text-[22px] font-bold tracking-[-0.02em]">Drop-in .env examples</h2>
+        <div class="glass-lite rounded-[16px] p-5 mb-8">
+          <pre id="env-snippet" class="overflow-x-auto font-mono text-[13.5px] leading-relaxed text-[var(--foreground)]"></pre>
+        </div>
+
+        <h2 id="related" class="mt-8 mb-3 text-[22px] font-bold tracking-[-0.02em]">Related key generators</h2>
+        <div class="related">
+          <a href="/encryption-key" class="glass-lite rel-card">
+            <strong>AES Encryption Keys</strong>
+            <small>AES-128, AES-192 &amp; AES-256 keys with IVs</small>
+          </a>
+          <a href="/secret-key" class="glass-lite rel-card">
+            <strong>Secret Key Generator</strong>
+            <small>Hex, Base64 &amp; URL-safe session secrets</small>
+          </a>
+          <a href="/env-generator" class="glass-lite rel-card">
+            <strong>.env Secret Generator</strong>
+            <small>Full-stack .env bundles in one click</small>
+          </a>
+        </div>
+      </div>
+
+      <aside class="gen-rail" aria-label="Page navigation and related tools">
+        <div class="glass-lite rail-card">
+          <div class="rail-label">On this page</div>
+          <nav class="rail-toc">
+            <a href="#commands">Matching CLI commands</a>
+            <a href="#what-it-does">What openssl rand -hex 32 does</a>
+            <a href="#usage">Drop-in .env examples</a>
+            <a href="#related">Related generators</a>
+          </nav>
+        </div>
+
+        <div class="glass-lite rail-card">
+          <div class="rail-label">Hex &amp; Key Tools</div>
+          <div class="rail-sibs">
+            <a href="/aes-256-key"><strong>AES-256 Key</strong><span>256-bit hex/Base64</span></a>
+            <a href="/salt"><strong>Salt Generator</strong><span>Cryptographic salts</span></a>
+            <a href="/hmac-key"><strong>HMAC Key</strong><span>Signing secrets</span></a>
+            <a href="/nextauth-secret"><strong>NextAuth Secret</strong><span>AUTH_SECRET</span></a>
+            <a href="/webhook-secret"><strong>Webhook Secret</strong><span>whsec_ / hex</span></a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="openssl-toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    import { generators } from '@/lib/crypto'
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    let byteLen = 32
+    let uppercase = false
+    let values: string[] = []
+
+    const rows = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-hex-row]'))
+    const byteBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-bytes]'))
+    const upperInput = document.getElementById('openssl-upper') as HTMLInputElement | null
+    const bitsEl = document.getElementById('openssl-bits')
+    const charsEl = document.getElementById('openssl-chars')
+    const statBytes = document.getElementById('stat-bytes')
+    const statHex = document.getElementById('stat-hex')
+    const statB64 = document.getElementById('stat-b64')
+    const cmdBytesInline = document.getElementById('cmd-bytes-inline')
+    const cmdHex = document.getElementById('cmd-openssl-hex')
+    const cmdB64 = document.getElementById('cmd-openssl-b64')
+    const cmdPy = document.getElementById('cmd-python')
+    const cmdNode = document.getElementById('cmd-node')
+    const envSnippet = document.getElementById('env-snippet')
+    const toastEl = document.getElementById('openssl-toast')
+    let toastTimer: number | undefined
+
+    function flash(msg: string) {
+      if (!toastEl) return
+      toastEl.textContent = msg
+      toastEl.hidden = false
+      toastEl.classList.add('show')
+      window.clearTimeout(toastTimer)
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.remove('show')
+        toastEl.hidden = true
+      }, 1800)
+    }
+
+    function genOne(): string {
+      const hex = generators.hex(byteLen)
+      return uppercase ? hex.toUpperCase() : hex
+    }
+
+    function render() {
+      values = rows.map(() => genOne())
+      rows.forEach((btn, i) => {
+        const val = values[i] ?? ''
+        btn.dataset.value = val
+        const codeEl = btn.querySelector<HTMLElement>('[data-row-val]')
+        if (codeEl) renderColoredSecret(codeEl, val)
+      })
+
+      const bits = byteLen * 8
+      const chars = byteLen * 2
+      const b64Len = Math.ceil(byteLen / 3) * 4
+
+      if (bitsEl) bitsEl.textContent = `${bits} bits`
+      if (charsEl) charsEl.textContent = `${chars} hex chars`
+      if (statBytes) statBytes.textContent = `${byteLen} bytes`
+      if (statHex) statHex.textContent = `${chars} chars`
+      if (statB64) statB64.textContent = `${b64Len} chars`
+      if (cmdBytesInline) cmdBytesInline.textContent = String(byteLen)
+      if (cmdHex) cmdHex.textContent = `openssl rand -hex ${byteLen}`
+      if (cmdB64) cmdB64.textContent = `openssl rand -base64 ${byteLen}`
+      if (cmdPy) cmdPy.textContent = `python3 -c "import secrets; print(secrets.token_hex(${byteLen}))"`
+      if (cmdNode) cmdNode.textContent = `node -e "console.log(require('crypto').randomBytes(${byteLen}).toString('hex'))"`
+      if (envSnippet) {
+        envSnippet.textContent = [
+          '# Application secret',
+          `SECRET_KEY=${values[0] ?? ''}`,
+          '',
+          `# Encryption key (${byteLen} bytes = ${bits} bits)`,
+          `ENCRYPTION_KEY=${values[1] ?? ''}`,
+          '',
+          '# Webhook signing secret',
+          `WEBHOOK_SECRET=${values[2] ?? ''}`,
+        ].join('\n')
+      }
+    }
+
+    byteBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        byteLen = Number(btn.dataset.bytes) || 32
+        byteBtns.forEach((b) => b.classList.toggle('is-active', b === btn))
+        render()
+      })
+    })
+
+    upperInput?.addEventListener('change', () => {
+      uppercase = Boolean(upperInput.checked)
+      render()
+    })
+
+    document.getElementById('openssl-regen')?.addEventListener('click', () => {
+      render()
+      flash('Generated new hex strings')
+    })
+
+    document.getElementById('openssl-copy-all')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(values.join('\n'))
+        flash(`Copied ${values.length} hex strings`)
+      } catch {}
+    })
+
+    rows.forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const val = btn.dataset.value ?? ''
+        if (!val) return
+        try {
+          await navigator.clipboard.writeText(val)
+          const lbl = btn.querySelector<HTMLElement>('[data-row-copy]')
+          if (lbl) {
+            const orig = lbl.textContent
+            lbl.textContent = 'Copied!'
+            window.setTimeout(() => {
+              lbl.textContent = orig
+            }, 1200)
+          }
+          flash('Copied hex string')
+        } catch {}
+      })
+    })
+
+    document.querySelectorAll<HTMLButtonElement>('[data-copy-cmd]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const target = document.getElementById(btn.dataset.copyCmd ?? '')
+        const txt = target?.textContent?.trim() ?? ''
+        if (!txt) return
+        try {
+          await navigator.clipboard.writeText(txt)
+          flash('Copied CLI command')
+        } catch {}
+      })
+    })
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() !== 'r' || e.metaKey || e.ctrlKey || e.altKey) return
+      const tag = (e.target as HTMLElement | null)?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      render()
+      flash('Generated new hex strings')
+    })
+
+    render()
+  </script>
+</BaseLayout>

@@ -1,0 +1,665 @@
+---
+import GuideLayout from '@/layouts/GuideLayout.astro'
+import GuideCallout from '@/components/astro/GuideCallout.astro'
+import GuideCodeBlock from '@/components/astro/GuideCodeBlock.astro'
+
+const toc = [
+  { id: 'short-answer', label: 'Cloud sync vs local-first sovereignty' },
+  { id: 'cryptography-format', label: 'Cryptography and database format' },
+  { id: 'sync-conflicts', label: 'Sync architecture and conflict resolution' },
+  { id: 'browser-autofill', label: 'Browser autofill and Auto-Type' },
+  { id: 'mobile-ecosystem', label: 'Mobile ecosystem: Bitwarden vs KeePassium & KeePassDX' },
+  { id: 'cli-ssh-linux', label: 'CLI, SSH Agent, and Linux Secret Service' },
+  { id: 'backup-recovery', label: 'Backup, disaster recovery, and sharing' },
+  { id: 'decision-matrix', label: 'Decision matrix: Bitwarden vs KeePassXC' },
+  { id: 'sources', label: 'Official primary sources' },
+  { id: 'faq', label: 'Frequently asked questions' },
+]
+
+const cryptoRows = [
+  {
+    layer: 'Storage architecture',
+    bitwarden: 'Hosted zero-knowledge cloud (US/EU) or self-hosted server (Docker / Unified / Vaultwarden)',
+    keepassxc: 'Single local encrypted binary file (.kdbx, KDBX 4.0 / 4.1 format); zero built-in network calls',
+  },
+  {
+    layer: 'Key Derivation Function (KDF)',
+    bitwarden: 'Argon2id (recommended, configurable) or PBKDF2-HMAC-SHA256 (600,000 iterations)',
+    keepassxc: 'Argon2id (default for new databases) or Argon2d (tunable memory, iterations, parallelism)',
+  },
+  {
+    layer: 'Vault cipher & integrity',
+    bitwarden: 'AES-256-CBC + HMAC-SHA256 (Encrypt-then-MAC) via 512-bit Protected Symmetric Key',
+    keepassxc: 'AES-256 (CBC), ChaCha20, or Twofish-256 + HMAC-SHA256 header and block integrity',
+  },
+  {
+    layer: 'Cryptographic unlock factors',
+    bitwarden: 'Master Password (server 2FA like FIDO2/TOTP protects login to fetch the vault; WebAuthn PRF enables passkey encryption in supported clients)',
+    keepassxc: 'Composite Master Key: Master Password + optional local Key File + optional YubiKey/OnlyKey HMAC-SHA1 Challenge-Response',
+  },
+  {
+    layer: 'In-memory protection & attack surface',
+    bitwarden: 'Auto-lock timer, zero-knowledge client cache, network stack required for sync',
+    keepassxc: 'Strictly offline core, memory-cleared secret buffers, auto-lock on idle/screen lock, zero telemetry',
+  },
+  {
+    layer: 'License & auditability',
+    bitwarden: 'Open-source clients (GPL-3.0) & core server (AGPL-3.0) + annual third-party security audits',
+    keepassxc: '100% GPLv2/v3 open-source C++ desktop client + independent security audits',
+  },
+]
+
+const keyFlowCode = `# KeePassXC KDBX 4.x — Composite Master Key (all factors directly encrypt the database)
+Master Password ──────────► SHA-256 ──┐
+Local Key File (optional) ► SHA-256 ──┼──► Composite Key ──► Argon2id ──► Master Key
+YubiKey HMAC-SHA1 (opt.) ─► Response ─┘
+Master Key ──► Decrypts .kdbx payload (AES-256 / ChaCha20 / Twofish + HMAC-SHA256)
+
+# Bitwarden — Single-Secret Key Derivation + Server-Enforced Login 2FA
+Master Password + Email Salt ──► Argon2id ──► Master Key ──► HKDF-Expand ──► Stretched Key
+Stretched Key ──► Decrypts Protected Symmetric Key ──► Vault Items (AES-256-CBC + HMAC-SHA256)
+# Note: Server 2FA (FIDO2/TOTP) gates server login; offline blob security rests on Master Password + Argon2id`
+
+const cliWorkflowCode = `# KeePassXC: zero-network local CLI lookup with a key file (or YubiKey with -y)
+keepassxc-cli show -a Password -k /mnt/usb/vault.key ~/Vaults/main.kdbx "Prod/Postgres"
+
+# KeePassXC: reconcile a Syncthing/cloud conflict without losing edits
+keepassxc-cli merge -s ~/Vaults/main.kdbx ~/Vaults/main.sync-conflict-20261128.kdbx
+
+# Bitwarden CLI: pull a synced secret against cloud or self-hosted server
+export BW_SESSION="$(bw unlock --raw)"
+bw get password "Prod/Postgres"`
+
+const decisionRows = [
+  {
+    scenario: 'Seamless multi-device sync across laptop, phone, and work browser with minimal setup',
+    winner: 'Bitwarden',
+    reason: 'Item-level cloud or self-hosted sync eliminates file-conflict management and works natively on every OS.',
+  },
+  {
+    scenario: 'True offline / air-gapped vault with zero third-party servers or network sockets',
+    winner: 'KeePassXC',
+    reason: 'The entire vault is a local KDBX 4.x file you own forever, with no vendor account required.',
+  },
+  {
+    scenario: 'Cryptographic multi-factor vault encryption (Master Password + Key File + YubiKey)',
+    winner: 'KeePassXC',
+    reason: 'Composite master keys fold a hardware HMAC-SHA1 challenge-response and local key file directly into the KDF.',
+  },
+  {
+    scenario: 'Desktop non-browser applications (VPNs, remote desktop, native installers)',
+    winner: 'KeePassXC',
+    reason: 'Global Auto-Type types credentials directly into any focused desktop window without needing a browser extension.',
+  },
+  {
+    scenario: 'Linux desktop integration (freedesktop.org Secret Service + SSH Agent)',
+    winner: 'KeePassXC',
+    reason: 'Acts natively as org.freedesktop.secrets (replacing GNOME Keyring/KWallet) and auto-loads SSH keys on unlock.',
+  },
+  {
+    scenario: 'Real-time family or team credential sharing + Emergency Access',
+    winner: 'Bitwarden',
+    reason: 'Organizations, Collections, granular permissions, and timed Emergency Access work out of the box.',
+  },
+  {
+    scenario: 'Cross-platform passkey autofill across desktop browsers, iOS, and Android',
+    winner: 'Bitwarden',
+    reason: 'Unified official extensions and mobile apps sync WebAuthn passkeys without stitching together third-party mobile apps.',
+  },
+]
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: 'Bitwarden vs KeePassXC (2026): Cloud Sync vs Local-First Vaults',
+  description: 'A deep engineering comparison of Bitwarden and KeePassXC covering KDBX 4.x composite master keys and YubiKey HMAC-SHA1 vs Bitwarden Argon2id cloud/self-hosted sync, conflict resolution, KeePassXC-Browser, KeePassium/KeePassDX, Linux Secret Service, and disaster recovery.',
+  datePublished: '2026-11-28',
+  dateModified: '2026-11-28',
+  author: {
+    '@type': 'Person',
+    name: 'Todd Garland',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  mainEntityOfPage: 'https://randomkeygen.com/guides/bitwarden-vs-keepassxc',
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Is KeePassXC more secure than Bitwarden?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'KeePassXC has a smaller network attack surface because it is strictly offline and never touches a vendor server, and its composite master key lets you bind a local key file and a YubiKey HMAC-SHA1 challenge-response directly into the vault encryption key. Bitwarden is also very secure (open-source, audited, Argon2id + AES-256-CBC + HMAC-SHA256), and for many people Bitwarden reduces human error around backups, mobile syncing, and recovery. Security depends on whether you are more worried about cloud infrastructure exposure or self-managed backup and sync mistakes.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do you sync KeePassXC across desktop and mobile without corrupting the database?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Store your .kdbx file in a sync layer such as Syncthing (peer-to-peer), Nextcloud/WebDAV, or iCloud Drive, and keep any optional key file transferred manually out-of-band (never in the same cloud folder). KeePassXC uses atomic safe-saves to prevent file corruption. If two offline devices edit the vault simultaneously and create a sync-conflict copy, open the primary file and run Database > Merge from Database (or keepassxc-cli merge) to reconcile edits cleanly by entry UUID and timestamp.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What are the best mobile apps to pair with KeePassXC?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Because KeePassXC is desktop-only (Linux, macOS, Windows), mobile users pair it with KDBX 4-compatible apps: KeePassium (or Strongbox) on iOS, and KeePassDX on Android. Both support Argon2id, key files, YubiKey NFC challenge-response, and native mobile OS autofill.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Does YubiKey work differently in KeePassXC vs Bitwarden?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes, fundamentally. In KeePassXC, a YubiKey configured with HMAC-SHA1 Challenge-Response participates cryptographically in deriving the offline database decryption key—meaning an attacker who steals your .kdbx file and knows your master password still cannot decrypt it without the physical YubiKey. In Bitwarden, a YubiKey via FIDO2/WebAuthn primarily protects authentication to the Bitwarden server (though Bitwarden also supports passkey-based vault encryption via the WebAuthn PRF extension in supported clients). Always program a backup YubiKey with the same HMAC-SHA1 secret when using KeePassXC.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I use Bitwarden and KeePassXC together?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes—many security engineers run a hybrid setup. They keep day-to-day web logins, passkeys, and family-shared credentials in Bitwarden for effortless cross-device sync, while storing ultra-sensitive break-glass assets—such as Bitwarden recovery codes, TOTP backup seeds, GPG master keys, hardware wallet passphrases, and offline server root credentials—in a local, encrypted KeePassXC .kdbx database backed up to encrypted USB drives.',
+      },
+    },
+  ],
+}
+---
+
+<GuideLayout
+  slug="bitwarden-vs-keepassxc"
+  title="Bitwarden vs KeePassXC (2026): Cloud Sync vs Local-First Vaults | RandomKeygen"
+  description="Technical comparison of Bitwarden vs KeePassXC: hosted/self-hosted zero-knowledge sync vs local-first KDBX 4.x vaults, YubiKey HMAC-SHA1 composite keys, Syncthing merge conflicts, KeePassXC-Browser, KeePassium/KeePassDX, and Linux Secret Service."
+  keywords={[
+    'Bitwarden vs KeePassXC',
+    'KeePassXC vs Bitwarden',
+    'KDBX 4 encryption Argon2id',
+    'KeePassXC YubiKey challenge response',
+    'KeePassXC sync conflicts Syncthing',
+    'KeePassXC-Browser vs Bitwarden extension',
+    'KeePassium KeePassDX',
+  ]}
+  canonical="https://randomkeygen.com/guides/bitwarden-vs-keepassxc"
+  ogTitle="Bitwarden vs KeePassXC (2026): Cloud Sync vs Local-First Vaults"
+  ogDescription="Deep technical comparison of Bitwarden and KeePassXC: KDBX 4.x composite keys, sync conflict resolution, browser autofill, mobile apps, Linux Secret Service, and backups."
+  ogUrl="https://randomkeygen.com/guides/bitwarden-vs-keepassxc"
+  schemas={[articleSchema, faqSchema]}
+  toc={toc}
+>
+  <Fragment slot="header">
+    <h1>Bitwarden vs KeePassXC: Cloud Sync vs Local-First Vaults</h1>
+    <p class="guide-deck">
+      Both are open-source, independently audited, and built around Argon2id. The decision comes
+      down to one architectural question: do you want a zero-knowledge server handling real-time
+      sync, or a local encrypted <code>.kdbx</code> file you own and replicate yourself?
+    </p>
+    <div class="guide-byline">
+      <span class="guide-avatar" aria-hidden="true">TG</span>
+      <span>14 min read · <time datetime="2026-11-28">Updated November 28, 2026</time> · By <a href="https://x.com/toddo">Todd Garland</a></span>
+    </div>
+  </Fragment>
+
+  <GuideCallout kind="warning" label="Editorial independence:">
+    This guide contains zero affiliate links, zero vendor sponsorships, and zero referral fees.
+    Every technical specification below is drawn directly from the Bitwarden Security Whitepaper
+    and official KeePassXC documentation.
+  </GuideCallout>
+
+  <h2 id="short-answer">Cloud sync vs local-first sovereignty</h2>
+  <p>
+    Bitwarden and KeePassXC are the two pillars of open-source password management. Neither locks
+    your credentials behind proprietary formats, both support modern <strong>Argon2id</strong> key
+    derivation, and both let you avoid recurring subscription fees entirely. Where they diverge is
+    how much operational responsibility you want to carry:
+  </p>
+  <ul>
+    <li>
+      <strong>Choose Bitwarden</strong> if you want real-time, item-level synchronization across
+      desktop browsers, iOS, and Android out of the box—either on Bitwarden&apos;s zero-knowledge
+      cloud or your own self-hosted server—plus painless family/team sharing and cross-platform
+      passkey autofill.
+    </li>
+    <li>
+      <strong>Choose KeePassXC</strong> if you want a strictly offline, local-first{' '}
+      <code>.kdbx</code> database with zero vendor accounts, cryptographic multi-factor unlock
+      (Master Password + Key File + YubiKey HMAC-SHA1 challenge-response), desktop Auto-Type for
+      non-browser apps, and native Linux freedesktop.org Secret Service integration—and you are
+      willing to own your sync and 3-2-1 backups.
+    </li>
+  </ul>
+  <p>
+    If you are also weighing polished commercial alternatives, compare{' '}
+    <a href="/guides/1password-vs-bitwarden">1Password vs Bitwarden</a>,{' '}
+    <a href="/guides/proton-pass-vs-bitwarden">Proton Pass vs Bitwarden</a>, or step back to our{' '}
+    <a href="/guides/choosing-a-password-manager">password manager selection guide</a>.
+  </p>
+
+  <h2 id="cryptography-format">Cryptography and database format</h2>
+  <p>
+    Both applications encrypt vault contents strictly client-side using modern, authenticated
+    cryptography. Yet KeePassXC&apos;s <strong>KDBX 4.x</strong> binary format offers a subtle
+    cryptographic capability that cloud managers rarely match: true offline multi-factor encryption
+    via a <strong>Composite Master Key</strong>. For background on KDFs, salts, and AEAD vs
+    Encrypt-then-MAC, read <a href="/guides/password-manager-cryptography">password manager cryptography</a>{' '}
+    and <a href="/guides/how-password-managers-work">how password managers work</a>.
+  </p>
+
+  <div class="overflow-x-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Technical layer</th>
+          <th>Bitwarden</th>
+          <th>KeePassXC (KDBX 4.x)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {cryptoRows.map((row) => (
+          <tr>
+            <td><strong>{row.layer}</strong></td>
+            <td>{row.bitwarden}</td>
+            <td>{row.keepassxc}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <GuideCodeBlock label="Vault Key Derivation: Composite KDBX 4 vs Bitwarden" code={keyFlowCode} />
+
+  <h3>Why KeePassXC&apos;s Composite Master Key matters</h3>
+  <p>
+    In Bitwarden, enabling a YubiKey (FIDO2/WebAuthn) or TOTP protects your <em>account login</em>{' '}
+    against credential stuffing and phishing—a huge security win. However, if an attacker ever dumps
+    your encrypted Bitwarden database from the server (or steals a local encrypted cache), server-side
+    2FA is no longer in the loop; your Master Password plus Argon2id is the sole offline defense.
+    (Make sure you switch Bitwarden to Argon2id and pair it with a 5- to 6-word passphrase from our{' '}
+    <a href="/master-password">master password generator</a> or{' '}
+    <a href="/diceware-password-generator">Diceware generator</a>, verified in our{' '}
+    <a href="/password-crack-time-calculator">crack time calculator</a>.)
+  </p>
+  <p>
+    In KeePassXC, you can bind up to three cryptographic factors directly into the KDBX 4.x{' '}
+    <strong>Composite Master Key</strong> before Argon2id runs:
+  </p>
+  <ol class="list-decimal pl-6">
+    <li>
+      <strong>Master Password:</strong> A high-entropy memorized passphrase (generated via{' '}
+      <a href="/passphrase">passphrase generator</a>).
+    </li>
+    <li>
+      <strong>Key File:</strong> A separate local file (XML/binary random bytes) stored directly on
+      each trusted device and <em>never</em> placed in the same cloud folder as your <code>.kdbx</code>{' '}
+      file. If your cloud storage account is breached, the attacker only gets the <code>.kdbx</code>{' '}
+      blob and cannot even begin offline cracking without the missing 256-bit key file.
+    </li>
+    <li>
+      <strong>YubiKey / OnlyKey HMAC-SHA1 Challenge-Response:</strong> KeePassXC sends a fresh random
+      challenge stored in the KDBX header to your hardware token, receives a deterministic 20-byte
+      HMAC-SHA1 response computed inside the hardware element, and folds that response directly into
+      the encryption key. Even if an attacker steals both your <code>.kdbx</code> file and your
+      master password, offline decryption is impossible without the physical token.
+    </li>
+  </ol>
+
+  <h3>Cipher choice and Argon2id tuning</h3>
+  <p>
+    KeePassXC defaults to <strong>Argon2id</strong> (prefer Argon2id over legacy Argon2d or AES-KDF
+    for hybrid resistance against both GPU cracking and side-channel attacks) and lets you pick{' '}
+    <strong>AES-256</strong>, <strong>ChaCha20</strong>, or <strong>Twofish-256</strong>, always
+    wrapped with HMAC-SHA256 integrity verification across both headers and payload blocks. Both
+    AES-256 and ChaCha20 are rock-solid; AES-256 benefits from hardware AES-NI acceleration on modern
+    CPUs, while ChaCha20 runs fast in software on older mobile devices. Bitwarden standardizes on{' '}
+    <strong>AES-256-CBC + HMAC-SHA256</strong> with Argon2id (recommended) or 600,000-iteration
+    PBKDF2-HMAC-SHA256.
+  </p>
+
+  <h2 id="sync-conflicts">Sync architecture and conflict resolution</h2>
+  <p>
+    Syncing is where architectural philosophy turns into everyday friction—or relief.
+  </p>
+
+  <h3>Bitwarden: item-level, real-time server sync</h3>
+  <p>
+    Bitwarden synchronizes at the <strong>individual item level</strong> over HTTPS with WebSocket
+    push updates. If you update your banking password on your phone while adding a server login on
+    your laptop, both changes merge cleanly on the server without ever colliding. If you dislike
+    relying on Bitwarden&apos;s US or EU hosted cloud, you can self-host Bitwarden using official
+    Docker Compose, <strong>Bitwarden Unified</strong> (single container), or the lightweight
+    community <strong>Vaultwarden</strong> Rust server—keeping item-level sync while controlling
+    where the encrypted database lives.
+  </p>
+
+  <h3>KeePassXC: bring-your-own-sync and merge discipline</h3>
+  <p>
+    KeePassXC intentionally ships with <strong>zero built-in networking or cloud sync</strong>. Your
+    vault is just a file on disk (for example, <code>vault.kdbx</code>). To access it across machines,
+    you pair it with an external sync tool:
+  </p>
+  <ul>
+    <li>
+      <strong>Syncthing (peer-to-peer, zero cloud):</strong> The gold standard for privacy-focused
+      KeePassXC users. Encrypted peer-to-peer sync across Linux, macOS, Windows, and Android (via
+      Syncthing-Fork) with staggered file versioning enabled—no third-party server ever holds your
+      encrypted blob. (On iOS, third-party Syncthing clients like Möbius Sync work, though iCloud
+      Drive or WebDAV is simpler.)
+    </li>
+    <li>
+      <strong>Nextcloud / WebDAV:</strong> Strong choice if you already run a self-hosted Nextcloud
+      instance; works natively with desktop sync clients plus KeePassium and KeePassDX on mobile.
+    </li>
+    <li>
+      <strong>iCloud Drive / Dropbox / OneDrive:</strong> Zero server maintenance and wide mobile
+      app support. Safe <em>provided</em> your database uses Argon2id, a strong master passphrase,
+      and ideally a local key file or YubiKey kept completely out of that cloud folder.
+    </li>
+  </ul>
+  <p>
+    <strong>Handling sync conflicts cleanly:</strong> Because a <code>.kdbx</code> file is a single
+    encrypted blob, editing it on two offline devices before sync completes produces a conflict file
+    such as <code>vault.sync-conflict-20261128.kdbx</code>. Never blindly delete the conflict file.
+    KeePassXC protects against partial-write corruption using atomic safe-saves, and includes a
+    built-in UUID-aware merge engine: open your primary database and select{' '}
+    <strong>Database → Merge from Database</strong> (or run <code>keepassxc-cli merge</code>).
+    KeePassXC compares per-entry UUIDs and modification timestamps, preserves the newest edits from
+    both files, and moves older versions into each entry&apos;s revision history—zero data loss.
+  </p>
+
+  <h2 id="browser-autofill">Browser autofill and Auto-Type</h2>
+  <p>
+    How credentials get from the vault into login forms differs sharply between the two tools:
+  </p>
+  <ul>
+    <li>
+      <strong>Bitwarden browser extension:</strong> Works standalone across Chrome, Firefox, Safari,
+      Edge, Brave, and Arc without requiring the desktop app to be running. It caches your encrypted
+      vault locally, supports customizable URI match detection (base domain, host, starts with, exact,
+      regular expression), displays inline autofill overlays, and handles WebAuthn{' '}
+      <a href="/guides/passkeys-vs-passwords">passkeys</a> directly inside the browser.
+    </li>
+    <li>
+      <strong>KeePassXC-Browser (Native Messaging host):</strong> KeePassXC takes a stricter
+      privilege-separation approach. The <code>KeePassXC-Browser</code> extension (Chrome, Firefox,
+      Edge, Brave, Tor Browser—<strong>no Safari support</strong>) never holds your vault or master
+      key. Instead, it communicates with the running local KeePassXC desktop process over the
+      browser&apos;s <strong>Native Messaging</strong> IPC pipe, encrypted per browser profile with
+      NaCl/libsodium public-key cryptography. You explicitly authorize database access and approve
+      entry retrieval from the desktop app. One real-world gotcha on Linux: Flatpak or Snap sandboxed
+      browsers often break Native Messaging sockets unless you configure XDG portals or install
+      native system packages.
+    </li>
+    <li>
+      <strong>KeePassXC Global Auto-Type (the desktop superpower):</strong> Unlike browser-centric
+      managers, KeePassXC can match any active operating-system window title (a corporate VPN prompt,
+      database GUI, game launcher, or terminal window) and type your username, Tab, password, and
+      Enter on a global hotkey (e.g., <code>Ctrl+Shift+V</code>)—with zero browser extension required.
+      On Linux Wayland sessions, check your compositor&apos;s virtual-keyboard support, as Wayland&apos;s
+      security model restricts synthetic keystrokes more tightly than X11.
+    </li>
+  </ul>
+
+  <h2 id="mobile-ecosystem">Mobile ecosystem: Bitwarden vs KeePassium &amp; KeePassDX</h2>
+  <p>
+    Bitwarden delivers a single, cohesive experience across every platform: official open-source iOS
+    and Android apps with native OS AutoFill, Face ID/Touch ID/biometric unlock, passkey support,
+    and silent background sync.
+  </p>
+  <p>
+    KeePassXC has <strong>no official mobile app</strong>. Instead, you rely on the broader KDBX 4
+    open-format ecosystem—which is mature and high quality, but requires one extra setup step:
+  </p>
+  <ul>
+    <li>
+      <strong>On iOS / iPadOS — KeePassium (or Strongbox):</strong> <strong>KeePassium</strong> is
+      open-source, audited, supports KDBX 4 / Argon2id, integrates cleanly with iOS AutoFill and
+      Files providers (iCloud Drive, OneDrive, Nextcloud/WebDAV, Syncthing via Möbius Sync), and
+      supports <strong>YubiKey NFC HMAC-SHA1 challenge-response</strong> directly on iPhone. Basic
+      personal use is free; pro features (such as multiple databases or YubiKey hardware unlock
+      options) offer a one-time purchase or subscription.
+    </li>
+    <li>
+      <strong>On Android — KeePassDX:</strong> Open-source (available on F-Droid and Google Play),
+      full KDBX 4 / Argon2id support, Android Autofill + specialized Magikeyboard for legacy apps,
+      passkey provider support on modern Android, and YubiKey NFC/USB challenge-response. Pair it
+      with <strong>Syncthing-Fork</strong>, Nextcloud, or FolderSync via Android&apos;s Storage
+      Access Framework so KeePassDX itself stays completely offline with zero network permissions.
+    </li>
+  </ul>
+
+  <h2 id="cli-ssh-linux">CLI, SSH Agent, and Linux Secret Service</h2>
+  <p>
+    For Linux power users and systems engineers, KeePassXC punches far above its weight as a native
+    system secrets daemon, while Bitwarden shines in cross-platform team automation and CI/CD.
+  </p>
+
+  <GuideCodeBlock label="CLI Secret Retrieval & Merge Workflows" code={cliWorkflowCode} />
+
+  <ul>
+    <li>
+      <strong>Linux freedesktop.org Secret Service (<code>org.freedesktop.secrets</code>):</strong>{' '}
+      KeePassXC can act as your system Secret Service provider on Linux, replacing GNOME Keyring or
+      KWallet. Applications that speak libsecret—including <code>git-credential-libsecret</code>,
+      VS Code, Nextcloud Desktop, and Python&apos;s <code>keyring</code> library—store and retrieve
+      tokens directly inside a designated group in your encrypted <code>.kdbx</code> vault.
+    </li>
+    <li>
+      <strong>SSH Agent integration:</strong> KeePassXC includes a mature built-in SSH Agent client
+      (integrating with OpenSSH <code>ssh-agent</code> on Linux/macOS and Pageant/OpenSSH on Windows).
+      Store your Ed25519 or RSA private keys as attachments inside KeePassXC, configure them to load
+      automatically when the database unlocks (with optional per-use confirmation), and unload
+      automatically when the vault locks. Bitwarden has also added desktop SSH agent support, though
+      KeePassXC&apos;s local-first SSH workflow has years of Linux battle-testing.
+    </li>
+    <li>
+      <strong>CLI automation:</strong> <code>keepassxc-cli</code> runs completely locally with zero
+      network latency and supports key files and YubiKeys. Bitwarden&apos;s <code>bw</code> CLI
+      pulls live synced secrets from cloud or self-hosted vaults, and <strong>Bitwarden Secrets
+      Manager (<code>bws</code>)</strong> extends Bitwarden cleanly into headless CI/CD runners and
+      production servers.
+    </li>
+  </ul>
+
+  <h2 id="backup-recovery">Backup, disaster recovery, and sharing</h2>
+  <p>
+    With Bitwarden Cloud, automated server redundancy protects against your laptop dying tomorrow—but
+    you should still run periodic encrypted JSON exports (<strong>Password-protected</strong> rather
+    than account-restricted, so the export can be decrypted without your Bitwarden account) and
+    configure paid <strong>Emergency Access</strong> if a spouse or executor needs a structured
+    takeover path.
+  </p>
+  <p>
+    With KeePassXC, <strong>you are the site reliability engineer for your own credentials</strong>.
+    Follow four non-negotiable rules:
+  </p>
+  <ol class="list-decimal pl-6">
+    <li>
+      <strong>Follow the 3-2-1 backup rule:</strong> Keep at least 3 copies of your{' '}
+      <code>.kdbx</code> file (e.g., laptop, phone, encrypted USB drive or NAS) across 2 different
+      storage media, with 1 copy stored off-site. Enable versioned backups so an accidental deletion
+      or ransomware event cannot overwrite your only good copy.
+    </li>
+    <li>
+      <strong>Never store your Key File next to your <code>.kdbx</code>:</strong> If you upload both
+      <code>vault.kdbx</code> and <code>vault.key</code> to the same cloud folder, the key file adds
+      zero security against a cloud breach. Distribute the key file manually over USB or local network
+      and keep a separate backup copy on a labeled physical drive.
+    </li>
+    <li>
+      <strong>Always program a backup YubiKey at creation time:</strong> If you enable HMAC-SHA1
+      challenge-response, generate your own 20-byte random hex secret once and program that exact
+      secret into Slot 2 of <em>two</em> YubiKeys (one daily carry, one locked in a fireproof safe).
+      If you lose your only YubiKey without a cloned spare or recorded hex secret, your{' '}
+      <code>.kdbx</code> database is permanently unrecoverable.
+    </li>
+    <li>
+      <strong>Build a physical break-glass kit:</strong> Document your master passphrase (or split
+      recovery instructions) and backup drive location in an offline{' '}
+      <a href="/guides/password-manager-emergency-kit">password manager emergency kit</a> so you or
+      your family can recover without relying on memory alone.
+    </li>
+  </ol>
+  <p>
+    <strong>Sharing trade-off:</strong> Bitwarden handles family and team sharing effortlessly via
+    Organizations and Collections (even its free tier includes 2-person sharing). KeePassXC has no
+    server-side ACLs; sharing works best for couples or small households by maintaining a second
+    database (<code>family.kdbx</code>) synced between partners—simple for two people, impractical
+    for a 20-person company.
+  </p>
+
+  <h2 id="decision-matrix">Decision matrix: Bitwarden vs KeePassXC</h2>
+  <div class="overflow-x-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Priority / workflow</th>
+          <th>Stronger choice</th>
+          <th>Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        {decisionRows.map((row) => (
+          <tr>
+            <td>{row.scenario}</td>
+            <td><strong>{row.winner}</strong></td>
+            <td>{row.reason}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <GuideCallout kind="success" label="The hybrid pattern used by many security engineers:">
+    You do not have to treat Bitwarden and KeePassXC as mutually exclusive. Many practitioners keep
+    everyday web logins, passkeys, and household credentials in <strong>Bitwarden</strong> for
+    effortless multi-device autofill, while storing high-impact break-glass secrets—cloud root keys,
+    Bitwarden 2FA recovery codes, TOTP backup seeds, and GPG master keys—inside an offline{' '}
+    <strong>KeePassXC</strong> <code>.kdbx</code> database backed up to encrypted USB drives.
+  </GuideCallout>
+
+  <p>
+    Moving away from browser-saved passwords first? Follow our{' '}
+    <a href="/guides/migrate-chrome-passwords-safely">safe Chrome password migration guide</a>, or
+    explore sibling comparisons like <a href="/guides/1password-vs-bitwarden">1Password vs Bitwarden</a>,{' '}
+    <a href="/guides/apple-passwords-vs-1password">Apple Passwords vs 1Password</a>, and{' '}
+    <a href="/guides/1password-vs-dashlane">1Password vs Dashlane</a>.
+  </p>
+
+  <h2 id="sources">Official primary sources</h2>
+  <p>
+    Cryptographic parameters, format specifications, and platform integrations were verified against
+    official documentation as of November 2026:
+  </p>
+  <ul>
+    <li>
+      <a href="https://bitwarden.com/help/bitwarden-security-white-paper/" target="_blank" rel="noopener noreferrer">
+        Bitwarden Security Whitepaper (Vault Cryptography, Master Key, and Server Architecture)
+      </a>
+    </li>
+    <li>
+      <a href="https://bitwarden.com/help/kdf-algorithms/" target="_blank" rel="noopener noreferrer">
+        Bitwarden Help: KDF Algorithms (Argon2id and PBKDF2-SHA256)
+      </a>
+    </li>
+    <li>
+      <a href="https://keepassxc.org/docs/KeePassXC_UserGuide" target="_blank" rel="noopener noreferrer">
+        KeePassXC Official User Guide (KDBX 4, Argon2id, YubiKey Challenge-Response, Auto-Type, SSH Agent, Secret Service)
+      </a>
+    </li>
+    <li>
+      <a href="https://keepassxc.org/docs/KeePassXC_GettingStarted" target="_blank" rel="noopener noreferrer">
+        KeePassXC Getting Started Guide (Browser Integration and Database Merging)
+      </a>
+    </li>
+    <li>
+      <a href="https://keepassium.com/articles/" target="_blank" rel="noopener noreferrer">
+        KeePassium Technical Documentation (iOS KDBX 4, YubiKey NFC, Sync Providers)
+      </a>
+    </li>
+    <li>
+      <a href="https://www.keepassdx.com/" target="_blank" rel="noopener noreferrer">
+        KeePassDX Official Documentation (Android Open-Source KDBX 4 Client)
+      </a>
+    </li>
+  </ul>
+
+  <h2 id="faq">Frequently asked questions</h2>
+
+  <h3>Is KeePassXC more secure than Bitwarden?</h3>
+  <p>
+    KeePassXC has a smaller network attack surface because it is strictly offline and never touches
+    a vendor server, and its composite master key lets you bind a local key file and a YubiKey
+    HMAC-SHA1 challenge-response directly into the vault encryption key. Bitwarden is also very
+    secure (open-source, audited, Argon2id + AES-256-CBC + HMAC-SHA256), and for many people
+    Bitwarden reduces human error around backups, mobile syncing, and recovery. Security depends on
+    whether you are more worried about cloud infrastructure exposure or self-managed backup and sync
+    mistakes.
+  </p>
+
+  <h3>How do you sync KeePassXC across desktop and mobile without corrupting the database?</h3>
+  <p>
+    Store your <code>.kdbx</code> file in a sync layer such as Syncthing (peer-to-peer),
+    Nextcloud/WebDAV, or iCloud Drive, and keep any optional key file transferred manually
+    out-of-band (never in the same cloud folder). KeePassXC uses atomic safe-saves to prevent file
+    corruption. If two offline devices edit the vault simultaneously and create a sync-conflict copy,
+    open the primary file and run Database → Merge from Database (or <code>keepassxc-cli merge</code>)
+    to reconcile edits cleanly by entry UUID and timestamp.
+  </p>
+
+  <h3>What are the best mobile apps to pair with KeePassXC?</h3>
+  <p>
+    Because KeePassXC is desktop-only (Linux, macOS, Windows), mobile users pair it with KDBX
+    4-compatible apps: KeePassium (or Strongbox) on iOS, and KeePassDX on Android. Both support
+    Argon2id, key files, YubiKey NFC challenge-response, and native mobile OS autofill.
+  </p>
+
+  <h3>Does YubiKey work differently in KeePassXC vs Bitwarden?</h3>
+  <p>
+    Yes, fundamentally. In KeePassXC, a YubiKey configured with HMAC-SHA1 Challenge-Response
+    participates cryptographically in deriving the offline database decryption key—meaning an
+    attacker who steals your <code>.kdbx</code> file and knows your master password still cannot
+    decrypt it without the physical YubiKey. In Bitwarden, a YubiKey via FIDO2/WebAuthn primarily
+    protects authentication to the Bitwarden server (though Bitwarden also supports passkey-based
+    vault encryption via the WebAuthn PRF extension in supported clients). Always program a backup
+    YubiKey with the same HMAC-SHA1 secret when using KeePassXC.
+  </p>
+
+  <h3>Can I use Bitwarden and KeePassXC together?</h3>
+  <p>
+    Yes—many security engineers run a hybrid setup. They keep day-to-day web logins, passkeys, and
+    family-shared credentials in Bitwarden for effortless cross-device sync, while storing
+    ultra-sensitive break-glass assets—such as Bitwarden recovery codes, TOTP backup seeds, GPG
+    master keys, hardware wallet passphrases, and offline server root credentials—in a local,
+    encrypted KeePassXC <code>.kdbx</code> database backed up to encrypted USB drives.
+  </p>
+
+  <section class="guide-related" aria-labelledby="related-tools-title">
+    <h2 id="related-tools-title">Related tools &amp; guides</h2>
+    <p>
+      Create a high-entropy passphrase for your new Bitwarden vault or KDBX 4 database locally in
+      your browser, or explore our architecture guides.
+    </p>
+    <div class="guide-card-grid">
+      <a href="/diceware-password-generator">
+        <strong>Diceware Passphrase Generator →</strong>
+        <span>Create a 5- to 7-word random passphrase with verifiable entropy.</span>
+      </a>
+      <a href="/password-crack-time-calculator">
+        <strong>Crack Time Calculator →</strong>
+        <span>Test how Argon2id protects your master passphrase against GPU rigs.</span>
+      </a>
+      <a href="/guides/1password-vs-bitwarden">
+        <strong>1Password vs Bitwarden →</strong>
+        <span>Compare Bitwarden&apos;s Argon2id model against 1Password&apos;s 2SKD Secret Key.</span>
+      </a>
+    </div>
+  </section>
+</GuideLayout>

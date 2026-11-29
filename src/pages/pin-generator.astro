@@ -1,0 +1,63 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import PinGeneratorPageClient from '@/components/tools/passwords/PinGeneratorPageClient'
+
+const pinAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'PIN Generator',
+  description:
+    'Generate secure PINs for ATMs, banking, smartphones, and device security. 4-digit, 6-digit, or custom length PIN codes.',
+  url: 'https://randomkeygen.com/pin-generator',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  softwareVersion: '1.0',
+  author: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+  },
+  downloadUrl: 'https://randomkeygen.com/pin-generator',
+  featureList: [
+    'Cryptographically secure generation',
+    'Client-side processing',
+    'No data storage',
+    'Open source',
+    'Free to use',
+  ],
+  requirements: 'Web browser with JavaScript enabled',
+  softwareHelp: {
+    '@type': 'CreativeWork',
+    url: 'https://randomkeygen.com/pin-generator',
+  },
+}
+---
+
+<BaseLayout
+  title="PIN Generator - Secure 4-6 Digit PINs for Banking & Devices"
+  description="Generate secure PINs for ATMs, banking, smartphones, and device security. 4-digit, 6-digit, or custom length PIN codes. Instant generation."
+  keywords={[
+    'pin generator',
+    'random pin',
+    'pin code generator',
+    '4 digit pin generator',
+    '6 digit pin generator',
+    'random pin number',
+    'secure pin',
+  ]}
+  canonical="https://randomkeygen.com/pin-generator"
+  ogTitle="PIN Generator - Generate Random PIN Codes"
+  ogDescription="Create secure random PIN codes for ATMs, phones, and apps."
+  ogUrl="https://randomkeygen.com/pin-generator"
+  schemas={[pinAppSchema]}
+>
+  <PinGeneratorPageClient client:load />
+</BaseLayout>

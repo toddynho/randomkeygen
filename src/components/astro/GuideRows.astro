@@ -1,0 +1,17 @@
+---
+export interface Props {
+  items: Array<[string, string]>
+  compact?: boolean
+}
+
+const { items, compact = false } = Astro.props
+---
+
+<div class={`guide-rows${compact ? ' guide-rows-compact' : ''}`}>
+  {items.map(([term, detail]) => (
+    <div class="guide-row">
+      <code>{term}</code>
+      <span>{detail}</span>
+    </div>
+  ))}
+</div>

@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+
+const DESTINATIONS = [
+  { href: '/passwords', name: 'Password Generators', blurb: 'Strong passwords, passphrases & PINs' },
+  { href: '/developer', name: 'Developer Generators', blurb: 'API keys, JWT secrets, UUIDs & tokens' },
+  { href: '/encryption', name: 'Encryption Keys', blurb: 'AES, RSA, salts & hashing tools' },
+  { href: '/guides', name: 'Security Guides', blurb: 'Best practices for keys & credentials' },
+]
+---
+
+<BaseLayout
+  title="Page Not Found | RandomKeygen"
+  description="The page you're looking for doesn't exist or has moved. Explore RandomKeygen's local-only password, developer, and encryption generators."
+  canonical="https://randomkeygen.com/404"
+  noindex={true}
+>
+  <div class="page-container py-16">
+    <div class="glass-lite pill eyebrow mb-4">404</div>
+    <h1 class="mb-3 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Page not found</h1>
+    <p class="mb-8 max-w-[60ch] text-16 leading-relaxed text-[var(--body)]">
+      The page you&apos;re looking for doesn&apos;t exist or has moved. Everything still generates locally — try one
+      of these instead, or head back to the{' '}
+      <a href="/" class="font-semibold text-[var(--accent-strong)] transition-colors hover:text-[var(--accent)]">
+        homepage
+      </a>
+      .
+    </p>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {DESTINATIONS.map((destination) => (
+        <a href={destination.href} class="glass-lite glass-item">
+          <div class="min-w-0 flex-1">
+            <span class="card-title mb-0.5">{destination.name}</span>
+            <span class="card-desc">{destination.blurb}</span>
+          </div>
+          <span aria-hidden="true" class="shrink-0 text-[16px] text-[var(--faint)]">›</span>
+        </a>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

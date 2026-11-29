@@ -1,0 +1,1415 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import DetailSubnav from '../components/astro/DetailSubnav.astro'
+import {
+  ALPHANUMERIC,
+  calculateEntropy,
+  crackTime,
+} from '../lib/crypto'
+
+const apiKeyToolSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'API Key Generator',
+  alternateName: 'API Token Generator',
+  description:
+    'Generate random API credential strings for applications you control, with customizable prefixes, lengths, permission examples, versions, and rate-limit presets.',
+  url: 'https://randomkeygen.com/api-key',
+  applicationCategory: 'DeveloperApplication',
+  applicationSubCategory: 'API Security Tool',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  featureList: [
+    'REST, GraphQL, and OAuth prefix presets',
+    'Stripe-style prefix options (sk_live, sk_test, pk_live)',
+    'GitHub-style ghp_ prefix option',
+    'AWS-style AKIA prefix option',
+    'Custom prefix support',
+    'Configurable key length',
+    'Permission and scope configuration examples',
+    'API version and rate-limit presets',
+    'One-click copy to clipboard',
+    'Client-side generation - no server storage',
+  ],
+  keywords: [
+    'API key generator',
+    'API token generator',
+    'secret key generator',
+    'authentication token',
+    'stripe api key',
+    'github token',
+    'openai api key',
+    'aws access key',
+    'secure token generator',
+  ],
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+    availability: 'https://schema.org/InStock',
+  },
+}
+
+const apiKeyHowToSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: 'How to Generate Secure API Keys',
+  description:
+    'Step-by-step guide to generate a random API credential string for an application you control.',
+  totalTime: 'PT1M',
+  estimatedCost: {
+    '@type': 'MonetaryAmount',
+    currency: 'USD',
+    value: '0',
+  },
+  step: [
+    {
+      '@type': 'HowToStep',
+      name: 'Choose API Key Format',
+      text: 'Choose a REST, GraphQL, OAuth, platform-style, or custom prefix for your API credential.',
+    },
+    {
+      '@type': 'HowToStep',
+      name: 'Configure Key Settings',
+      text: 'Adjust the key length and encoding options (Base64 or hex) based on your security requirements.',
+    },
+    {
+      '@type': 'HowToStep',
+      name: 'Generate API Key',
+      text: "Click the generate button to create a cryptographically secure random API key using your browser's Web Crypto API.",
+    },
+    {
+      '@type': 'HowToStep',
+      name: 'Copy and Store Securely',
+      text: 'Copy the generated API key and store it securely in your environment variables or key management system. Never expose API keys in client-side code.',
+    },
+  ],
+}
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Developer Generators', url: '/developer' },
+  { name: 'API Key Generator', url: '/api-key' },
+]
+
+const DEFAULT_LENGTH = 32
+const DEFAULT_POOL_SIZE = ALPHANUMERIC.length
+const DEFAULT_ENTROPY = calculateEntropy(DEFAULT_LENGTH, DEFAULT_POOL_SIZE)
+const DEFAULT_CRACK_TIME = crackTime(DEFAULT_ENTROPY)
+
+const PERMISSION_PRESETS = [
+  {
+    name: 'Read Only',
+    scopes: ['users:read', 'posts:read', 'analytics:read'],
+    description: 'Safe for public dashboards',
+  },
+  {
+    name: 'Content Manager',
+    scopes: ['posts:read', 'posts:write', 'media:upload'],
+    description: 'Create and edit content',
+  },
+  {
+    name: 'User Admin',
+    scopes: ['users:read', 'users:write', 'users:delete'],
+    description: 'Full user management',
+  },
+  {
+    name: 'Full Access',
+    scopes: ['*:*'],
+    description: 'All permissions (admin)',
+  },
+]
+
+const INDIVIDUAL_PERMISSIONS = [
+  'users:read', 'users:write', 'users:delete',
+  'posts:read', 'posts:write', 'posts:delete',
+  'comments:read', 'comments:write', 'comments:moderate',
+  'analytics:read', 'analytics:export',
+  'payments:read', 'payments:process', 'payments:refund',
+  'media:upload', 'media:delete',
+  'webhooks:create', 'webhooks:delete',
+  'admin:settings', 'admin:audit',
+]
+
+const HOW_TO_CARDS = [
+  {
+    n: '01',
+    title: 'Pick a prefix & length',
+    body: 'Choose an environment-aware prefix like sk_live_ or api_ and at least 32 random characters (190+ bits of entropy).',
+  },
+  {
+    n: '02',
+    title: 'Store a hash, not plaintext',
+    body: 'Save only a SHA-256 hash of the key in your database, show the raw value once to the caller, and keep secrets in env vars or a vault.',
+  },
+  {
+    n: '03',
+    title: 'Scope, rate-limit & rotate',
+    body: 'Bind each key to minimal scopes, enforce per-key rate limits, and rotate keys every 90 days or immediately after staff changes.',
+  },
+]
+
+const DEFAULT_CONFIG_JSON = JSON.stringify(
+  {
+    api_key: 'sk_live_...',
+    permissions: ['users:read'],
+    rate_limit: '1000/hour',
+    api_version: 'v1',
+    created_at: 'YYYY-MM-DDTHH:mm:ss.sssZ',
+    expires_at: 'YYYY-MM-DD',
+  },
+  null,
+  2,
+)
+
+const DEFAULT_ENV_CODE = `# Store your API key in environment variables — never commit .env
+API_KEY=sk_live_...`
+
+const DEFAULT_EXPRESS_CODE = `const apiKeys = new Map([
+  ['sk_live_example', {
+    permissions: ['users:read'],
+    rate_limit: '1000/hour',
+    api_version: 'v1'
+  }]
+]);
+
+function requirePermission(requiredPermission) {
+  return (req, res, next) => {
+    const apiKey = req.headers['authorization']?.replace('Bearer ', '');
+    if (!apiKey) return res.status(401).json({ error: 'API key required' });
+
+    const keyData = apiKeys.get(apiKey);
+    if (!keyData) return res.status(401).json({ error: 'Invalid API key' });
+
+    const allowed = keyData.permissions.includes('*:*') ||
+      keyData.permissions.includes(requiredPermission);
+    if (!allowed) {
+      return res.status(403).json({ error: 'Insufficient permissions', required: requiredPermission });
+    }
+
+    req.apiKey = keyData;
+    next();
+  };
+}
+
+app.get('/users', requirePermission('users:read'), (req, res) => {
+  res.json({ users: [] });
+});`
+
+const DEFAULT_FLASK_CODE = `from functools import wraps
+from flask import request, jsonify
+
+API_KEYS = {
+    'sk_live_example': {
+        'permissions': ['users:read'],
+        'rate_limit': '1000/hour',
+        'api_version': 'v1',
+    }
+}
+
+def require_permission(required_permission):
+    def decorator(f):
+        @wraps(f)
+        def decorated(*args, **kwargs):
+            auth = request.headers.get('Authorization', '')
+            if not auth.startswith('Bearer '):
+                return jsonify({'error': 'API key required'}), 401
+
+            key_data = API_KEYS.get(auth[7:])
+            if not key_data:
+                return jsonify({'error': 'Invalid API key'}), 401
+
+            perms = key_data['permissions']
+            if '*:*' not in perms and required_permission not in perms:
+                return jsonify({'error': 'Insufficient permissions', 'required': required_permission}), 403
+
+            request.api_key_data = key_data
+            return f(*args, **kwargs)
+        return decorated
+    return decorator
+
+@app.route('/users')
+@require_permission('users:read')
+def get_users():
+    return jsonify({'users': []})`
+
+const DEFAULT_TERMINAL_CODE = `# OpenSSL with prefix
+echo "sk_live_$(openssl rand -base64 32 | tr -dc 'a-zA-Z0-9' | head -c 32)"
+
+# Python secrets module
+python3 -c "import secrets; print(f'sk_live_{secrets.token_urlsafe(24)}')"
+
+# Node.js crypto
+node -e "console.log('sk_live_' + require('crypto').randomBytes(24).toString('base64url'))"`
+---
+
+<BaseLayout
+  title="API Key Generator - Custom Prefixes & Lengths | RandomKeygen"
+  description="Generate secure API keys for REST, GraphQL, OAuth, and custom applications. Choose a prefix, length, permissions, version, and rate-limit preset."
+  keywords={[
+    'API key generator',
+    'API key permissions',
+    'API token with scopes',
+    'rate limited API keys',
+    'secret key',
+    'sk_live',
+    'authentication token',
+    'API access control',
+  ]}
+  canonical="https://randomkeygen.com/api-key"
+  ogTitle="API Key Generator - Custom Prefixes & Lengths"
+  ogDescription="Generate secure API keys for REST, GraphQL, OAuth, and custom applications with configurable prefixes and lengths."
+  ogUrl="https://randomkeygen.com/api-key"
+  schemas={[apiKeyToolSchema, apiKeyHowToSchema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <div class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="glass-lite pill eyebrow">Free · Private · Client-side</span>
+        <a
+          href="/guides/how-randomkeygen-works"
+          class="glass-lite pill text-[var(--accent-strong)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--glass-hover)]"
+        >
+          <span aria-hidden="true" class="dot"></span>
+          Generated locally — never transmitted
+        </a>
+      </div>
+      <h1>Secure API Key Generator</h1>
+      <p class="lede">
+        Generate cryptographically random API keys with environment-aware prefixes, configurable length, and scoped permission templates — built locally with Web Crypto.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="min-w-0">
+        <!-- Generator Card -->
+        <section id="generator" class="glass card unit">
+          <div class="unit-head">
+            <h3>API key</h3>
+            <select id="ak-format" class="unit-select" aria-label="Format preset">
+              <option value="stripe" selected>Stripe (sk_live)</option>
+              <option value="rest">REST API (api_)</option>
+              <option value="graphql">GraphQL (gql_)</option>
+              <option value="oauth">OAuth (oauth_)</option>
+              <option value="github">GitHub (ghp_)</option>
+              <option value="aws">AWS (AKIA)</option>
+              <option value="openai">OpenAI (sk-)</option>
+              <option value="custom">Custom (key_)</option>
+            </select>
+            <select id="ak-prefix" class="unit-select" aria-label="Key prefix">
+              <option value="sk_live" selected>sk_live</option>
+              <option value="sk_test">sk_test</option>
+              <option value="pk_live">pk_live</option>
+              <option value="api_">api_</option>
+              <option value="gql_">gql_</option>
+              <option value="oauth_">oauth_</option>
+              <option value="ghp_">ghp_</option>
+              <option value="AKIA">AKIA</option>
+              <option value="sk-">sk-</option>
+              <option value="token">token</option>
+              <option value="key">key</option>
+              <option value="key_">key_</option>
+              <option value="">No prefix</option>
+            </select>
+            <select id="ak-length" class="unit-select" aria-label="Random character length">
+              <option value="16">16 chars</option>
+              <option value="24">24 chars</option>
+              <option value="32" selected>32 chars</option>
+              <option value="48">48 chars</option>
+              <option value="64">64 chars</option>
+            </select>
+            <span class="spacer"></span>
+            <button id="ak-copy-all" type="button" class="btn-sm">Copy all</button>
+            <button id="ak-regen-all" type="button" class="btn-dark">↻ Regenerate</button>
+          </div>
+
+          <ul id="ak-rows" class="rows">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <li data-ak-row={i} class="unit-row">
+                <button
+                  type="button"
+                  data-ak-copy={i}
+                  aria-label="Copy this API key"
+                  class="flex min-w-0 flex-1 items-center justify-between gap-3 bg-transparent text-left"
+                >
+                  <code data-ak-val class="val secret-val"></code>
+                  <span data-ak-copy-label class="copy">Copy</span>
+                </button>
+                <button
+                  type="button"
+                  data-ak-regen={i}
+                  aria-label="Regenerate this API key"
+                  title="Regenerate this key"
+                  class="grid h-8 w-8 shrink-0 place-items-center rounded-[8px] bg-[var(--tint-neutral)] text-sm text-[var(--muted)] transition-colors hover:bg-[var(--glass-hover)] hover:text-[var(--accent-strong)]"
+                >
+                  ↻
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div class="unit-foot meter-foot">
+            <div>
+              <div id="ak-meter" class="meter" aria-hidden="true">
+                <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i>
+              </div>
+              <div class="meter-scale">
+                <span>0</span>
+                <span>weak 40</span>
+                <span>ok 64</span>
+                <span>strong 80</span>
+                <span>128+ bits</span>
+              </div>
+            </div>
+            <div class="right">
+              <b id="ak-strength-label">Excellent</b> · <span id="ak-entropy-bits">{DEFAULT_ENTROPY} bits</span>
+              <small id="ak-crack-time">{DEFAULT_CRACK_TIME}</small>
+            </div>
+          </div>
+
+          <div class="unit-foot">
+            <span>Click a key to copy · <b>R</b> regenerates</span>
+            <div class="flex items-center gap-2">
+              <select id="ak-bulk-qty" class="unit-select" aria-label="Bulk CSV export quantity">
+                <option value="10">10 keys</option>
+                <option value="25" selected>25 keys</option>
+                <option value="50">50 keys</option>
+                <option value="100">100 keys</option>
+              </select>
+              <button id="ak-export-csv" type="button" class="btn-sm">⇩ Export CSV</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3-up Live Stats -->
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Entropy</small>
+            <strong id="ak-stat-entropy">{DEFAULT_ENTROPY} bits</strong>
+            <small id="ak-stat-pool">{DEFAULT_POOL_SIZE}-character alphanumeric pool</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Prefix</small>
+            <strong id="ak-stat-prefix">sk_live</strong>
+            <small id="ak-stat-format">Identifies type &amp; environment</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Random chars</small>
+            <strong id="ak-stat-length">{DEFAULT_LENGTH}</strong>
+            <small id="ak-stat-total">40 chars total with prefix</small>
+          </div>
+        </div>
+
+        <!-- Anatomy -->
+        <h2 id="anatomy">Anatomy of a prefixed API key</h2>
+        <p class="sub">Your first generated value, annotated by segment.</p>
+        <div class="glass anatomy">
+          <div id="ak-anatomy-val" class="anatomy-val"></div>
+          <p id="ak-anatomy-note">
+            The <b style="color: var(--accent-strong)">environment prefix</b> lets automated secret scanners (GitHub, GitGuardian) flag accidental leaks instantly and prevents test keys from hitting production. The <b style="color: var(--syntax-symbol)">cryptographic entropy</b> segment carries all brute-force resistance — always generate it with Web Crypto or OS CSPRNG.
+          </p>
+        </div>
+
+        <!-- Use it in code -->
+        <h2 id="code">Use it in code</h2>
+        <p class="sub">One block, pick your stack — live-synced to your first generated key and configured scopes.</p>
+        <div class="glass code-tabs-card" data-ak-code-tabs>
+          <div class="gen-tabs" role="tablist" aria-label="API key code examples">
+            <button type="button" role="tab" data-tab="env" aria-selected="true">.env</button>
+            <button type="button" role="tab" data-tab="node" aria-selected="false">Node.js</button>
+            <button type="button" role="tab" data-tab="python" aria-selected="false">Python</button>
+            <button type="button" role="tab" data-tab="terminal" aria-selected="false">Terminal</button>
+            <span class="spacer"></span>
+            <button id="ak-copy-code" type="button" class="btn-sm">Copy</button>
+          </div>
+          <pre data-panel="env"><code id="ak-env-code">{DEFAULT_ENV_CODE}</code></pre>
+          <pre data-panel="node" hidden><code id="ak-express-code">{DEFAULT_EXPRESS_CODE}</code></pre>
+          <pre data-panel="python" hidden><code id="ak-flask-code">{DEFAULT_FLASK_CODE}</code></pre>
+          <pre data-panel="terminal" hidden><code id="ak-terminal-code">{DEFAULT_TERMINAL_CODE}</code></pre>
+        </div>
+
+        <!-- Platform prefix conventions -->
+        <h2 id="formats">Platform prefix conventions</h2>
+        <p class="sub">How major developer platforms structure prefixes for secret scanning and environment isolation.</p>
+        <div class="glass decision">
+          <div class="th">
+            <span>Platform</span>
+            <span>Format &amp; use</span>
+            <span>Watch out</span>
+          </div>
+          <div>
+            <b>Stripe</b>
+            <span><code>sk_live_*</code>, <code>sk_test_*</code>, <code>pk_live_*</code> — server vs browser keys</span>
+            <span class="warn">Never ship <code>sk_*</code> keys in frontend bundles</span>
+          </div>
+          <div>
+            <b>GitHub</b>
+            <span><code>ghp_*</code> personal tokens, <code>ghs_*</code> GitHub App tokens</span>
+            <span class="warn">Prefer fine-grained tokens with short expiry</span>
+          </div>
+          <div>
+            <b>AWS</b>
+            <span><code>AKIA*</code> access key ID paired with a 40-char secret key</span>
+            <span class="warn">Use IAM roles / OIDC instead of static keys where possible</span>
+          </div>
+          <div>
+            <b>OpenAI</b>
+            <span><code>sk-proj-*</code> and <code>sk-*</code> project-scoped API keys</span>
+            <span class="warn">Set monthly spend caps and per-project scopes</span>
+          </div>
+          <div>
+            <b>Custom</b>
+            <span><code>api_*</code>, <code>gql_*</code>, <code>oauth_*</code> — self-documenting app prefixes</span>
+            <span class="warn">Keep prefixes short (3–8 chars) and add 32+ random chars</span>
+          </div>
+        </div>
+
+        <!-- Test & Scope Your API Key -->
+        <h2 id="validator">Test &amp; scope your API key</h2>
+        <p class="sub">Validate format and entropy, then assemble a least-privilege permission policy.</p>
+
+        <!-- Key Validator -->
+        <div class="glass card mb-4 p-5 md:p-6">
+          <h3 class="mb-3 text-16 font-semibold">Key Format Validator</h3>
+          <div class="grid gap-5 lg:grid-cols-2">
+            <div class="min-w-0">
+              <label class="form-label" for="ak-test-input">API Key to Validate</label>
+              <input
+                id="ak-test-input"
+                type="password"
+                value=""
+                class="form-input w-full font-mono text-sm"
+                placeholder="Paste any API key or load generated key"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button id="ak-test-toggle" type="button" class="btn-dark">
+                  Use Generated Key for Testing
+                </button>
+                <button id="ak-test-reveal" type="button" class="btn-sm">
+                  Show key
+                </button>
+              </div>
+            </div>
+            <div class="min-w-0">
+              <label class="form-label">Validation Results</label>
+              <div
+                id="ak-test-results"
+                class="rounded-[10px] border border-[var(--border)] bg-[var(--glass-subtle)] p-4 font-mono text-sm"
+              >
+                <div class="text-[var(--muted)]">Click &quot;Use Generated Key&quot; or paste a key to validate</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Permissions Builder -->
+        <div class="glass card p-5 md:p-6">
+          <div class="grid gap-6 lg:grid-cols-2">
+            <div class="min-w-0">
+              <h3 class="mb-3 text-16 font-semibold">Permission Presets</h3>
+              <div class="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {PERMISSION_PRESETS.map((preset) => (
+                  <button
+                    type="button"
+                    data-ak-preset={preset.scopes.join(',')}
+                    class="glass-lite min-w-0 rounded-[12px] p-3 text-left transition-colors hover:border-[var(--accent)] hover:bg-[var(--glass-hover)]"
+                  >
+                    <div class="text-sm font-semibold">{preset.name}</div>
+                    <div class="text-xs text-[var(--muted)]">{preset.description}</div>
+                    <div class="mt-1 break-words font-mono text-xs text-[var(--accent-strong)] [overflow-wrap:anywhere]">
+                      {preset.scopes.join(', ')}
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <div class="space-y-4">
+                <h4 class="text-14 font-semibold">Individual Permissions</h4>
+                <div class="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto pr-1">
+                  {INDIVIDUAL_PERMISSIONS.map((permission) => (
+                    <label class="flex cursor-pointer items-center gap-2 text-sm">
+                      <input type="checkbox" data-ak-perm={permission} class="form-checkbox h-4 w-4" />
+                      <span class="font-mono text-xs">{permission}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <div>
+                  <label class="form-label" for="ak-custom-scope">Custom Scope</label>
+                  <div class="flex gap-2">
+                    <input
+                      id="ak-custom-scope"
+                      type="text"
+                      class="form-input min-w-0 flex-1 font-mono text-sm"
+                      placeholder="resource:action (e.g. files:download)"
+                    />
+                    <button id="ak-add-scope" type="button" class="btn-sm shrink-0">
+                      Add
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="min-w-0">
+              <h3 class="mb-3 text-16 font-semibold">Policy &amp; JSON Preview</h3>
+              <div class="mb-4 grid grid-cols-2 gap-3">
+                <div>
+                  <label class="form-label" for="ak-rate-limit">Rate Limit</label>
+                  <select id="ak-rate-limit" class="form-select w-full">
+                    <option value="100/hour">100 req/hr</option>
+                    <option value="1000/hour" selected>1,000 req/hr</option>
+                    <option value="10000/hour">10,000 req/hr</option>
+                    <option value="unlimited">Unlimited</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label" for="ak-api-version">API Version</label>
+                  <select id="ak-api-version" class="form-select w-full">
+                    <option value="v1" selected>v1 (Stable)</option>
+                    <option value="v2">v2 (Latest)</option>
+                    <option value="beta">beta (Preview)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label class="form-label">Selected Scopes</label>
+                <div
+                  id="ak-selected-perms"
+                  class="min-h-[76px] rounded-[10px] border border-[var(--border)] bg-[var(--glass-subtle)] p-3"
+                >
+                  <div class="text-sm text-[var(--muted)]">No permissions selected</div>
+                </div>
+              </div>
+
+              <div>
+                <label class="form-label">API Key Configuration</label>
+                <div class="code-block">
+                  <div class="code-block-header">
+                    <span class="font-mono text-xs">api-key-policy.json</span>
+                    <button id="ak-copy-config" type="button" class="btn-sm">
+                      Copy
+                    </button>
+                  </div>
+                  <div class="code-block-content">
+                    <pre><code id="ak-config-code">{DEFAULT_CONFIG_JSON}</code></pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- How-To 3 Steps -->
+        <h2 id="how-to">How to create and store API keys</h2>
+        <p class="sub">Three habits that prevent most API credential leaks.</p>
+        <div class="steps">
+          {HOW_TO_CARDS.map((step) => (
+            <div class="glass step">
+              <div class="step-n">{step.n}</div>
+              <strong>{step.title}</strong>
+              <small>{step.body}</small>
+            </div>
+          ))}
+        </div>
+
+        <!-- 3-up Related Cards -->
+        <div class="related">
+          <div class="related-grid three-up">
+            <a class="glass-lite" href="/jwt-secret">
+              <strong>JWT secret generator →</strong>
+              <small>HS256, HS384 &amp; HS512 signing keys</small>
+            </a>
+            <a class="glass-lite" href="/oauth-token">
+              <strong>OAuth token generator →</strong>
+              <small>Access tokens &amp; client secrets</small>
+            </a>
+            <a class="glass-lite" href="/guides/api-key-best-practices">
+              <strong>API key best practices →</strong>
+              <small>Guide · storage, scoping &amp; rotation</small>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Right Rail -->
+      <aside class="gen-rail" aria-label="Tool sidebar">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-ak-toc>
+          <div class="guide-rail-label">ON THIS PAGE</div>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+            <li><a href="#anatomy">Anatomy</a></li>
+            <li><a href="#code">Use it in code</a></li>
+            <li><a href="#formats">Platform formats</a></li>
+            <li><a href="#validator">Test &amp; scope</a></li>
+            <li><a href="#how-to">How to store</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <div class="guide-rail-label">OTHER DEVELOPER KEYS</div>
+          <a href="/jwt-secret">JWT Secret<span>HS256–512</span></a>
+          <a href="/oauth-token">OAuth Token<span>access &amp; client</span></a>
+          <a href="/ai-key-generator">AI Key Generator<span>OpenAI, Anthropic</span></a>
+          <a href="/uuid">UUID Generator<span>RFC 4122 v4</span></a>
+          <a href="/random-string">Random String<span>custom charset</span></a>
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Never commit API keys to git.</b> Store credentials in environment variables or a secrets manager, hash them at rest, and rotate every 90 days.{' '}
+          <a href="/guides/api-key-best-practices">API key best practices ›</a>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Toast -->
+    <div
+      id="ak-toast"
+      role="status"
+      aria-live="polite"
+      class="fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 whitespace-nowrap rounded-full border border-white/12 bg-[rgba(22,24,30,0.94)] px-[18px] py-2.5 text-14 font-medium text-white shadow-[0_10px_32px_rgba(0,0,0,0.28)] backdrop-blur-md"
+    >
+      <span class="inline-flex items-center gap-2">
+        <span aria-hidden="true" class="font-bold text-[#7fe0a8]">✓</span>
+        <span data-toast-text></span>
+      </span>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import {
+    generators,
+    calculateEntropy,
+    crackTime,
+    ALPHANUMERIC,
+  } from '@/lib/crypto'
+  import { renderColoredSecret } from '@/lib/syntax-color'
+
+  const FORMAT_PREFIXES: Record<string, string> = {
+    stripe: 'sk_live',
+    rest: 'api_',
+    graphql: 'gql_',
+    oauth: 'oauth_',
+    github: 'ghp_',
+    aws: 'AKIA',
+    openai: 'sk-',
+    custom: 'key_',
+  }
+
+  const PREFIX_LABELS: Record<string, string> = {
+    sk_live: 'Stripe live secret convention',
+    sk_test: 'Stripe test mode convention',
+    pk_live: 'Stripe publishable key convention',
+    api_: 'REST API credential prefix',
+    gql_: 'GraphQL API credential prefix',
+    oauth_: 'OAuth bearer token prefix',
+    ghp_: 'GitHub personal access token',
+    AKIA: 'AWS IAM access key ID',
+    'sk-': 'OpenAI secret key prefix',
+    token: 'Generic token prefix',
+    key: 'Generic key prefix',
+    key_: 'Custom application prefix',
+    '': 'Unprefixed random secret',
+  }
+
+  let apiFormat = 'stripe'
+  let prefix = 'sk_live'
+  let length = 32
+  let values: string[] = Array.from({ length: 5 }, () => '')
+  let testUsingGenerated = false
+  let selectedPermissions: string[] = []
+  let rateLimit = '1000/hour'
+  let apiVersion = 'v1'
+
+  const formatSelect = document.getElementById('ak-format') as HTMLSelectElement | null
+  const prefixSelect = document.getElementById('ak-prefix') as HTMLSelectElement | null
+  const lengthSelect = document.getElementById('ak-length') as HTMLSelectElement | null
+  const copyAllBtn = document.getElementById('ak-copy-all') as HTMLButtonElement | null
+  const regenAllBtn = document.getElementById('ak-regen-all') as HTMLButtonElement | null
+  const bulkQtySelect = document.getElementById('ak-bulk-qty') as HTMLSelectElement | null
+  const exportCsvBtn = document.getElementById('ak-export-csv') as HTMLButtonElement | null
+  const rowsContainer = document.getElementById('ak-rows')
+  const meterEl = document.getElementById('ak-meter')
+  const strengthLabelEl = document.getElementById('ak-strength-label')
+  const entropyBitsEl = document.getElementById('ak-entropy-bits')
+  const crackTimeEl = document.getElementById('ak-crack-time')
+  const statEntropyEl = document.getElementById('ak-stat-entropy')
+  const statPrefixEl = document.getElementById('ak-stat-prefix')
+  const statFormatEl = document.getElementById('ak-stat-format')
+  const statLengthEl = document.getElementById('ak-stat-length')
+  const statTotalEl = document.getElementById('ak-stat-total')
+  const anatomyValEl = document.getElementById('ak-anatomy-val')
+  const testInput = document.getElementById('ak-test-input') as HTMLInputElement | null
+  const testToggleBtn = document.getElementById('ak-test-toggle') as HTMLButtonElement | null
+  const testRevealBtn = document.getElementById('ak-test-reveal') as HTMLButtonElement | null
+  const testResultsEl = document.getElementById('ak-test-results')
+  const customScopeInput = document.getElementById('ak-custom-scope') as HTMLInputElement | null
+  const addScopeBtn = document.getElementById('ak-add-scope') as HTMLButtonElement | null
+  const rateLimitSelect = document.getElementById('ak-rate-limit') as HTMLSelectElement | null
+  const apiVersionSelect = document.getElementById('ak-api-version') as HTMLSelectElement | null
+  const selectedPermsEl = document.getElementById('ak-selected-perms')
+  const configCodeEl = document.getElementById('ak-config-code')
+  const copyConfigBtn = document.getElementById('ak-copy-config') as HTMLButtonElement | null
+  const envCodeEl = document.getElementById('ak-env-code')
+  const expressCodeEl = document.getElementById('ak-express-code')
+  const flaskCodeEl = document.getElementById('ak-flask-code')
+  const terminalCodeEl = document.getElementById('ak-terminal-code')
+  const copyCodeBtn = document.getElementById('ak-copy-code') as HTMLButtonElement | null
+  const codeTabsRoot = document.querySelector<HTMLElement>('[data-ak-code-tabs]')
+  const toastEl = document.getElementById('ak-toast')
+  const toastTextEl = toastEl?.querySelector<HTMLElement>('[data-toast-text]') ?? null
+
+  let toastTimer: number | undefined
+  function flash(msg: string) {
+    if (!toastEl) return
+    window.clearTimeout(toastTimer)
+    if (toastTextEl) toastTextEl.textContent = msg
+    toastEl.classList.remove('hidden')
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.add('hidden')
+    }, 1500)
+  }
+
+  function splitParts(key: string): { prefixPart: string; sep: string; randomPart: string } {
+    if (!prefix) {
+      return { prefixPart: '', sep: '', randomPart: key }
+    }
+    if (prefix === 'AKIA') {
+      return { prefixPart: 'AKIA', sep: '', randomPart: key.slice(4) }
+    }
+    if (prefix.endsWith('-')) {
+      const clean = prefix.slice(0, -1)
+      return { prefixPart: clean, sep: '-', randomPart: key.slice(prefix.length) }
+    }
+    const clean = prefix.replace(/_$/, '')
+    const full = `${clean}_`
+    return {
+      prefixPart: clean,
+      sep: '_',
+      randomPart: key.startsWith(full) ? key.slice(full.length) : key.slice(prefix.length),
+    }
+  }
+
+  function generateApiKey(): string {
+    const rand = generators.randomString(length, ALPHANUMERIC)
+    if (!prefix) return rand
+    if (prefix === 'AKIA' || prefix.endsWith('_') || prefix.endsWith('-')) {
+      return `${prefix}${rand}`
+    }
+    return `${prefix}_${rand}`
+  }
+
+  function currentEntropy(): number {
+    return calculateEntropy(length, ALPHANUMERIC.length)
+  }
+
+  function strengthMeta(bits: number): { label: string; segs: number } {
+    if (bits >= 128) return { label: 'Excellent', segs: 8 }
+    if (bits >= 100) return { label: 'Strong', segs: 7 }
+    if (bits >= 80) return { label: 'Good', segs: 6 }
+    if (bits >= 64) return { label: 'Fair', segs: 4 }
+    return { label: 'Weak', segs: 2 }
+  }
+
+  function renderEntropyAndStats() {
+    const bits = currentEntropy()
+    const meta = strengthMeta(bits)
+    const firstKey = values[0] ?? ''
+
+    if (meterEl) {
+      const bars = meterEl.querySelectorAll('i')
+      bars.forEach((bar, i) => {
+        bar.classList.toggle('on', i < meta.segs)
+      })
+    }
+    if (strengthLabelEl) strengthLabelEl.textContent = meta.label
+    if (entropyBitsEl) entropyBitsEl.textContent = `${bits} bits`
+    if (crackTimeEl) crackTimeEl.textContent = crackTime(bits)
+
+    if (statEntropyEl) statEntropyEl.textContent = `${bits} bits`
+    if (statPrefixEl) statPrefixEl.textContent = prefix || 'None'
+    if (statFormatEl) statFormatEl.textContent = PREFIX_LABELS[prefix] ?? 'Custom API prefix'
+    if (statLengthEl) statLengthEl.textContent = String(length)
+    if (statTotalEl) {
+      statTotalEl.textContent = prefix
+        ? `${firstKey.length} chars total with prefix`
+        : `${firstKey.length} chars total (no prefix)`
+    }
+  }
+
+  function renderRows() {
+    if (!rowsContainer) return
+    const rowEls = rowsContainer.querySelectorAll<HTMLElement>('[data-ak-row]')
+    rowEls.forEach((row, index) => {
+      const valEl = row.querySelector<HTMLElement>('[data-ak-val]')
+      if (valEl) renderColoredSecret(valEl, values[index] ?? '')
+    })
+  }
+
+  function makeAnatomySeg(text: string, caption: string, variantClass: string): HTMLElement {
+    const seg = document.createElement('span')
+    seg.className = `anatomy-seg ${variantClass}`.trim()
+    const val = document.createElement('span')
+    val.textContent = text
+    seg.appendChild(val)
+    if (caption) {
+      const small = document.createElement('small')
+      small.textContent = caption
+      seg.appendChild(small)
+    }
+    return seg
+  }
+
+  function renderAnatomy() {
+    if (!anatomyValEl) return
+    const firstKey = values[0] ?? ''
+    anatomyValEl.replaceChildren()
+    if (!firstKey) return
+
+    const { prefixPart, sep, randomPart } = splitParts(firstKey)
+    const frag = document.createDocumentFragment()
+    if (prefixPart) {
+      frag.appendChild(makeAnatomySeg(prefixPart, 'environment prefix', 'is-v'))
+    }
+    if (sep) {
+      frag.appendChild(makeAnatomySeg(sep, 'separator', 'is-dash !pb-0'))
+    }
+    const displayRand =
+      randomPart.length > 24
+        ? `${randomPart.slice(0, 16)}…${randomPart.slice(-6)}`
+        : randomPart
+    frag.appendChild(
+      makeAnatomySeg(
+        displayRand,
+        `cryptographic entropy (${randomPart.length} chars · ${currentEntropy()} bits)`,
+        'is-r',
+      ),
+    )
+    anatomyValEl.appendChild(frag)
+  }
+
+  function estimateKeyEntropy(key: string): number {
+    let pool = 0
+    if (/[a-z]/.test(key)) pool += 26
+    if (/[A-Z]/.test(key)) pool += 26
+    if (/[0-9]/.test(key)) pool += 10
+    if (/[^a-zA-Z0-9]/.test(key)) pool += 10
+    if (pool <= 1) return 0
+    return calculateEntropy(key.length, pool)
+  }
+
+  function renderTestPanel() {
+    const key = testInput?.value.trim() ?? ''
+    if (testToggleBtn) {
+      testToggleBtn.textContent = testUsingGenerated ? 'Clear Test Key' : 'Use Generated Key for Testing'
+    }
+    if (!testResultsEl) return
+    testResultsEl.replaceChildren()
+
+    if (!key) {
+      const div = document.createElement('div')
+      div.className = 'text-[var(--muted)]'
+      div.textContent = 'Click "Use Generated Key" or paste a key to validate'
+      testResultsEl.appendChild(div)
+      return
+    }
+
+    const wrap = document.createElement('div')
+    wrap.className = 'space-y-1.5'
+
+    const hasKnownPrefix = /^(sk_live_|sk_test_|pk_live_|pk_test_|api_|gql_|oauth_|ghp_|ghs_|AKIA|sk-|token_|key_)/.test(key)
+    const body = hasKnownPrefix ? key.replace(/^(sk_live_|sk_test_|pk_live_|pk_test_|api_|gql_|oauth_|ghp_|ghs_|AKIA|sk-|token_|key_)/, '') : key
+    const bits = estimateKeyEntropy(body)
+    const lengthOk = body.length >= 24
+
+    const lines: Array<[string, string]> = [
+      [
+        hasKnownPrefix ? 'text-[var(--accent-strong)]' : 'text-[var(--warn-text)]',
+        hasKnownPrefix
+          ? `✓ Prefix detected (${key.slice(0, key.length - body.length)})`
+          : 'ⓘ No standard prefix detected — consider adding one for secret scanning',
+      ],
+      [
+        lengthOk ? 'text-[var(--accent-strong)]' : 'text-[var(--danger-text)]',
+        lengthOk
+          ? `✓ Length: ${key.length} total chars (${body.length} random)`
+          : `✗ Short secret body: ${body.length} chars (recommend 32+)`,
+      ],
+      [
+        bits >= 128 ? 'text-[var(--accent-strong)]' : 'text-[var(--warn-text)]',
+        `${bits >= 128 ? '✓' : 'ⓘ'} Estimated entropy: ${bits} bits`,
+      ],
+      [
+        'text-[var(--muted)]',
+        `ⓘ Local check only — key never left your browser`,
+      ],
+    ]
+
+    for (const [cls, text] of lines) {
+      const line = document.createElement('div')
+      line.className = cls
+      line.textContent = text
+      wrap.appendChild(line)
+    }
+    testResultsEl.appendChild(wrap)
+  }
+
+  function renderPermissionsAndSnippets() {
+    document.querySelectorAll<HTMLInputElement>('[data-ak-perm]').forEach((cb) => {
+      const perm = cb.dataset.akPerm ?? ''
+      cb.checked = selectedPermissions.includes(perm)
+    })
+
+    if (selectedPermsEl) {
+      selectedPermsEl.replaceChildren()
+      if (selectedPermissions.length > 0) {
+        const wrap = document.createElement('div')
+        wrap.className = 'flex flex-wrap gap-1.5'
+        for (const perm of selectedPermissions) {
+          const chip = document.createElement('span')
+          chip.className =
+            'inline-flex items-center gap-1 rounded-md border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-1 font-mono text-xs text-[var(--accent-strong)]'
+          chip.append(document.createTextNode(perm))
+          const removeBtn = document.createElement('button')
+          removeBtn.type = 'button'
+          removeBtn.className = 'ml-0.5 text-[var(--accent-strong)] hover:text-[var(--accent)]'
+          removeBtn.textContent = '×'
+          removeBtn.setAttribute('aria-label', `Remove ${perm}`)
+          removeBtn.addEventListener('click', () => {
+            selectedPermissions = selectedPermissions.filter((p) => p !== perm)
+            renderPermissionsAndSnippets()
+          })
+          chip.appendChild(removeBtn)
+          wrap.appendChild(chip)
+        }
+        selectedPermsEl.appendChild(wrap)
+      } else {
+        const empty = document.createElement('div')
+        empty.className = 'text-sm text-[var(--muted)]'
+        empty.textContent = 'No permissions selected'
+        selectedPermsEl.appendChild(empty)
+      }
+    }
+
+    const firstKey = values[0] || 'sk_live_...'
+    const exampleKey = values[0] || 'sk_live_example'
+    const permsList = selectedPermissions.length > 0 ? selectedPermissions : ['users:read']
+    const permsJs = permsList.map((p) => `'${p}'`).join(', ')
+    const cliPrefix = !prefix
+      ? ''
+      : prefix === 'AKIA' || prefix.endsWith('_') || prefix.endsWith('-')
+        ? prefix
+        : `${prefix}_`
+
+    if (configCodeEl) {
+      configCodeEl.textContent = JSON.stringify(
+        {
+          api_key: firstKey,
+          permissions: permsList,
+          rate_limit: rateLimit,
+          api_version: apiVersion,
+          created_at: 'YYYY-MM-DDTHH:mm:ss.sssZ',
+          expires_at: 'YYYY-MM-DD',
+        },
+        null,
+        2,
+      )
+    }
+
+    if (envCodeEl) {
+      envCodeEl.textContent = `# Store your API key in environment variables — never commit .env\nAPI_KEY=${firstKey}`
+    }
+
+    if (expressCodeEl) {
+      expressCodeEl.textContent = `const apiKeys = new Map([
+  ['${exampleKey}', {
+    permissions: [${permsJs}],
+    rate_limit: '${rateLimit}',
+    api_version: '${apiVersion}'
+  }]
+]);
+
+function requirePermission(requiredPermission) {
+  return (req, res, next) => {
+    const apiKey = req.headers['authorization']?.replace('Bearer ', '');
+    if (!apiKey) return res.status(401).json({ error: 'API key required' });
+
+    const keyData = apiKeys.get(apiKey);
+    if (!keyData) return res.status(401).json({ error: 'Invalid API key' });
+
+    const allowed = keyData.permissions.includes('*:*') ||
+      keyData.permissions.includes(requiredPermission);
+    if (!allowed) {
+      return res.status(403).json({ error: 'Insufficient permissions', required: requiredPermission });
+    }
+
+    req.apiKey = keyData;
+    next();
+  };
+}
+
+app.get('/users', requirePermission('users:read'), (req, res) => {
+  res.json({ users: [] });
+});`
+    }
+
+    if (flaskCodeEl) {
+      flaskCodeEl.textContent = `from functools import wraps
+from flask import request, jsonify
+
+API_KEYS = {
+    '${exampleKey}': {
+        'permissions': [${permsJs}],
+        'rate_limit': '${rateLimit}',
+        'api_version': '${apiVersion}',
+    }
+}
+
+def require_permission(required_permission):
+    def decorator(f):
+        @wraps(f)
+        def decorated(*args, **kwargs):
+            auth = request.headers.get('Authorization', '')
+            if not auth.startswith('Bearer '):
+                return jsonify({'error': 'API key required'}), 401
+
+            key_data = API_KEYS.get(auth[7:])
+            if not key_data:
+                return jsonify({'error': 'Invalid API key'}), 401
+
+            perms = key_data['permissions']
+            if '*:*' not in perms and required_permission not in perms:
+                return jsonify({'error': 'Insufficient permissions', 'required': required_permission}), 403
+
+            request.api_key_data = key_data
+            return f(*args, **kwargs)
+        return decorated
+    return decorator
+
+@app.route('/users')
+@require_permission('users:read')
+def get_users():
+    return jsonify({'users': []})`
+    }
+
+    if (terminalCodeEl) {
+      const byteGuess = Math.max(16, Math.ceil((length * 3) / 4))
+      terminalCodeEl.textContent = `# OpenSSL (${length} alphanumeric chars)
+echo "${cliPrefix}$(openssl rand -base64 ${length * 2} | tr -dc 'a-zA-Z0-9' | head -c ${length})"
+
+# Python secrets module
+python3 -c "import secrets; print('${cliPrefix}' + secrets.token_urlsafe(${byteGuess})[:${length}])"
+
+# Node.js crypto
+node -e "console.log('${cliPrefix}' + require('crypto').randomBytes(${byteGuess}).toString('base64url').slice(0, ${length}))"`
+    }
+  }
+
+  function generateAll() {
+    values = Array.from({ length: 5 }, () => generateApiKey())
+    if (testUsingGenerated && testInput) {
+      testInput.value = values[0] ?? ''
+    }
+    renderRows()
+    renderEntropyAndStats()
+    renderAnatomy()
+    renderTestPanel()
+    renderPermissionsAndSnippets()
+  }
+
+  // Control listeners
+  formatSelect?.addEventListener('change', () => {
+    apiFormat = formatSelect.value
+    prefix = FORMAT_PREFIXES[apiFormat] ?? 'api_'
+    if (prefixSelect) prefixSelect.value = prefix
+    generateAll()
+  })
+
+  prefixSelect?.addEventListener('change', () => {
+    prefix = prefixSelect.value
+    generateAll()
+  })
+
+  lengthSelect?.addEventListener('change', () => {
+    length = Number(lengthSelect.value) || 32
+    generateAll()
+  })
+
+  copyAllBtn?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(values.join('\n'))
+      flash(`Copied ${values.length} API keys`)
+    } catch {
+      // Ignore clipboard errors
+    }
+  })
+
+  regenAllBtn?.addEventListener('click', () => {
+    generateAll()
+    flash('Regenerated API keys')
+  })
+
+  // Row copy & per-row regenerate
+  rowsContainer?.addEventListener('click', async (event) => {
+    const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button') : null
+    if (!target) return
+
+    if (target.dataset.akRegen !== undefined) {
+      const idx = Number(target.dataset.akRegen)
+      if (!Number.isNaN(idx) && idx >= 0 && idx < values.length) {
+        values[idx] = generateApiKey()
+        renderRows()
+        if (idx === 0) {
+          if (testUsingGenerated && testInput) testInput.value = values[0] ?? ''
+          renderEntropyAndStats()
+          renderAnatomy()
+          renderTestPanel()
+          renderPermissionsAndSnippets()
+        }
+      }
+      return
+    }
+
+    if (target.dataset.akCopy !== undefined) {
+      const idx = Number(target.dataset.akCopy)
+      const val = values[idx] ?? ''
+      if (!val) return
+      try {
+        await navigator.clipboard.writeText(val)
+        const row = target.closest<HTMLElement>('[data-ak-row]')
+        const label = target.querySelector<HTMLElement>('[data-ak-copy-label]')
+        const prevTimer = Number(target.dataset.copyTimer ?? '0')
+        if (prevTimer) window.clearTimeout(prevTimer)
+        row?.classList.add('is-copied')
+        if (label) label.textContent = 'Copied ✓'
+        flash('Copied API key')
+        const timer = window.setTimeout(() => {
+          row?.classList.remove('is-copied')
+          if (label) label.textContent = 'Copy'
+        }, 1400)
+        target.dataset.copyTimer = String(timer)
+      } catch {
+        // Ignore clipboard errors
+      }
+    }
+  })
+
+  // Bulk CSV export
+  exportCsvBtn?.addEventListener('click', () => {
+    const count = parseInt(bulkQtySelect?.value ?? '25', 10) || 25
+    const bits = currentEntropy()
+    const quote = (cell: string | number) => '"' + String(cell).replace(/"/g, '""') + '"'
+    const lines = [
+      [quote('value'), quote('estimated_entropy_bits')].join(','),
+      ...Array.from({ length: count }, () => [quote(generateApiKey()), quote(bits)].join(',')),
+    ]
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'api-keys.csv'
+    a.click()
+    URL.revokeObjectURL(url)
+    flash(`Exported ${count} API keys — handle with care`)
+  })
+
+  // Code tabs
+  if (codeTabsRoot) {
+    const tabBtns = Array.from(codeTabsRoot.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+    const panels = Array.from(codeTabsRoot.querySelectorAll<HTMLElement>('[data-panel]'))
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetTab = btn.dataset.tab
+        tabBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === targetTab)))
+        panels.forEach((p) => {
+          p.hidden = p.dataset.panel !== targetTab
+        })
+      })
+    })
+  }
+
+  copyCodeBtn?.addEventListener('click', async () => {
+    if (!codeTabsRoot) return
+    const activePanel = codeTabsRoot.querySelector<HTMLElement>('[data-panel]:not([hidden])')
+    const text = activePanel?.textContent ?? ''
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      const prevTimer = Number(copyCodeBtn.dataset.copyTimer ?? '0')
+      if (prevTimer) window.clearTimeout(prevTimer)
+      copyCodeBtn.textContent = 'Copied ✓'
+      flash('Copied code snippet')
+      const timer = window.setTimeout(() => {
+        copyCodeBtn.textContent = 'Copy'
+      }, 1600)
+      copyCodeBtn.dataset.copyTimer = String(timer)
+    } catch {
+      // Ignore clipboard errors
+    }
+  })
+
+  copyConfigBtn?.addEventListener('click', async () => {
+    const text = configCodeEl?.textContent ?? ''
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      const prevTimer = Number(copyConfigBtn.dataset.copyTimer ?? '0')
+      if (prevTimer) window.clearTimeout(prevTimer)
+      copyConfigBtn.textContent = 'Copied ✓'
+      flash('Copied policy JSON')
+      const timer = window.setTimeout(() => {
+        copyConfigBtn.textContent = 'Copy'
+      }, 1600)
+      copyConfigBtn.dataset.copyTimer = String(timer)
+    } catch {
+      // Ignore clipboard errors
+    }
+  })
+
+  // Validator controls
+  testToggleBtn?.addEventListener('click', () => {
+    testUsingGenerated = !testUsingGenerated
+    if (testInput) {
+      testInput.value = testUsingGenerated ? values[0] ?? '' : ''
+    }
+    renderTestPanel()
+  })
+
+  testInput?.addEventListener('input', () => {
+    testUsingGenerated = testInput.value === (values[0] ?? '') && testInput.value.length > 0
+    renderTestPanel()
+  })
+
+  testRevealBtn?.addEventListener('click', () => {
+    if (!testInput) return
+    const showing = testInput.type === 'text'
+    testInput.type = showing ? 'password' : 'text'
+    testRevealBtn.textContent = showing ? 'Show key' : 'Hide key'
+  })
+
+  // Permissions builder controls
+  document.querySelectorAll<HTMLButtonElement>('[data-ak-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const raw = btn.dataset.akPreset ?? ''
+      selectedPermissions = raw ? raw.split(',').filter(Boolean) : []
+      renderPermissionsAndSnippets()
+    })
+  })
+
+  document.querySelectorAll<HTMLInputElement>('[data-ak-perm]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const perm = cb.dataset.akPerm ?? ''
+      if (!perm) return
+      if (cb.checked) {
+        if (!selectedPermissions.includes(perm)) {
+          selectedPermissions = [...selectedPermissions, perm]
+        }
+      } else {
+        selectedPermissions = selectedPermissions.filter((p) => p !== perm)
+      }
+      renderPermissionsAndSnippets()
+    })
+  })
+
+  addScopeBtn?.addEventListener('click', () => {
+    const scope = customScopeInput?.value.trim() ?? ''
+    if (scope && !selectedPermissions.includes(scope)) {
+      selectedPermissions = [...selectedPermissions, scope]
+      if (customScopeInput) customScopeInput.value = ''
+      renderPermissionsAndSnippets()
+    }
+  })
+
+  customScopeInput?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      addScopeBtn?.click()
+    }
+  })
+
+  rateLimitSelect?.addEventListener('change', () => {
+    rateLimit = rateLimitSelect.value
+    renderPermissionsAndSnippets()
+  })
+
+  apiVersionSelect?.addEventListener('change', () => {
+    apiVersion = apiVersionSelect.value
+    renderPermissionsAndSnippets()
+  })
+
+  // Scroll-spy for sticky right-rail TOC
+  const tocNav = document.querySelector<HTMLElement>('[data-ak-toc]')
+  if (tocNav) {
+    const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+    const targets = links
+      .map((link) => {
+        const id = link.getAttribute('href')?.slice(1) ?? ''
+        const el = id ? document.getElementById(id) : null
+        return el ? { link, el } : null
+      })
+      .filter((item): item is { link: HTMLAnchorElement; el: HTMLElement } => item !== null)
+
+    let ticking = false
+    const updateToc = () => {
+      ticking = false
+      if (targets.length === 0) return
+      let current = targets[0]
+      for (const item of targets) {
+        if (item.el.getBoundingClientRect().top <= 140) {
+          current = item
+        }
+      }
+      for (const item of targets) {
+        const active = item === current
+        item.link.classList.toggle('active', active)
+        if (active) {
+          item.link.setAttribute('aria-current', 'location')
+        } else {
+          item.link.removeAttribute('aria-current')
+        }
+      }
+    }
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true
+        window.requestAnimationFrame(updateToc)
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    updateToc()
+  }
+
+  // `R` hotkey regenerates all when no field has focus
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'r' && event.key !== 'R') return
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    const active = document.activeElement
+    if (
+      active &&
+      (active.tagName === 'INPUT' ||
+        active.tagName === 'TEXTAREA' ||
+        active.tagName === 'SELECT' ||
+        (active as HTMLElement).isContentEditable)
+    ) {
+      return
+    }
+    generateAll()
+    flash('Regenerated API keys')
+  })
+
+  // Populate keys immediately on load
+  generateAll()
+</script>

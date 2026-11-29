@@ -1,101 +1,131 @@
-# randomkeygen.com
+# RandomKeygen
 
-> RandomKeygen is a free, open-source browser-based toolkit for generating secure passwords, API keys, UUIDs, JWT secrets, encryption keys and related values, with security guides for developers and general users.
+> RandomKeygen (https://randomkeygen.com) is a free, open-source toolkit of 64 cryptographic generators and 33 security guides. Every password, Diceware passphrase, API key, JWT secret, UUID, ULID, NanoID, `.env` bundle, TOTP key, encryption key, KDF crack-time calculation, and hash runs 100% locally in the browser using the Web Crypto API (`crypto.getRandomValues` and `crypto.subtle`) with zero tracking, zero analytics, and zero network transmission.
 
-## Pages
+All generators run offline once loaded, never send generated values to any server, and use unbiased rejection sampling where applicable.
 
-- [RandomKeygen - Free Secure Password & Key Generator](https://randomkeygen.com): Professional keygen toolkit: generate secure passwords, API keys, UUIDs, JWT secrets, encryption keys, and more. Free, open-source, runs entirely in your browser.
-- [AES-256 Key Generator - Create Secure 256-bit Encryption Keys Online | RandomKeygen](https://randomkeygen.com/aes-256-key): Generate cryptographically secure AES-256 encryption keys and initialization vectors instantly. Support for CBC, GCM, CTR cipher modes with hex, base64 output formats for symmetric encryption.
-- [AES Key Generator - 128/192/256-bit Keys | RandomKeygen](https://randomkeygen.com/aes-key): Generate secure AES encryption keys in 128-bit, 192-bit, and 256-bit sizes. Includes initialization vectors for CBC and GCM cipher modes.
-- [AI Key Generator - OpenAI, Anthropic, Google AI & Custom Formats | RandomKeygen](https://randomkeygen.com/ai-key-generator): Generate secure AI API keys for OpenAI, Anthropic, Google AI, and custom AI providers. AI-specific formats, rate limiting presets, and key security best practices for developers.
-- [API Key Generator - Custom Prefixes & Lengths | RandomKeygen](https://randomkeygen.com/api-key): Generate secure API keys for REST, GraphQL, OAuth, and custom applications. Choose a prefix, length, permissions, version, and rate-limit preset.
-- [Backup Codes Generator - 2FA Recovery Codes | RandomKeygen](https://randomkeygen.com/backup-codes): Generate secure backup codes for two-factor authentication recovery. Like Google and GitHub style 2FA backup codes for account recovery.
-- [Base32 Encoder - Convert Text to Base32 Encoding Online](https://randomkeygen.com/base32-encode): Free online Base32 encoder tool. Convert text, URLs, and data to Base32 encoding instantly. Supports RFC 4648 standard with padding options.
-- [Bcrypt Hash Generator - Hash Passwords with Salt | RandomKeygen](https://randomkeygen.com/bcrypt-generator): Generate secure bcrypt password hashes with configurable cost factors. Free online bcrypt generator for developers and secure password storage.
-- [Bulk Password Generator - Generate Multiple Passwords & CSV Export | RandomKeygen](https://randomkeygen.com/bulk-password-generator): Generate hundreds of secure passwords at once. Export to CSV for easy import into spreadsheets, user management systems, and onboarding workflows.
-- [Test Credit Card Generator - Generate Valid Test Card Numbers | RandomKeygen](https://randomkeygen.com/credit-card-generator): Generate valid test credit card numbers for development and testing. Creates Luhn-valid card numbers for Visa, Mastercard, Amex. For testing only - not real cards.
-- [Developer Generators - API Keys, JWT Secrets, UUIDs & Tokens | RandomKeygen](https://randomkeygen.com/developer): Every RandomKeygen developer tool in one place: API keys, JWT secrets, UUIDs, OAuth tokens, TOTP setup keys, and framework secrets. Generated locally, never transmitted.
-- [Django SECRET_KEY Generator - Production-Ready Keys](https://randomkeygen.com/django-secret-key): Generate production-ready Django SECRET_KEY values with proper entropy. Compatible with all Django versions. Includes code examples for settings.py and environment variables.
-- [Encryption Key Generators - AES, RSA, Salts & Hashing | RandomKeygen](https://randomkeygen.com/encryption): Every RandomKeygen encryption tool in one place: AES keys, RSA key pairs, HMAC secrets, salts, and hashing utilities. Generated locally with the Web Crypto API, never transmitted.
-- [Encryption Key Generator - AES Keys & IVs | RandomKeygen](https://randomkeygen.com/encryption-key): Generate cryptographically secure encryption keys for AES-128, AES-192, and AES-256. Includes initialization vectors (IVs) for CBC and GCM modes.
-- [Flask Secret Key Generator - Generate Secure SECRET_KEY | RandomKeygen](https://randomkeygen.com/flask-secret-key): Free Flask secret key generator. Generate cryptographically secure SECRET_KEY values for Flask applications. Protects sessions, cookies, and CSRF tokens.
-- [Gaming Password Generator - Xbox, PlayStation, Steam Passwords | RandomKeygen](https://randomkeygen.com/gaming-password): Generate secure passwords for gaming accounts. Perfect for Xbox Live, PlayStation Network, Steam, Epic Games, and other gaming platforms.
-- [Hash Generator - MD5, SHA256, SHA512, bcrypt Online | RandomKeygen](https://randomkeygen.com/hash-generator): Free online hash generator. Create MD5, SHA-1, SHA-256, SHA-512, and bcrypt hashes instantly. Perfect for password hashing, checksums, and data integrity verification.
-- [HMAC Key Generator - SHA-256/384/512 Secrets | RandomKeygen](https://randomkeygen.com/hmac-key): Generate secure HMAC secrets for message authentication. Supports HMAC-SHA256, HMAC-SHA384, and HMAC-SHA512 with proper key lengths.
-- [JWT Token Generator - Sign and Inspect HS256 and RS256 | RandomKeygen](https://randomkeygen.com/jwt-generator): JWT token generator that encodes, decodes, and verifies JSON Web Tokens in your browser. Edit header and payload JSON, sign with HS256 or RS256, and copy the token. Secrets never leave this device.
-- [JWT Secret Key Generator - HS256, HS384 & HS512 | RandomKeygen](https://randomkeygen.com/jwt-secret): Generate a secure JWT secret key in your browser: 256-bit HS256, 384-bit HS384 or 512-bit HS512, base64 or hex, one-click copy. Free, nothing sent to a server.
-- [Keygen Hub - Complete Collection of Key Generators | RandomKeygen](https://randomkeygen.com/keygen-hub): Comprehensive collection of all key generators in one place. Generate passwords, encryption keys, API tokens, JWT secrets, SSH keys, and more. Free, secure, and instant.
-- [Laravel Key Generator - Generate APP_KEY Online | RandomKeygen](https://randomkeygen.com/laravel-key): Free Laravel APP_KEY generator. Generate secure application keys for Laravel projects. Compatible with php artisan key:generate format (base64:...).
-- [Master Password Generator - Password Manager Keys | RandomKeygen](https://randomkeygen.com/master-password): Generate ultra-secure master passwords for password managers like 1Password, Bitwarden, LastPass. Maximum entropy for your most important password.
-- [MD5 Hash Generator - Text & File MD5 Calculator | RandomKeygen](https://randomkeygen.com/md5-hash): Generate MD5 hashes for text and files. Fast MD5 calculator with file upload support. Warning: MD5 is deprecated for security use - provided for legacy compatibility only.
-- [Memorable Password Generator - Easy to Remember Passwords | RandomKeygen](https://randomkeygen.com/memorable-password): Generate secure yet memorable passwords. Create easy-to-remember passwords using word combinations, patterns, and mnemonics while maintaining strong security.
-- [OAuth Token Generator - Access Tokens, Refresh Tokens & Client Secrets](https://randomkeygen.com/oauth-token): Generate OAuth 2.0 tokens with interactive playground. Create access tokens, refresh tokens, client secrets with 4-step authorization flow examples, security checklist, and framework implementations.
-- [OpenSSL rand -hex 32 Generator – Random Hex Strings Online | RandomKeygen](https://randomkeygen.com/openssl-rand-hex): Generate the same random hex string as openssl rand -hex 32 in your browser. 16, 32 or 64 random bytes as hexadecimal, with the matching openssl rand -hex and -base64 commands.
-- [Passphrase Generator - Create Memorable Secure Passphrases | RandomKeygen](https://randomkeygen.com/passphrase): Generate strong, memorable passphrases using the EFF wordlist. Diceware-style random word combinations that are easy to remember but hard to crack.
-- [Password Entropy Calculator - Bits and Crack Time | RandomKeygen](https://randomkeygen.com/password-entropy-calculator): Password entropy calculator: bits of entropy and estimated crack time update as you change length and character set, or type a password. The math runs in your browser.
-- [Password Strength Checker - Test How Strong Your Password Is | RandomKeygen](https://randomkeygen.com/password-strength): Free password strength checker. Test how secure your password is with instant analysis of length, complexity, entropy, and estimated crack time. No passwords stored.
-- [Password Generators - Strong, Memorable & Bulk Passwords | RandomKeygen](https://randomkeygen.com/passwords): Every RandomKeygen password tool in one place: strong random passwords, passphrases, PINs, recovery codes, and strength checkers. Generated locally, never transmitted.
-- [PGP Key Generator - Create Secure OpenPGP Key Pairs for Email Encryption | RandomKeygen](https://randomkeygen.com/pgp-key): Learn the OpenPGP key format with an interactive demo and set up real PGP/GPG keys for email encryption and digital signatures. Covers RSA and ECC algorithms, GPG commands, Thunderbird and Mailvelope…
-- [PIN Generator - Secure 4-6 Digit PINs for Banking & Devices](https://randomkeygen.com/pin-generator): Generate secure PINs for ATMs, banking, smartphones, and device security. 4-digit, 6-digit, or custom length PIN codes. Instant generation.
-- [Privacy Policy | RandomKeygen](https://randomkeygen.com/privacy): Privacy policy for RandomKeygen password and key generator
-- [Pronounceable Password Generator - Easy to Say Passwords | RandomKeygen](https://randomkeygen.com/pronounceable-password): Generate secure passwords that are easy to pronounce and remember. Perfect for sharing over phone or reading aloud. Consonant-vowel patterns for natural pronunciation.
-- [Random String Generator - Free, Any Length | RandomKeygen](https://randomkeygen.com/random-string): Free random string generator: 8 to 256 characters, alphanumeric, numeric, hex, URL-safe or custom charset. Cryptographically secure, generated in your browser.
-- [Recovery Key Generator - Account Recovery Keys | RandomKeygen](https://randomkeygen.com/recovery-key): Generate secure recovery keys like Apple and Google style. Used for account recovery when you lose access to your password or 2FA.
-- [RSA Key Generator - Generate RSA Key Pairs Online | RandomKeygen](https://randomkeygen.com/rsa-key): Free RSA key pair generator. Generate secure RSA public and private keys for encryption, digital signatures, and authentication. Supports 2048 and 4096 bit keys.
-- [Salt Generator - Cryptographic Salts for Hashing | RandomKeygen](https://randomkeygen.com/salt): Generate cryptographically random salt values for password hashing and other security operations. Prevents rainbow table attacks.
-- [Secret Key Generator - Secure Random Secrets | RandomKeygen](https://randomkeygen.com/secret-key): Generate cryptographically secure secret keys for sessions, cookies, CSRF tokens, and other security applications. Base64, hex, and URL-safe formats.
-- [SHA-256 Hash Generator - Generate SHA256 Hashes Online | RandomKeygen](https://randomkeygen.com/sha256-generator): Free SHA-256 hash generator. Create secure SHA256 hashes from text or files instantly. Perfect for checksums, file verification, password hashing, and data integrity.
-- [SSH Key Generator - Ed25519 & RSA ssh-keygen Guide | RandomKeygen](https://randomkeygen.com/ssh-key): Generate SSH keys safely on your own machine with copyable ssh-keygen commands for Ed25519 and RSA, plus SSH agent setup and security guidance.
-- [Temporary Password Generator - One-Time Use Passwords | RandomKeygen](https://randomkeygen.com/temporary-password): Generate temporary passwords for one-time use. Perfect for new user onboarding, password resets, guest access, and IT admin tasks.
-- [TOTP Authenticator Generator - 2FA QR Code & Secret Key | RandomKeygen](https://randomkeygen.com/totp-authenticator): Generate TOTP authenticator secrets with QR codes for Google Authenticator, Authy, and other 2FA apps. Complete two-factor authentication setup tool.
-- [TOTP Generator - Codes, QR and otpauth | RandomKeygen](https://randomkeygen.com/totp-generator): TOTP generator for Google Authenticator, Authy, and other authenticator apps. Create a Base32 secret, scan a QR code, and copy the otpauth URI. Codes stay in your browser.
-- [TOTP Secret Generator - Create Base32 2FA Setup Keys | RandomKeygen](https://randomkeygen.com/totp-secret): Create Base32 TOTP setup secrets and otpauth URIs for adding two-factor authentication to an app. This tool creates the shared secret, not a current 2FA code.
-- [Random Username Generator - Free Username Ideas | RandomKeygen](https://randomkeygen.com/username-generator): Free random username generator. Get 10 unique usernames at a time for gaming, social media, email, and online accounts. Styles: gaming, professional, memorable, anonymous.
-- [UUID Generator - Free Random UUID v4 & GUIDs | RandomKeygen](https://randomkeygen.com/uuid): Free random UUID generator: create UUID v4 (uuidv4) and GUID values in standard, uppercase, or no-dash formats. Generate one or bulk identifiers locally in your browser.
-- [VAPID Key Generator - Generate Web Push Keys | RandomKeygen](https://randomkeygen.com/vapid-key): Free VAPID key generator for Web Push notifications. Generate ECDSA P-256 public and private key pairs for the Voluntary Application Server Identification protocol.
-- [Passwordless Authentication Generator - WebAuthn Biometric Keys & FIDO2 Passkeys | RandomKeygen](https://randomkeygen.com/webauthn-credential): Generate WebAuthn credentials and biometric keys for passwordless authentication. Configure Touch ID, Face ID, fingerprint, and platform authenticators with FIDO2 passkeys.
-- [WiFi Password Generator - WPA2/WPA3 Secure Passwords](https://randomkeygen.com/wifi-password): Generate secure WiFi passwords for Netgear, Linksys, TP-Link routers. WPA2/WPA3 compatible with guest network setup guides. Instant generation, QR codes included.
-- [WireGuard Key Generator Guide - VPN Key Commands | RandomKeygen](https://randomkeygen.com/wireguard-key): Learn how to generate WireGuard VPN keys locally using wg commands. Guide for key pair generation, preshared keys, and configuration examples.
-- [WordPress Salt Generator - wp-config.php Keys | RandomKeygen](https://randomkeygen.com/wordpress-salts): WordPress salt generator for all eight wp-config.php constants: AUTH_KEY, SECURE_AUTH_KEY, LOGGED_IN_KEY, NONCE_KEY, and the matching salts. Copy the block in one click.
+## Directory & Hubs
 
-## Guides
+- [Home](https://randomkeygen.com/): Instant multi-format password, developer, and encryption key workbench.
+- [Password Generators](https://randomkeygen.com/passwords): All 27 password, passphrase, Diceware, PIN, recovery, strength, and KDF crack-time tools.
+- [Developer Generators](https://randomkeygen.com/developer): All 23 API key, JWT, UUID/ULID/NanoID, `.env`, webhook, 2FA, and framework secret tools.
+- [Encryption & Hashing](https://randomkeygen.com/encryption): All 14 AES, RSA, HMAC, SSH, PGP, WireGuard, and hashing tools.
+- [Keygen Hub](https://randomkeygen.com/keygen-hub): Quick-access hub for common cryptographic keys and tokens.
+- [Security Guides](https://randomkeygen.com/guides): All 33 in-depth guides on passwords, password managers, passkeys, NIST SP 800-63B, JWTs, OAuth, SSH, UUIDs, and encryption.
 
-- [Security Guides - Password & Encryption Best Practices | RandomKeygen](https://randomkeygen.com/guides): Learn about password security, encryption, API key management, and more. Expert guides to help you protect your accounts and data.
-- [API Key Best Practices: Security Guide for Developers | RandomKeygen](https://randomkeygen.com/guides/api-key-best-practices): Learn how to generate, store, rotate, and manage API keys securely. Best practices for authentication tokens, secret management, and preventing API key leaks.
-- [How to Choose the Best Password Manager in 2026 | RandomKeygen](https://randomkeygen.com/guides/choosing-a-password-manager): A practical, evidence-based password manager checklist comparing 1Password, Bitwarden, Proton Pass, Apple Passwords, and KeePassXC by security model, devices, recovery, and portability.
-- [Common JWT Implementation Mistakes - Avoid These Critical Security Errors](https://randomkeygen.com/guides/common-jwt-mistakes): Learn the most common JWT implementation mistakes developers make and how to fix them. Avoid security vulnerabilities and implementation pitfalls.
-- [Encryption Explained: AES vs RSA - When to Use Each | RandomKeygen](https://randomkeygen.com/guides/encryption-explained): Practical guide to encryption: symmetric vs asymmetric, AES key sizes, RSA for key exchange, and choosing the right encryption for your application.
-- [Hash Generator Complete Guide - MD5, SHA256, SHA512, BCrypt & More](https://randomkeygen.com/guides/hash-generator-complete-guide): Complete guide to hash generators. Learn when to use MD5, SHA256, SHA512, BCrypt for passwords, data integrity, and cryptographic applications.
-- [How Password Managers Work: Encryption, Keys & Recovery | RandomKeygen](https://randomkeygen.com/guides/how-password-managers-work): Learn how password manager encryption works, what zero knowledge means, how master passwords derive vault keys, and how 1Password, Bitwarden, Proton Pass, Apple Passwords, and KeePassXC differ.
-- [How RandomKeygen Generates Secure Values in Your Browser](https://randomkeygen.com/guides/how-randomkeygen-works): Learn how RandomKeygen uses the browser Web Crypto API, why local generation reduces exposure, what stays on your device, and how to verify it yourself.
-- [JWT Best Practices for Microservices Architecture | RandomKeygen](https://randomkeygen.com/guides/jwt-microservices): Complete guide to implementing JWT tokens in microservices: token propagation, validation strategies, key management, and security considerations.
-- [JWT Playground Tutorial: Interactive Guide to JSON Web Tokens | RandomKeygen](https://randomkeygen.com/guides/jwt-playground-tutorial): Learn JWT (JSON Web Tokens) hands-on with this interactive tutorial. Understand JWT structure, create tokens, verify signatures, and master JWT security in practice.
-- [JWT Security Best Practices: Complete Guide | RandomKeygen](https://randomkeygen.com/guides/jwt-security): Learn JWT security best practices including choosing algorithms, secret management, token validation, and preventing common vulnerabilities like alg=none attacks.
-- [JWT Security Checklist - Essential Security Best Practices for Developers](https://randomkeygen.com/guides/jwt-security-checklist): Comprehensive JWT security checklist for developers. Essential best practices, common vulnerabilities, and security configurations for secure JWT implementation.
-- [JWT Token Generator Complete Guide - Create & Validate JWT Tokens](https://randomkeygen.com/guides/jwt-token-generator-guide): Complete guide to generating JWT tokens securely. Learn JWT structure, algorithms, best practices, and common pitfalls with practical examples.
-- [How to Validate JWT Tokens Securely: Complete Guide | RandomKeygen](https://randomkeygen.com/guides/jwt-token-validation): Learn how to properly validate JWT tokens including signature verification, claims validation, and preventing common security vulnerabilities.
-- [JWT vs JWE: Understanding JSON Web Encryption | RandomKeygen](https://randomkeygen.com/guides/jwt-vs-jwe): Complete guide to JWT (JSON Web Tokens) vs JWE (JSON Web Encryption). Learn when to use each, implementation differences, and security considerations.
-- [Complete Keygen Comparison Guide: Online vs Offline Tools | RandomKeygen](https://randomkeygen.com/guides/keygen-comparison-guide): Compare different keygen tools and generators. Learn about online keygens, offline solutions, security features, and which type suits your needs best.
-- [OAuth Security Best Practices - Complete Guide to Secure OAuth 2.0 Implementation | RandomKeygen](https://randomkeygen.com/guides/oauth-security): Comprehensive OAuth security best practices guide. Learn about common vulnerabilities, secure implementation patterns, token storage strategies, and real-world OAuth 2.0 security measures.
-- [Browser Password Manager vs Dedicated Manager (2026) | RandomKeygen](https://randomkeygen.com/guides/password-manager-vs-browser): Compare Google Password Manager, Apple Passwords, and Firefox password storage with dedicated password managers by security, devices, passkeys, sharing, recovery, and export.
-- [Password Security Best Practices in 2025 | RandomKeygen](https://randomkeygen.com/guides/password-security-best-practices): Complete guide to password security: length requirements, character complexity, 2FA, password managers, and avoiding common mistakes that put your accounts at risk.
-- [Router WiFi Password Setup Guide: Step-by-Step for All Brands | RandomKeygen](https://randomkeygen.com/guides/router-password-setup): Complete guide to setting up WiFi passwords on all router brands. Includes step-by-step instructions for Netgear, Linksys, TP-Link, ASUS, D-Link, and ISP routers with WPA3 setup.
-- [SSH Key Setup Guide - Complete Tutorial for GitHub, GitLab & More | RandomKeygen](https://randomkeygen.com/guides/ssh-setup): Complete step-by-step SSH key setup guide for Windows, Mac, and Linux. Learn to generate, configure, and troubleshoot SSH keys for GitHub, GitLab, and secure server access.
-- [UUID Version Comparison: v1 vs v4 vs v5 Guide | RandomKeygen](https://randomkeygen.com/guides/uuid-version-comparison): Complete comparison of UUID versions 1, 4, and 5. Learn differences, use cases, security implications, and when to choose each UUID version.
-- [UUID vs Sequential IDs: When to Use Each | RandomKeygen](https://randomkeygen.com/guides/uuid-vs-sequential): Complete guide to choosing between UUIDs and sequential/auto-increment IDs. Learn performance, security, scalability, and implementation differences.
+## Password Generators (27 Tools)
 
-## Password
+- [Password Generator](https://randomkeygen.com/password): Strong random passwords, passphrases, pronounceable, and memorable modes with entropy meter and CSV export.
+- [Passphrase Generator](https://randomkeygen.com/passphrase): Memorable multi-word Diceware-style passphrases with customizable separators.
+- [Diceware Password Generator](https://randomkeygen.com/diceware-password-generator): Official EFF 7,776-word 5-dice passphrases with exact 12.92 bits/word entropy calculation and dice-roll lookup.
+- [Pronounceable Password](https://randomkeygen.com/pronounceable-password): Easy-to-say, human-friendly random passwords.
+- [Memorable Password](https://randomkeygen.com/memorable-password): Easy-to-remember password patterns for frequent typing.
+- [Master Password](https://randomkeygen.com/master-password): High-entropy master keys built for password manager vaults.
+- [Bulk Password Generator](https://randomkeygen.com/bulk-password-generator): Generate many passwords at once with one-click CSV export.
+- [WiFi Password Generator](https://randomkeygen.com/wifi-password): WPA2 and WPA3 wireless network passwords with live scannable WiFi QR code.
+- [Gaming Password Generator](https://randomkeygen.com/gaming-password): Secure passwords tailored for Xbox, PlayStation, Nintendo, and Steam accounts.
+- [Temporary Password Generator](https://randomkeygen.com/temporary-password): One-time-use onboarding and reset passwords.
+- [PIN Generator](https://randomkeygen.com/pin-generator): Cryptographically random 4-to-6-digit banking, device, and keypad PINs.
+- [Username Generator](https://randomkeygen.com/username-generator): Random privacy-friendly usernames and handles.
+- [8-Character Password](https://randomkeygen.com/password/8-character): Legacy-system compatible 8-character random passwords.
+- [12-Character Password](https://randomkeygen.com/password/12-character): Strong 12-character random passwords.
+- [16-Character Password](https://randomkeygen.com/password/16-character): Extra-strong 16-character default passwords.
+- [20-Character Password](https://randomkeygen.com/password/20-character): Maximum-security 20-character passwords.
+- [24-Character Password](https://randomkeygen.com/password/24-character): High-entropy 24-character passwords.
+- [32-Character Password](https://randomkeygen.com/password/32-character): Highest-entropy 32-character passwords.
+- [Letters-Only Password](https://randomkeygen.com/password-generator/letters-only): Alphabetic passwords for systems disallowing digits and symbols.
+- [No-Special-Characters Password](https://randomkeygen.com/password-generator/no-special-characters): Alphanumeric-only passwords without symbols.
+- [No-Ambiguous-Characters Password](https://randomkeygen.com/password-generator/no-ambiguous-characters): Unambiguous random passwords excluding look-alike `0/O/1/l/I` characters for manual transcription.
+- [Numbers-Only Password](https://randomkeygen.com/password-generator/numbers-only): Numeric-only passwords and access codes.
+- [Backup Codes Generator](https://randomkeygen.com/backup-codes): Single-use 2FA recovery and backup code sets.
+- [Recovery Key Generator](https://randomkeygen.com/recovery-key): Formatted account and disk encryption recovery keys.
+- [Password Strength Checker](https://randomkeygen.com/password-strength): Local browser-only password strength analyzer with crack-time estimates.
+- [Password Entropy Calculator](https://randomkeygen.com/password-entropy-calculator): Calculate exact bits of Shannon and pool entropy locally.
+- [KDF Crack Time Calculator](https://randomkeygen.com/password-crack-time-calculator): Interactive offline brute-force crack-time calculator comparing Argon2id, PBKDF2-SHA256, bcrypt, scrypt, and 2SKD Secret Key architectures across GPU clusters.
 
-- [Secure Password Generator - Strong Random Passwords & Passphrases | RandomKeygen](https://randomkeygen.com/password): Generate cryptographically secure passwords with strength visualization, passphrase mode, pronounceable passwords, and bulk CSV export. Advanced password generator with manager integration guides.
-- [12 Character Password Generator - Strong 12-Char Passwords | RandomKeygen](https://randomkeygen.com/password/12-character): Generate secure 12 character passwords instantly. The recommended minimum length for strong passwords. Includes uppercase, lowercase, numbers, and symbols.
-- [16 Character Password Generator - Extra Strong Passwords | RandomKeygen](https://randomkeygen.com/password/16-character): Generate highly secure 16 character passwords. The ideal length for most accounts offering excellent protection against brute force attacks.
-- [20 Character Password Generator - Maximum Security Passwords | RandomKeygen](https://randomkeygen.com/password/20-character): Generate ultra-secure 20 character passwords. Maximum protection for your most important accounts like banking, email, and password managers.
-- [24 Character Password Generator - Strong Random Passwords | RandomKeygen](https://randomkeygen.com/password/24-character): Generate secure 24 character passwords with uppercase and lowercase letters, numbers, and symbols. Free, private, and generated entirely in your browser.
-- [32 Character Password Generator - High-Entropy Passwords | RandomKeygen](https://randomkeygen.com/password/32-character): Generate secure 32 character passwords with high entropy. Customize letters, numbers, and symbols; generation stays entirely in your browser.
-- [8 Character Password Generator & Examples | RandomKeygen](https://randomkeygen.com/password/8-character): Generate random 8-character passwords with uppercase and lowercase letters, numbers, symbols, optional ambiguous-character exclusion, and bulk output.
+## Developer Generators (24 Tools)
 
-## Password Generator
+- [API Key Generator](https://randomkeygen.com/api-key): Production-ready API keys with custom prefixes (`sk_live_`, `pk_test_`), encodings, and lengths.
+- [JWT Secret Generator](https://randomkeygen.com/jwt-secret): HS256, HS384, HS512, RS256, and ES256 JWT signing keys and key pairs.
+- [JWT Token Generator](https://randomkeygen.com/jwt-generator): Encode, decode, and verify HS256/HS384/HS512 and RS256 JSON Web Tokens locally in your browser.
+- [.env Secret Generator](https://randomkeygen.com/env-generator): Full-stack `.env.local` secret bundles for Next.js/Auth.js, Django, Laravel, Rails, Supabase, Docker Compose, and Stripe.
+- [Webhook Secret Generator](https://randomkeygen.com/webhook-secret): Stripe-style (`whsec_`), GitHub hex, Shopify Base64, and custom HMAC webhook signing secrets with a live HMAC-SHA256 signature tester.
+- [OAuth Token Generator](https://randomkeygen.com/oauth-token): OAuth 2.0 access tokens, refresh tokens, and client secrets.
+- [AI Key Generator](https://randomkeygen.com/ai-key-generator): OpenAI, Anthropic, and custom-format AI service API keys.
+- [WebAuthn Credential Generator](https://randomkeygen.com/webauthn-credential): FIDO2 passkey test credentials and challenge buffers.
+- [Random String Generator](https://randomkeygen.com/random-string): Cryptographically secure custom-alphabet random strings.
+- [VAPID Key Generator](https://randomkeygen.com/vapid-key): ECDSA P-256 Web Push VAPID public/private key pairs.
+- [UUID Generator](https://randomkeygen.com/uuid): RFC 4122/9562 random UUID v4 and GUIDs with bulk export.
+- [UUID v7 Generator](https://randomkeygen.com/uuid-v7): Time-ordered RFC 9562 UUID v7 generator with live bit-anatomy visualizer and timestamp decoder.
+- [ULID Generator](https://randomkeygen.com/ulid): Sortable 26-character Crockford Base32 ULIDs with monotonic mode and timestamp decoder.
+- [NanoID Generator](https://randomkeygen.com/nanoid): Compact URL-safe unique IDs using unbiased rejection sampling plus a live collision probability calculator.
+- [TOTP Secret Generator](https://randomkeygen.com/totp-secret): RFC 4648 Base32 2FA setup secrets.
+- [TOTP Authenticator](https://randomkeygen.com/totp-authenticator): Live RFC 6238 TOTP code preview, scannable `otpauth://` QR code, and PNG export.
+- [TOTP Code Generator](https://randomkeygen.com/totp-generator): Calculate live 6- or 8-digit TOTP codes from any Base32 secret locally.
+- [Base32 Encoder](https://randomkeygen.com/base32-encode): Convert text or raw secrets to and from RFC 4648 Base32.
+- [Test Credit Card Generator](https://randomkeygen.com/credit-card-generator): Luhn-valid synthetic test card numbers for QA and payment sandboxes.
+- [Auth.js / NextAuth Secret](https://randomkeygen.com/nextauth-secret): Production `AUTH_SECRET` (Auth.js v5) and `NEXTAUTH_SECRET` (NextAuth v4) values with CLI snippets.
+- [Django SECRET_KEY Generator](https://randomkeygen.com/django-secret-key): Production-ready Django `SECRET_KEY` values.
+- [Flask Secret Key Generator](https://randomkeygen.com/flask-secret-key): High-entropy Flask `SECRET_KEY` values for session signing.
+- [Laravel APP_KEY Generator](https://randomkeygen.com/laravel-key): `base64:`-prefixed 256-bit Laravel `APP_KEY` encryption keys.
+- [WordPress Salts Generator](https://randomkeygen.com/wordpress-salts): Complete set of 8 WordPress `wp-config.php` authentication keys and salts.
 
-- [Letters Only Password Generator - Alphabetic Passwords | RandomKeygen](https://randomkeygen.com/password-generator/letters-only): Generate secure passwords using only letters (A-Z, a-z). No numbers or symbols. Perfect for systems with strict alphabetic-only requirements.
-- [Password Generator Without Special Characters - Alphanumeric Only | RandomKeygen](https://randomkeygen.com/password-generator/no-special-characters): Generate secure passwords without special characters or symbols. Perfect for sites that don't allow special characters. Letters and numbers only.
-- [Numbers Only Password Generator - Numeric Passwords & PINs | RandomKeygen](https://randomkeygen.com/password-generator/numbers-only): Generate secure numeric-only passwords and PIN codes. Perfect for phone unlock codes, ATM PINs, and systems requiring digit-only passwords.
+## Encryption & Hashing Generators (15 Tools)
+
+- [Encryption Key Generator](https://randomkeygen.com/encryption-key): AES-128, AES-192, and AES-256 symmetric keys paired with random IVs/nonces.
+- [AES Key Generator](https://randomkeygen.com/aes-key): Standard 128-, 192-, and 256-bit AES keys in Hex and Base64.
+- [AES-256 Key Generator](https://randomkeygen.com/aes-256-key): Dedicated 256-bit AES encryption keys for at-rest and in-transit encryption.
+- [RSA Key Pair Generator](https://randomkeygen.com/rsa-key): Browser-generated RSA public and private PEM key pairs via Web Crypto.
+- [HMAC Key Generator](https://randomkeygen.com/hmac-key): Cryptographic keys sized for HMAC-SHA256, HMAC-SHA384, and HMAC-SHA512.
+- [Secret Key Generator](https://randomkeygen.com/secret-key): General-purpose high-entropy application secret keys.
+- [OpenSSL rand -hex 32 Generator](https://randomkeygen.com/openssl-rand-hex): Generate random 16, 32, or 64-byte hexadecimal strings matching `openssl rand -hex 32` with CLI equivalents.
+- [Salt Generator](https://randomkeygen.com/salt): Cryptographic random salts for password hashing and key derivation.
+- [SSH Key Generator](https://randomkeygen.com/ssh-key): Ed25519 and RSA `ssh-keygen` command builder and setup reference.
+- [PGP / GPG Key Generator](https://randomkeygen.com/pgp-key): OpenPGP key pair generation commands and fingerprint best practices.
+- [WireGuard Key Generator](https://randomkeygen.com/wireguard-key): Curve25519 WireGuard VPN private/public key and preshared key commands.
+- [Hash Generator](https://randomkeygen.com/hash-generator): Local text and drag-and-drop file hashing (SHA-256, SHA-384, SHA-512, SHA-1, MD5) with instant checksum verification.
+- [SHA-256 Generator](https://randomkeygen.com/sha256-generator): Focused FIPS 180-4 SHA-256 text and local file hash calculator and checksum verifier.
+- [MD5 Hash Generator](https://randomkeygen.com/md5-hash): Legacy MD5 checksum generator for text and local files.
+- [Bcrypt Generator](https://randomkeygen.com/bcrypt-generator): Salted bcrypt password hash generator and verifier with configurable cost factor.
+
+## Security Guides (33 Guides)
+
+- [How RandomKeygen Works](https://randomkeygen.com/guides/how-randomkeygen-works): How the Web Crypto API generates values locally — and how to verify zero network traffic yourself.
+- [RandomKeygen Comparison Guide](https://randomkeygen.com/guides/keygen-comparison-guide): Online vs offline key generators — security trade-offs and which fits your needs.
+- [Password Security Best Practices](https://randomkeygen.com/guides/password-security-best-practices): Length, complexity, 2FA, and the mistakes that put accounts at risk.
+- [How to Choose a Password Manager](https://randomkeygen.com/guides/choosing-a-password-manager): An evidence-based checklist comparing 1Password, Bitwarden, Proton Pass, Apple Passwords, and KeePassXC.
+- [How Password Managers Work](https://randomkeygen.com/guides/how-password-managers-work): Zero-knowledge encryption, master passwords, and how vault keys are derived.
+- [Password Manager vs Browser Storage](https://randomkeygen.com/guides/password-manager-vs-browser): Browser password storage vs dedicated managers, compared by security and features.
+- [Password Manager Cryptography Explained](https://randomkeygen.com/guides/password-manager-cryptography): Technical deep dive into Argon2id vs PBKDF2, 2SKD Secret Keys, AES-GCM vs XChaCha20, SRP auth, key hierarchies, and vault metadata leakage.
+- [1Password vs Bitwarden (2026 Technical Comparison)](https://randomkeygen.com/guides/1password-vs-bitwarden): Secret Key + 2SKD vs Argon2id, open-source self-hosting, CLI & SSH agents, passkeys, and real pricing compared.
+- [Apple Passwords vs 1Password](https://randomkeygen.com/guides/apple-passwords-vs-1password): Encryption, Windows/Android sync, TOTP, passkeys, and recovery compared for Apple-first and mixed-device users.
+- [Bitwarden vs KeePassXC](https://randomkeygen.com/guides/bitwarden-vs-keepassxc): Cloud zero-knowledge sync vs local-first `.kdbx` vaults, YubiKey challenge-response, and DIY sync trade-offs.
+- [Proton Pass vs Bitwarden](https://randomkeygen.com/guides/proton-pass-vs-bitwarden): Encrypted metadata, native Hide-My-Email aliases, open-source audits, Argon2id, and free tier limits compared.
+- [1Password vs Proton Pass](https://randomkeygen.com/guides/1password-vs-proton-pass): Developer tooling, SSH agent, and Secret Key architecture vs Proton email aliases and privacy ecosystem.
+- [1Password vs Dashlane](https://randomkeygen.com/guides/1password-vs-dashlane): Secret Key + 2SKD vs Argon2d, native apps vs browser-first UX, developer ergonomics, and vault portability.
+- [Passkeys vs Passwords (Technical Guide)](https://randomkeygen.com/guides/passkeys-vs-passwords): How FIDO2/WebAuthn public-key authentication works, synced vs hardware passkeys, credential portability, and recovery architecture.
+- [NIST SP 800-63B Password Guidelines](https://randomkeygen.com/guides/nist-password-guidelines): Modern NIST Rev. 4 password standards: length over complexity, no forced periodic rotation, compromised-password screening, and developer requirements.
+- [How to Migrate Chrome Passwords Safely](https://randomkeygen.com/guides/migrate-chrome-passwords-safely): Step-by-step runbook to export browser passwords, import to a dedicated manager, scrub plaintext CSV files, and rotate reused logins.
+- [Password Manager Emergency Kit & Recovery Guide](https://randomkeygen.com/guides/password-manager-emergency-kit): Prevent permanent zero-knowledge vault lockout with printable emergency kits, offline 2FA seed backups, and legacy access plans.
+- [Router Password Setup Guide](https://randomkeygen.com/guides/router-password-setup): Step-by-step WiFi password setup for Netgear, Linksys, TP-Link, ASUS, and more.
+- [API Key Security Best Practices](https://randomkeygen.com/guides/api-key-best-practices): Generate, store, rotate, and manage API keys securely.
+- [JWT Security Best Practices](https://randomkeygen.com/guides/jwt-security): Algorithms, secret keys, common attacks, and safe storage for JWTs.
+- [JWT Security Checklist](https://randomkeygen.com/guides/jwt-security-checklist): Essential best practices and configurations for secure JWT implementations.
+- [Common JWT Implementation Mistakes](https://randomkeygen.com/guides/common-jwt-mistakes): The most common JWT mistakes developers make — and how to fix them.
+- [JWT Token Generator Guide](https://randomkeygen.com/guides/jwt-token-generator-guide): JWT structure, algorithms, and pitfalls with practical examples.
+- [JWT Token Validation](https://randomkeygen.com/guides/jwt-token-validation): Signature verification, claims validation, and preventing common vulnerabilities.
+- [JWT vs JWE](https://randomkeygen.com/guides/jwt-vs-jwe): Signing vs encryption: when to use each and how they differ.
+- [JWT Authentication in Microservices](https://randomkeygen.com/guides/jwt-microservices): Token propagation, validation strategies, and key management across services.
+- [JWT Playground Tutorial](https://randomkeygen.com/guides/jwt-playground-tutorial): Hands-on JWT: structure, creating tokens, and verifying signatures.
+- [OAuth Security Best Practices](https://randomkeygen.com/guides/oauth-security): Common OAuth vulnerabilities, secure flows, and token storage strategies.
+- [SSH Key Setup Guide](https://randomkeygen.com/guides/ssh-setup): Generate, configure, and troubleshoot SSH keys for GitHub, GitLab, and servers.
+- [UUID Version Comparison](https://randomkeygen.com/guides/uuid-version-comparison): v1 vs v4 vs v5 vs v7 — differences, use cases, and security implications.
+- [UUID vs Sequential IDs](https://randomkeygen.com/guides/uuid-vs-sequential): Performance, security, and scalability trade-offs between ID strategies.
+- [Encryption Explained](https://randomkeygen.com/guides/encryption-explained): Symmetric vs asymmetric, AES key sizes, and choosing the right encryption.
+- [The Complete Guide to Hash Generators](https://randomkeygen.com/guides/hash-generator-complete-guide): When to use MD5, SHA-256, SHA-512, and bcrypt for passwords and integrity.
+
+## Sitemap & Reference
+
+- [XML Sitemap](https://randomkeygen.com/sitemap.xml): Complete list of all 104 canonical indexable URLs.
+- [Privacy Policy](https://randomkeygen.com/privacy): Zero-collection, zero-tracking privacy guarantee.
+- [Source Repository](https://github.com/toddynho/randomkeygen): Open-source Astro + TypeScript codebase on GitHub.

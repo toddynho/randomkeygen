@@ -1,0 +1,366 @@
+---
+import DetailSubnav from './DetailSubnav.astro'
+import { getCategory } from '../../lib/tool-directory'
+import { GUIDE_META } from '@/lib/guide-meta'
+import { calculateEntropy, crackTime, ALL_CHARS, ALPHANUMERIC } from '@/lib/crypto'
+
+export interface Props {
+  slug: string
+}
+
+const { slug } = Astro.props
+const category = getCategory(slug)
+if (!category) {
+  throw new Error(`Unknown category slug: ${slug}`)
+}
+
+const RECOMMENDED_GUIDES: Record<string, string[]> = {
+  passwords: [
+    'choosing-a-password-manager',
+    '1password-vs-bitwarden',
+    'apple-passwords-vs-1password',
+    'bitwarden-vs-keepassxc',
+    'password-manager-cryptography',
+    'passkeys-vs-passwords',
+    'nist-password-guidelines',
+    'migrate-chrome-passwords-safely',
+    'password-manager-emergency-kit',
+  ],
+  developer: [
+    'api-key-best-practices',
+    'jwt-security',
+    'oauth-security',
+    'uuid-version-comparison',
+    'ssh-setup',
+    'how-randomkeygen-works',
+  ],
+  encryption: [
+    'password-manager-cryptography',
+    'encryption-explained',
+    'hash-generator-complete-guide',
+    'ssh-setup',
+    'keygen-comparison-guide',
+    'how-randomkeygen-works',
+  ],
+}
+
+const guideSlugs = (RECOMMENDED_GUIDES[category.slug] ?? RECOMMENDED_GUIDES.passwords).filter(
+  (guideSlug) => Boolean(GUIDE_META[guideSlug]),
+)
+
+interface TryOneConfig {
+  subtitle: string
+  strengthLabel: string
+  bits: number
+  ariaItem: string
+}
+
+const TRY_CONFIGS: Record<string, TryOneConfig> = {
+  passwords: {
+    subtitle: 'Strong · 16 characters',
+    strengthLabel: 'Strong',
+    bits: calculateEntropy(16, ALL_CHARS.length),
+    ariaItem: 'strong password',
+  },
+  developer: {
+    subtitle: 'API Key · sk_live_ + 32 chars',
+    strengthLabel: 'Excellent',
+    bits: calculateEntropy(32, ALPHANUMERIC.length),
+    ariaItem: 'API key',
+  },
+  encryption: {
+    subtitle: '256-bit Hex · 64 characters',
+    strengthLabel: 'Encryption',
+    bits: 256,
+    ariaItem: '256-bit hex key',
+  },
+}
+
+const tryConfig = TRY_CONFIGS[category.slug] ?? TRY_CONFIGS.passwords
+const filledSegments =
+  tryConfig.bits < 50 ? 1 : tryConfig.bits < 70 ? 2 : tryConfig.bits < 95 ? 3 : tryConfig.bits < 140 ? 4 : 5
+const compactCrackTime = crackTime(tryConfig.bits).replace(' at 1 trillion guesses/sec', '')
+---
+
+<DetailSubnav
+  items={[
+    { name: 'Home', url: '/' },
+    { name: category.title, url: category.href },
+  ]}
+/>
+
+<div class="page-container pb-12">
+  <section class="grid grid-cols-1 items-center gap-8 pt-5 lg:grid-cols-[minmax(0,1fr)_460px] lg:gap-12">
+    <div>
+      <span class="glass-lite pill eyebrow mb-4 tracking-[0.04em] text-[var(--accent-strong)]">
+        FREE · PRIVATE · CLIENT-SIDE
+      </span>
+      <h1 class="mb-3 text-[clamp(2rem,3.8vw,2.625rem)] font-bold leading-[1.06] tracking-[-0.03em] text-[var(--foreground)]">
+        {category.title}
+      </h1>
+      <p class="max-w-[470px] text-[17px] leading-[1.55] text-[var(--body)]">
+        {category.description}
+      </p>
+    </div>
+
+    <div
+      class="glass overflow-hidden rounded-[20px]"
+      data-cat-try={category.slug}
+    >
+      <div class="flex items-center justify-between gap-3 border-b border-[var(--hairline)] px-5 py-3.5">
+        <div class="min-w-0">
+          <h2 class="text-[15px] font-bold leading-snug text-[var(--foreground)]">Try one now</h2>
+          <p class="text-[12.5px] text-[var(--muted)]">{tryConfig.subtitle}</p>
+        </div>
+        <button
+          type="button"
+          data-cat-regen
+          aria-label={`Generate new ${category.label.toLowerCase()} examples`}
+          class="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[9px] bg-[var(--tint-neutral)] px-3 py-1.5 text-[13px] font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--glass-hover)]"
+        >
+          ↻ New
+        </button>
+      </div>
+
+      <div data-cat-rows>
+        {[0, 1, 2].map((i) => (
+          <button
+            type="button"
+            data-cat-row={i}
+            aria-label={`Copy ${tryConfig.ariaItem}`}
+            class="flex min-h-[48px] w-full items-center justify-between gap-4 border-b border-[var(--hairline)] px-5 py-3 text-left transition-colors hover:bg-[var(--tint-hover)]"
+          >
+            <code
+              data-value
+              class="secret-val min-w-0 flex-1 truncate font-mono text-[15px] text-[var(--foreground)] sm:text-[17px]"
+            ></code>
+            <span
+              data-copy-label
+              class="shrink-0 font-sans text-[12.5px] font-semibold text-[var(--muted-foreground)]"
+            >
+              Copy
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 bg-[var(--glass-subtle)] px-5 py-3 text-[13px] text-[var(--body)]">
+        <div class="flex min-w-[72px] flex-1 gap-[3px]" aria-hidden="true">
+          {[1, 2, 3, 4, 5].map((seg) => (
+            <span
+              class="h-[6px] flex-1 rounded-[3px]"
+              style={`background:${seg <= filledSegments ? 'var(--accent)' : 'var(--meter-off)'}`}
+            ></span>
+          ))}
+        </div>
+        <span class="leading-snug">
+          <b class="font-semibold text-[var(--accent-strong)]">{tryConfig.strengthLabel}</b> · {tryConfig.bits} bits ·{' '}
+          {compactCrackTime}
+        </span>
+      </div>
+    </div>
+  </section>
+
+  {category.sections.map((section) => (
+    <section class="pt-10">
+      <div class="mb-3.5">
+        <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[var(--foreground)]">{section.title}</h2>
+        {section.subtitle && (
+          <p class="mt-0.5 text-[14px] text-[var(--muted)]">{section.subtitle}</p>
+        )}
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {section.tools.map((tool) => (
+          <a
+            href={tool.href}
+            class="glass-lite glass-item group flex min-h-[64px] items-center justify-between gap-3 rounded-[14px] px-4 py-3.5 transition-[transform,background-color,border-color] duration-150 after:content-none hover:-translate-y-px hover:border-[var(--accent-border)] hover:bg-[var(--glass-hover)]"
+          >
+            <div class="min-w-0 flex-1">
+              <strong class="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-[var(--foreground)] transition-colors group-hover:text-[var(--accent-strong)]">
+                {tool.name}
+                {tool.popular && (
+                  <span class="rounded-full bg-[var(--accent-soft)] px-[7px] py-[2px] text-[10.5px] font-bold tracking-[0.06em] text-[var(--accent-strong)]">
+                    POPULAR
+                  </span>
+                )}
+              </strong>
+              <small class="mt-0.5 block text-[13px] text-[var(--muted)]">{tool.blurb}</small>
+            </div>
+            <span
+              aria-hidden="true"
+              class="cat-item-chevron shrink-0 text-[16px] text-[var(--faint)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent-strong)]"
+            >
+              ›
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  {guideSlugs.length > 0 && (
+    <section class="pt-12">
+      <div class="mb-3.5 flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[var(--foreground)]">Recommended Guides</h2>
+          <p class="mt-0.5 text-[14px] text-[var(--muted)]">
+            Deep dives on storage, architecture, and best practices for these tools.
+          </p>
+        </div>
+        <a
+          href="/guides"
+          class="text-[14px] font-semibold text-[var(--accent-strong)] transition-colors hover:underline"
+        >
+          All 33 guides ›
+        </a>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {guideSlugs.map((guideSlug) => {
+          const guide = GUIDE_META[guideSlug]
+          return (
+            <a
+              href={`/guides/${guideSlug}`}
+              class="glass-lite group flex flex-col rounded-[14px] p-4 transition-[transform,background-color,border-color] duration-150 hover:-translate-y-px hover:border-[var(--accent-border)] hover:bg-[var(--glass-hover)]"
+            >
+              <span class="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--accent-strong)]">
+                Guide
+              </span>
+              <strong class="mb-1 block text-[15px] font-semibold leading-snug text-[var(--foreground)] transition-colors group-hover:text-[var(--accent-strong)]">
+                {guide.title}
+              </strong>
+              <small class="mb-2.5 block flex-1 text-[13px] leading-[1.5] text-[var(--muted)]">
+                {guide.deck}
+              </small>
+              <span class="flex items-center justify-between text-[12px] font-medium text-[var(--muted-foreground)]">
+                <span>{guide.readTime}</span>
+                <span
+                  aria-hidden="true"
+                  class="text-[15px] text-[var(--faint)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent-strong)]"
+                >
+                  ›
+                </span>
+              </span>
+            </a>
+          )
+        })}
+      </div>
+    </section>
+  )}
+
+  <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-6 text-[14px] text-[var(--muted)]">
+    <span>Browse every password, developer, and encryption generator on one page.</span>
+    <a
+      href="/keygen-hub"
+      class="font-semibold text-[var(--accent-strong)] transition-colors hover:underline"
+    >
+      All 64 tools in one view ›
+    </a>
+  </div>
+
+  <div
+    id="rkg-cat-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-cat-toast-msg"></span>
+    <code id="rkg-cat-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+</div>
+
+<script>
+  import { generators } from '@/lib/crypto'
+  import { renderColoredSecret } from '@/lib/syntax-color'
+
+  const card = document.querySelector<HTMLElement>('[data-cat-try]')
+  if (card) {
+    const slug = card.dataset.catTry ?? 'passwords'
+    const regenBtn = card.querySelector<HTMLButtonElement>('[data-cat-regen]')
+    const rowButtons = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-cat-row]'))
+    const toastEl = document.getElementById('rkg-cat-toast')
+    const toastMsgEl = document.getElementById('rkg-cat-toast-msg')
+    const toastCodeEl = document.getElementById('rkg-cat-toast-code')
+
+    let values: string[] = []
+    let copiedIndex: number | null = null
+    let copyTimer: number | null = null
+    let toastTimer: number | null = null
+
+    const generateOne = (): string => {
+      if (slug === 'developer') return generators.apiToken('sk_live', 32)
+      if (slug === 'encryption') return generators.hex(32)
+      return generators.password(16, true)
+    }
+
+    const showToast = (msg: string, snippet?: string) => {
+      if (!toastEl || !toastMsgEl || !toastCodeEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastMsgEl.textContent = msg
+      if (snippet) {
+        toastCodeEl.textContent = snippet.length > 26 ? `${snippet.slice(0, 26)}…` : snippet
+        toastCodeEl.classList.remove('hidden')
+      } else {
+        toastCodeEl.textContent = ''
+        toastCodeEl.classList.add('hidden')
+      }
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1600)
+    }
+
+    const renderLabels = () => {
+      rowButtons.forEach((btn, i) => {
+        const labelEl = btn.querySelector<HTMLElement>('[data-copy-label]')
+        if (!labelEl) return
+        const isCopied = copiedIndex === i
+        labelEl.textContent = isCopied ? 'Copied ✓' : 'Copy'
+        labelEl.className = `shrink-0 font-sans text-[12.5px] font-semibold ${
+          isCopied ? 'text-[var(--accent-strong)]' : 'text-[var(--muted-foreground)]'
+        }`
+      })
+    }
+
+    const populate = () => {
+      values = rowButtons.map(() => generateOne())
+      copiedIndex = null
+      rowButtons.forEach((btn, i) => {
+        const codeEl = btn.querySelector<HTMLElement>('[data-value]')
+        if (codeEl) renderColoredSecret(codeEl, values[i] ?? '')
+      })
+      renderLabels()
+    }
+
+    rowButtons.forEach((btn, i) => {
+      btn.addEventListener('click', async () => {
+        const raw = values[i] ?? ''
+        if (!raw) return
+        try {
+          await navigator.clipboard.writeText(raw)
+        } catch (err) {
+          console.error('Failed to copy:', err)
+          return
+        }
+        if (copyTimer !== null) window.clearTimeout(copyTimer)
+        copiedIndex = i
+        renderLabels()
+        showToast('Copied', raw)
+        copyTimer = window.setTimeout(() => {
+          copiedIndex = null
+          renderLabels()
+          copyTimer = null
+        }, 1400)
+      })
+    })
+
+    regenBtn?.addEventListener('click', () => {
+      populate()
+    })
+
+    populate()
+  }
+</script>

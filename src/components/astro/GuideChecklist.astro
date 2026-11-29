@@ -1,0 +1,81 @@
+---
+export interface Props {
+  items: string[]
+  /** localStorage key persisting the checked state, e.g. 'rk-jwt-checklist'. */
+  storageKey: string
+}
+
+const { items, storageKey } = Astro.props
+---
+
+<div class="guide-checklist" data-guide-checklist data-storage-key={storageKey}>
+  <div class="guide-checklist-summary">
+    <span>Track your progress</span>
+    <span class="guide-checklist-count">
+      <span class="guide-checklist-meter" aria-hidden="true">
+        <span data-checklist-bar style="width: 0%" />
+      </span>
+      <span data-checklist-label>0 of {items.length}</span>
+    </span>
+  </div>
+  <div class="guide-checklist-items">
+    {items.map((item, index) => (
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked="false"
+        data-checklist-item={index}
+      >
+        <span class="guide-checkmark" aria-hidden="true" data-checklist-mark />
+        <span>{item}</span>
+      </button>
+    ))}
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLDivElement>('[data-guide-checklist]').forEach((root) => {
+    const storageKey = root.dataset.storageKey ?? ''
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-checklist-item]'))
+    const bar = root.querySelector<HTMLSpanElement>('[data-checklist-bar]')
+    const label = root.querySelector<HTMLSpanElement>('[data-checklist-label]')
+    const total = buttons.length
+    let checked = buttons.map(() => false)
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
+      if (Array.isArray(saved) && saved.length === total) {
+        checked = saved.map(Boolean)
+      }
+    } catch {
+      // A disabled storage API should not prevent the checklist from working.
+    }
+
+    const render = () => {
+      const done = checked.filter(Boolean).length
+      if (bar) bar.style.width = `${total ? (done / total) * 100 : 0}%`
+      if (label) label.textContent = `${done} of ${total}`
+      buttons.forEach((btn, i) => {
+        const isChecked = checked[i]
+        btn.setAttribute('aria-checked', isChecked ? 'true' : 'false')
+        btn.classList.toggle('is-checked', isChecked)
+        const mark = btn.querySelector<HTMLSpanElement>('[data-checklist-mark]')
+        if (mark) mark.textContent = isChecked ? '✓' : ''
+      })
+    }
+
+    render()
+
+    buttons.forEach((btn, index) => {
+      btn.addEventListener('click', () => {
+        checked[index] = !checked[index]
+        try {
+          if (storageKey) localStorage.setItem(storageKey, JSON.stringify(checked))
+        } catch {
+          // Keep the in-memory interaction available when storage is blocked.
+        }
+        render()
+      })
+    })
+  })
+</script>

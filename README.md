@@ -25,7 +25,7 @@ A free, open-source password and key generator for developers and security-consc
 - **100% client-side** — generation uses `crypto.getRandomValues()` and `crypto.subtle`. Open your network tab and regenerate: no requests are made.
 - **No accounts, no tracking of generated values, no history.** Your board layout and theme preference live in your own localStorage.
 - **Honest strength math** — every generator shows estimated entropy in bits with a plain-English crack-time estimate ("a gaming PC guessing a million passwords per second would need…"), never bare exponents.
-- **Open source (MIT)** — read the generation code yourself: [`app/lib/crypto.ts`](app/lib/crypto.ts). Found a problem? See [SECURITY.md](SECURITY.md).
+- **Open source (MIT)** — read the generation code yourself: [`src/lib/crypto.ts`](src/lib/crypto.ts). Found a problem? See [SECURITY.md](SECURITY.md).
 
 ## What it generates
 
@@ -61,18 +61,21 @@ npm test
 npm run build
 ```
 
-Built with Next.js (App Router), TypeScript, and Tailwind CSS v4. All routes prerender as static content.
+Built with Astro, Preact (compat), TypeScript, and Tailwind CSS v4. All routes build to static assets ready for Cloudflare Workers Static Assets / Cloudflare Pages.
 
 ### Where things live
 
 | Path | What |
 |---|---|
-| `app/lib/crypto.ts` | All generation logic (Web Crypto only) |
-| `app/components/generator/` | The shared tool-page template (layout, entropy readout, result rows) |
-| `app/components/guide/` | The guide template (code blocks, callouts, checklists) |
-| `app/guides/guide-meta.ts` | Single source of truth for guide titles, categories, and order |
-| `app/lib/tool-directory.ts` | Tool catalog driving the category index pages and nav |
-| `app/globals.css` | Design tokens (light + dark) and the type scale — retune the whole site here |
+| `src/lib/crypto.ts` | All generation logic (Web Crypto only) |
+| `src/layouts/` | Base and guide Astro layouts (`BaseLayout.astro`, `GuideLayout.astro`) |
+| `src/components/astro/` | Zero-JS/vanilla-JS Astro shell, header, footer, and guide components |
+| `src/components/preact/` | Shared tool-page Preact primitives (layout, entropy readout, result rows) |
+| `src/lib/guide-meta.ts` | Single source of truth for guide titles, categories, and order |
+| `src/lib/tool-directory.ts` | Tool catalog driving the category index pages and nav |
+| `src/styles/globals.css` | Design tokens (light + dark) and the type scale — retune the whole site here |
+| `public/_redirects` | Cloudflare 301 redirect rules for legacy URLs |
+| `wrangler.jsonc` | Cloudflare Workers Static Assets deployment configuration |
 
 ## License
 
@@ -80,7 +83,7 @@ Built with Next.js (App Router), TypeScript, and Tailwind CSS v4. All routes pre
 
 ## Credits
 
-Built by [@toddo](https://x.com/toddo). Hosted by [ready.dev](https://ready.dev?ref=randomkeygen.com).
+Built by [@toddo](https://x.com/toddo).
 
 ## Related developer tools
 

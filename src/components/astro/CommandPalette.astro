@@ -1,0 +1,719 @@
+---
+import { TOOL_DIRECTORY } from '@/lib/tool-directory'
+import { GUIDE_META, GUIDE_ORDER } from '@/lib/guide-meta'
+
+interface PaletteItem {
+  id: string
+  kind: 'action' | 'tool' | 'guide'
+  title: string
+  subtitle: string
+  category: string
+  href?: string
+  genId?: string
+  popular?: boolean
+  keywords?: string
+}
+
+const INSTANT_ACTIONS: PaletteItem[] = [
+  {
+    id: 'act-password-16',
+    kind: 'action',
+    genId: 'password-16',
+    title: 'Password (16 char)',
+    subtitle: 'Strong random password with symbols',
+    category: 'Instant Generate & Copy',
+    keywords: 'password strong random 16 chars symbols secret',
+    popular: true,
+  },
+  {
+    id: 'act-passphrase-4',
+    kind: 'action',
+    genId: 'passphrase-4',
+    title: 'Passphrase (4 words)',
+    subtitle: 'Memorable hyphenated wordlist passphrase',
+    category: 'Instant Generate & Copy',
+    keywords: 'passphrase diceware words memorable 4',
+    popular: true,
+  },
+  {
+    id: 'act-uuid-v4',
+    kind: 'action',
+    genId: 'uuid-v4',
+    title: 'UUID v4',
+    subtitle: 'Cryptographically random RFC 4122 UUID',
+    category: 'Instant Generate & Copy',
+    keywords: 'uuid guid v4 id identifier unique',
+    popular: true,
+  },
+  {
+    id: 'act-api-key',
+    kind: 'action',
+    genId: 'api-key',
+    title: 'API Key (sk_live_)',
+    subtitle: 'Prefixed 32-char alphanumeric bearer key',
+    category: 'Instant Generate & Copy',
+    keywords: 'api key token sk_live bearer secret stripe',
+    popular: true,
+  },
+  {
+    id: 'act-jwt-secret',
+    kind: 'action',
+    genId: 'jwt-secret',
+    title: 'JWT Secret (HS256)',
+    subtitle: '256-bit Base64 HMAC signing secret',
+    category: 'Instant Generate & Copy',
+    keywords: 'jwt json web token hs256 hmac signing secret',
+    popular: true,
+  },
+  {
+    id: 'act-hex-256',
+    kind: 'action',
+    genId: 'hex-256',
+    title: '256-bit Hex',
+    subtitle: '64 hex chars for AES-256 or encryption keys',
+    category: 'Instant Generate & Copy',
+    keywords: 'hex 256 bit aes encryption key bytes random',
+    popular: true,
+  },
+  {
+    id: 'act-wifi-20',
+    kind: 'action',
+    genId: 'wifi-20',
+    title: 'WiFi Password (20 char)',
+    subtitle: 'WPA2/WPA3 router-safe network password',
+    category: 'Instant Generate & Copy',
+    keywords: 'wifi wpa wpa2 wpa3 router wireless network password 20',
+    popular: true,
+  },
+]
+
+const TOOL_GEN_MAP: Record<string, string> = {
+  '/password': 'password-16',
+  '/password/16-character': 'password-16',
+  '/password-generator/no-ambiguous-characters': 'password-16',
+  '/passphrase': 'passphrase-4',
+  '/diceware-password-generator': 'passphrase-4',
+  '/uuid': 'uuid-v4',
+  '/api-key': 'api-key',
+  '/jwt-secret': 'jwt-secret',
+  '/aes-256-key': 'hex-256',
+  '/encryption-key': 'hex-256',
+  '/wifi-password': 'wifi-20',
+}
+
+const NEW_ROUTES: Array<{
+  href: string
+  name: string
+  blurb: string
+  category: string
+  popular?: boolean
+  keywords?: string
+}> = [
+  {
+    href: '/uuid-v7',
+    name: 'UUID v7 Generator',
+    blurb: 'Time-ordered, database-sortable RFC 9562 UUIDs',
+    category: 'Developer',
+    popular: true,
+    keywords: 'uuid v7 uuid7 rfc9562 sortable timestamp database',
+  },
+  {
+    href: '/ulid',
+    name: 'ULID Generator',
+    blurb: 'Lexicographically sortable 26-char Crockford Base32 IDs',
+    category: 'Developer',
+    popular: true,
+    keywords: 'ulid sortable base32 crockford id identifier',
+  },
+  {
+    href: '/nanoid',
+    name: 'NanoID Generator',
+    blurb: 'Compact URL-safe unique string identifiers',
+    category: 'Developer',
+    popular: true,
+    keywords: 'nanoid nano id short url-safe identifier',
+  },
+  {
+    href: '/env-generator',
+    name: '.env Secrets Generator',
+    blurb: 'Complete .env files for Next.js, Django, Laravel & Rails',
+    category: 'Developer',
+    popular: true,
+    keywords: 'env dotenv environment variables secrets nextjs django laravel rails',
+  },
+  {
+    href: '/nextauth-secret',
+    name: 'NextAuth Secret',
+    blurb: 'Auth.js / NextAuth AUTH_SECRET & NEXTAUTH_SECRET keys',
+    category: 'Developer',
+    keywords: 'nextauth authjs auth_secret nextauth_secret nextjs session',
+  },
+  {
+    href: '/webhook-secret',
+    name: 'Webhook Secret',
+    blurb: 'HMAC signing secrets for Stripe, GitHub & Slack webhooks',
+    category: 'Developer',
+    keywords: 'webhook whsec hmac signing secret stripe github slack',
+  },
+]
+
+const seenHrefs = new Set<string>()
+const toolItems: PaletteItem[] = []
+
+for (const category of TOOL_DIRECTORY) {
+  for (const section of category.sections) {
+    for (const tool of section.tools) {
+      if (seenHrefs.has(tool.href)) continue
+      seenHrefs.add(tool.href)
+      toolItems.push({
+        id: `tool-${tool.href}`,
+        kind: 'tool',
+        title: tool.name,
+        subtitle: tool.blurb,
+        category: category.label,
+        href: tool.href,
+        genId: TOOL_GEN_MAP[tool.href],
+        popular: tool.popular,
+      })
+    }
+  }
+}
+
+for (const route of NEW_ROUTES) {
+  if (seenHrefs.has(route.href)) continue
+  seenHrefs.add(route.href)
+  toolItems.push({
+    id: `tool-${route.href}`,
+    kind: 'tool',
+    title: route.name,
+    subtitle: route.blurb,
+    category: route.category,
+    href: route.href,
+    popular: route.popular,
+    keywords: route.keywords,
+  })
+}
+
+const guideSlugs = [
+  ...GUIDE_ORDER,
+  ...Object.keys(GUIDE_META).filter((slug) => !GUIDE_ORDER.includes(slug)),
+]
+
+const guideItems: PaletteItem[] = []
+for (const slug of guideSlugs) {
+  const meta = GUIDE_META[slug]
+  if (!meta) continue
+  const href = `/guides/${slug}`
+  if (seenHrefs.has(href)) continue
+  seenHrefs.add(href)
+  guideItems.push({
+    id: `guide-${slug}`,
+    kind: 'guide',
+    title: meta.title,
+    subtitle: meta.deck,
+    category: meta.category,
+    href,
+  })
+}
+
+const SEARCH_INDEX: PaletteItem[] = [...INSTANT_ACTIONS, ...toolItems, ...guideItems]
+---
+
+<div
+  id="rkg-cmdk"
+  class="cmdk-backdrop"
+  data-cmdk-backdrop
+  hidden
+  aria-hidden="true"
+>
+  <div
+    class="cmdk-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Command palette — search tools, guides, or instant generate"
+    data-cmdk-dialog
+  >
+    <div class="cmdk-header">
+      <svg
+        class="cmdk-search-icon"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7.5" />
+        <path d="m20 20-3.8-3.8" />
+      </svg>
+      <input
+        type="search"
+        class="cmdk-input"
+        data-cmdk-input
+        placeholder="Search tools, guides, or instant-copy a secret..."
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="rkg-cmdk-list"
+        aria-autocomplete="list"
+      />
+      <kbd class="cmdk-kbd">Esc</kbd>
+    </div>
+
+    <div
+      id="rkg-cmdk-list"
+      class="cmdk-list"
+      role="listbox"
+      aria-label="Command palette results"
+      data-cmdk-list
+    ></div>
+
+    <div class="cmdk-footer">
+      <span class="cmdk-hint">
+        <kbd>↑</kbd><kbd>↓</kbd> navigate
+      </span>
+      <span class="cmdk-hint">
+        <kbd>↵</kbd> open / copy
+      </span>
+      <span class="cmdk-hint">
+        <kbd>⇧↵</kbd> instant copy
+      </span>
+      <span class="cmdk-hint cmdk-hint-right">
+        <span class="dot" aria-hidden="true" /> 100% local Web Crypto
+      </span>
+    </div>
+  </div>
+</div>
+
+<div
+  class="cmdk-toast-wrap"
+  data-cmdk-toast-wrap
+  aria-live="polite"
+  aria-atomic="true"
+  hidden
+>
+  <div class="toast cmdk-toast" role="status">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="var(--accent)"
+      stroke-width="2.4"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 13l4 4L19 7" />
+    </svg>
+    <span data-cmdk-toast-label>Copied</span>
+    <code data-cmdk-toast-value></code>
+  </div>
+</div>
+
+<script
+  id="rkg-cmdk-index"
+  type="application/json"
+  set:html={JSON.stringify(SEARCH_INDEX)}
+/>
+
+<script>
+  import { generators } from '@/lib/crypto'
+
+  interface PaletteItem {
+    id: string
+    kind: 'action' | 'tool' | 'guide'
+    title: string
+    subtitle: string
+    category: string
+    href?: string
+    genId?: string
+    popular?: boolean
+    keywords?: string
+  }
+
+  const backdrop = document.querySelector<HTMLElement>('[data-cmdk-backdrop]')
+  const dialog = document.querySelector<HTMLElement>('[data-cmdk-dialog]')
+  const input = document.querySelector<HTMLInputElement>('[data-cmdk-input]')
+  const listEl = document.querySelector<HTMLElement>('[data-cmdk-list]')
+  const toastWrap = document.querySelector<HTMLElement>('[data-cmdk-toast-wrap]')
+  const toastLabel = document.querySelector<HTMLElement>('[data-cmdk-toast-label]')
+  const toastValue = document.querySelector<HTMLElement>('[data-cmdk-toast-value]')
+  const indexEl = document.getElementById('rkg-cmdk-index')
+
+  if (backdrop && dialog && input && listEl && indexEl) {
+    let items: PaletteItem[] = []
+    try {
+      items = JSON.parse(indexEl.textContent || '[]') as PaletteItem[]
+    } catch {
+      items = []
+    }
+
+    const INSTANT_GENERATORS: Record<string, { label: string; run: () => string }> = {
+      'password-16': {
+        label: 'Password (16 char)',
+        run: () => generators.password(16, true),
+      },
+      'passphrase-4': {
+        label: 'Passphrase (4 words)',
+        run: () => generators.passphrase(4, '-'),
+      },
+      'uuid-v4': {
+        label: 'UUID v4',
+        run: () => generators.uuid(),
+      },
+      'api-key': {
+        label: 'API Key (sk_live_)',
+        run: () => generators.apiToken('sk_live', 32),
+      },
+      'jwt-secret': {
+        label: 'JWT Secret (HS256)',
+        run: () => generators.jwtSecret('HS256'),
+      },
+      'hex-256': {
+        label: '256-bit Hex',
+        run: () => generators.hex(32),
+      },
+      'wifi-20': {
+        label: 'WiFi Password (20 char)',
+        run: () => generators.wpaPassword(20),
+      },
+    }
+
+    let isOpen = false
+    let activeIndex = 0
+    let visibleItems: PaletteItem[] = []
+    let previousFocus: HTMLElement | null = null
+    let toastTimer = 0
+
+    const copyText = async (text: string): Promise<boolean> => {
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text)
+          return true
+        }
+      } catch {
+        // Fall through to execCommand fallback
+      }
+      try {
+        const ta = document.createElement('textarea')
+        ta.value = text
+        ta.setAttribute('readonly', '')
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        const ok = document.execCommand('copy')
+        document.body.removeChild(ta)
+        return ok
+      } catch {
+        return false
+      }
+    }
+
+    const showToast = (label: string, value: string) => {
+      if (!toastWrap || !toastLabel || !toastValue) return
+      const preview = value.length > 26 ? `${value.slice(0, 24)}…` : value
+      toastLabel.textContent = `Copied ${label}`
+      toastValue.textContent = preview
+      toastWrap.hidden = false
+      toastWrap.classList.add('is-visible')
+      if (toastTimer) window.clearTimeout(toastTimer)
+      toastTimer = window.setTimeout(() => {
+        toastWrap.classList.remove('is-visible')
+        toastWrap.hidden = true
+      }, 2800)
+    }
+
+    const triggerInstantGenerate = async (genId: string, fallbackLabel: string) => {
+      const entry = INSTANT_GENERATORS[genId]
+      if (!entry) return false
+      const value = entry.run()
+      await copyText(value)
+      closePalette()
+      showToast(entry.label || fallbackLabel, value)
+      return true
+    }
+
+    const scoreItem = (item: PaletteItem, tokens: string[]): number => {
+      const title = item.title.toLowerCase()
+      const subtitle = item.subtitle.toLowerCase()
+      const category = item.category.toLowerCase()
+      const href = (item.href ?? '').toLowerCase()
+      const keywords = (item.keywords ?? '').toLowerCase()
+      const haystack = `${title} ${subtitle} ${category} ${href} ${keywords}`
+
+      let score = 0
+      for (const token of tokens) {
+        if (!haystack.includes(token)) return -1
+        if (title === token) score += 120
+        else if (title.startsWith(token)) score += 80
+        else if (title.includes(` ${token}`) || title.includes(`-${token}`)) score += 60
+        else if (title.includes(token)) score += 45
+        else if (href.includes(token)) score += 35
+        else if (keywords.includes(token)) score += 28
+        else if (subtitle.includes(token)) score += 18
+        else score += 10
+      }
+
+      if (item.kind === 'action') score += 25
+      else if (item.popular) score += 8
+      return score
+    }
+
+    const filterItems = (rawQuery: string): PaletteItem[] => {
+      const query = rawQuery.trim().toLowerCase()
+      if (!query) {
+        const actions = items.filter((i) => i.kind === 'action')
+        const popularTools = items.filter((i) => i.kind === 'tool' && i.popular).slice(0, 10)
+        const featuredGuides = items.filter((i) => i.kind === 'guide').slice(0, 5)
+        return [...actions, ...popularTools, ...featuredGuides]
+      }
+
+      const tokens = query.split(/\s+/).filter(Boolean)
+      const scored: Array<{ item: PaletteItem; score: number }> = []
+      for (const item of items) {
+        const s = scoreItem(item, tokens)
+        if (s > 0) scored.push({ item, score: s })
+      }
+      scored.sort((a, b) => b.score - a.score || a.item.title.localeCompare(b.item.title))
+
+      const actions = scored.filter((x) => x.item.kind === 'action').slice(0, 7)
+      const tools = scored.filter((x) => x.item.kind === 'tool').slice(0, 12)
+      const guides = scored.filter((x) => x.item.kind === 'guide').slice(0, 8)
+      return [...actions, ...tools, ...guides].map((x) => x.item)
+    }
+
+    const escapeHtml = (str: string): string =>
+      str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+
+    const updateActiveRow = () => {
+      const rows = listEl.querySelectorAll<HTMLButtonElement>('[data-cmdk-index]')
+      rows.forEach((row) => {
+        const idx = Number(row.dataset.cmdkIndex)
+        const isActive = idx === activeIndex
+        row.setAttribute('aria-selected', isActive ? 'true' : 'false')
+        row.classList.toggle('is-active', isActive)
+        if (isActive) {
+          input.setAttribute('aria-activedescendant', row.id)
+          row.scrollIntoView({ block: 'nearest' })
+        }
+      })
+    }
+
+    const renderList = (query: string) => {
+      visibleItems = filterItems(query)
+      activeIndex = 0
+
+      if (visibleItems.length === 0) {
+        input.removeAttribute('aria-activedescendant')
+        listEl.innerHTML = `<div class="cmdk-empty">No tools or guides match <strong>${escapeHtml(query.trim())}</strong>.</div>`
+        return
+      }
+
+      const groups: Array<{ label: string; kind: PaletteItem['kind']; entries: Array<{ item: PaletteItem; index: number }> }> = [
+        { label: 'Instant Generate & Copy', kind: 'action', entries: [] },
+        { label: 'Tools', kind: 'tool', entries: [] },
+        { label: 'Guides', kind: 'guide', entries: [] },
+      ]
+
+      visibleItems.forEach((item, index) => {
+        const group = groups.find((g) => g.kind === item.kind)
+        if (group) group.entries.push({ item, index })
+      })
+
+      let html = ''
+      for (const group of groups) {
+        if (group.entries.length === 0) continue
+        html += `<div class="cmdk-group-label" role="presentation">${group.label}</div>`
+        for (const { item, index } of group.entries) {
+          const isAction = item.kind === 'action'
+          const icon = isAction
+            ? '<span class="cmdk-item-icon cmdk-item-icon-action" aria-hidden="true">⚡</span>'
+            : item.kind === 'guide'
+              ? '<span class="cmdk-item-icon" aria-hidden="true">↗</span>'
+              : '<span class="cmdk-item-icon" aria-hidden="true">⌘</span>'
+          const badge = isAction
+            ? '<span class="cmdk-badge cmdk-badge-action">Copy now</span>'
+            : item.genId
+              ? `<span class="cmdk-badge">${escapeHtml(item.category)} · ⇧↵ copy</span>`
+              : `<span class="cmdk-badge">${escapeHtml(item.category)}</span>`
+
+          html += `
+            <button
+              type="button"
+              id="cmdk-opt-${index}"
+              role="option"
+              aria-selected="${index === 0 ? 'true' : 'false'}"
+              class="cmdk-item${index === 0 ? ' is-active' : ''}"
+              data-cmdk-index="${index}"
+            >
+              ${icon}
+              <span class="cmdk-item-body">
+                <span class="cmdk-item-title">${escapeHtml(item.title)}</span>
+                <span class="cmdk-item-sub">${escapeHtml(item.subtitle)}</span>
+              </span>
+              ${badge}
+            </button>
+          `
+        }
+      }
+
+      listEl.innerHTML = html
+      updateActiveRow()
+    }
+
+    const activateItem = async (item: PaletteItem, preferCopy: boolean) => {
+      if (item.kind === 'action' && item.genId) {
+        await triggerInstantGenerate(item.genId, item.title)
+        return
+      }
+      if (preferCopy && item.genId) {
+        await triggerInstantGenerate(item.genId, item.title)
+        return
+      }
+      if (item.href) {
+        closePalette()
+        window.location.href = item.href
+      }
+    }
+
+    const openPalette = () => {
+      if (isOpen) return
+      isOpen = true
+      previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      backdrop.hidden = false
+      backdrop.setAttribute('aria-hidden', 'false')
+      document.body.classList.add('cmdk-open')
+      input.value = ''
+      renderList('')
+      requestAnimationFrame(() => input.focus())
+    }
+
+    const closePalette = () => {
+      if (!isOpen) return
+      isOpen = false
+      backdrop.hidden = true
+      backdrop.setAttribute('aria-hidden', 'true')
+      document.body.classList.remove('cmdk-open')
+      if (previousFocus && document.contains(previousFocus)) {
+        previousFocus.focus()
+      }
+      previousFocus = null
+    }
+
+    // Input filter
+    input.addEventListener('input', () => {
+      renderList(input.value)
+    })
+
+    // Keyboard navigation inside modal
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        if (visibleItems.length > 0) {
+          activeIndex = (activeIndex + 1) % visibleItems.length
+          updateActiveRow()
+        }
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        if (visibleItems.length > 0) {
+          activeIndex = (activeIndex - 1 + visibleItems.length) % visibleItems.length
+          updateActiveRow()
+        }
+      } else if (event.key === 'Enter') {
+        const item = visibleItems[activeIndex]
+        if (item) {
+          event.preventDefault()
+          void activateItem(item, event.shiftKey)
+        }
+      } else if (event.key === 'Escape') {
+        event.preventDefault()
+        closePalette()
+      }
+    })
+
+    // Click & hover on list items
+    listEl.addEventListener('mousemove', (event) => {
+      const row = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-cmdk-index]') : null
+      if (!row) return
+      const idx = Number(row.dataset.cmdkIndex)
+      if (!Number.isNaN(idx) && idx !== activeIndex) {
+        activeIndex = idx
+        updateActiveRow()
+      }
+    })
+
+    listEl.addEventListener('click', (event) => {
+      const row = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-cmdk-index]') : null
+      if (!row) return
+      const idx = Number(row.dataset.cmdkIndex)
+      const item = visibleItems[idx]
+      if (item) {
+        void activateItem(item, event.shiftKey)
+      }
+    })
+
+    // Backdrop click closes
+    backdrop.addEventListener('click', (event) => {
+      if (event.target === backdrop) {
+        closePalette()
+      }
+    })
+
+    // Global trigger buttons & keyboard shortcuts
+    document.addEventListener('click', (event) => {
+      const trigger = event.target instanceof Element ? event.target.closest('[data-cmdk-trigger]') : null
+      if (trigger) {
+        event.preventDefault()
+        openPalette()
+      }
+    })
+
+    document.addEventListener('keydown', (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        if (isOpen) closePalette()
+        else openPalette()
+        return
+      }
+
+      if (event.key === 'Escape' && isOpen) {
+        event.preventDefault()
+        closePalette()
+        return
+      }
+
+      if (
+        event.key === '/' &&
+        !isOpen &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey
+      ) {
+        const target = event.target as HTMLElement | null
+        const tag = target?.tagName
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target?.isContentEditable
+        ) {
+          return
+        }
+        event.preventDefault()
+        openPalette()
+      }
+    })
+  }
+</script>

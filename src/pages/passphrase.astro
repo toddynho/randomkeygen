@@ -1,0 +1,1305 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+import { EFF_LARGE_COUNT, EFF_BITS_PER_WORD } from '@/lib/eff-wordlist'
+import { crackTime, plainEnglishCrackTime } from '@/lib/crypto'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Passwords', url: '/passwords' },
+  { name: 'Passphrase Generator', url: '/passphrase' },
+]
+
+const FAQS = [
+  {
+    q: 'Why does RandomKeygen use the 7,776-word EFF Large Wordlist?',
+    a: 'The Electronic Frontier Foundation designed its 7,776-word Large Wordlist specifically for passphrases. Every word is common, distinct, and free of confusing homophones or awkward prefixes. Because 7,776 equals 6⁵, each randomly chosen word delivers exactly 12.9248 bits of cryptographic entropy and maps cleanly to five rolls of a standard six-sided die.',
+  },
+  {
+    q: 'How many words do I need for a password manager master password?',
+    a: 'Use at least 5 words (64.6 bits) when your vault uses a modern memory-hard KDF like Argon2id, or 6 words (77.5 bits) for PBKDF2-HMAC-SHA256 and long-term vault security. For full-disk encryption or ultra-high-value recovery vaults, 7 words (90.5 bits) provides an enormous offline safety margin.',
+  },
+  {
+    q: 'Does changing the separator or capitalizing every word add entropy?',
+    a: 'No — fixed formatting rules like TitleCase or switching hyphens to periods are assumed to be known by an attacker (Kerckhoffs’s principle) and add zero real entropy. True extra entropy only comes from random choices: adding another EFF word (+12.92 bits), appending a random digit (+3.32 bits), appending a random symbol (+3.58 bits), or uppercasing one randomly chosen word (+log₂(N) bits).',
+  },
+  {
+    q: 'Are passphrases generated here ever sent over the network?',
+    a: 'Never. The entire 7,776-word EFF wordlist is bundled in your browser and every word index is drawn locally using Web Crypto (crypto.getRandomValues) with unbiased rejection sampling. Nothing leaves your device.',
+  },
+  {
+    q: 'When should I use a passphrase instead of a random character password?',
+    a: 'Use a passphrase whenever a human has to memorize or manually type the secret — such as your password manager master password, laptop login, FileVault/BitLocker disk key, or guest WiFi. For ordinary websites auto-filled by a password manager, a 16–24 character random password works just as well and avoids site length caps.',
+  },
+] as const
+
+const softwareAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Passphrase Generator',
+  description:
+    'Generate strong, memorable passphrases using the official 7,776-word EFF Large Wordlist with Web Crypto randomness and live 5-dice roll breakdowns.',
+  url: 'https://randomkeygen.com/passphrase',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  featureList: [
+    'Official 7,776-word EFF Large Wordlist (12.9248 bits per word)',
+    'Live 5-dice EFF roll breakdown for every word',
+    'Presets for Master Password, High Security, 1Password-style, and Ultra Vault',
+    'Customizable word count (3–10), separators, casing, random digit, and symbol toggles',
+    '100% client-side Web Crypto generation with zero server requests',
+  ],
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.a,
+    },
+  })),
+}
+
+const DEFAULT_WORDS = 5
+const defaultExactBits = DEFAULT_WORDS * EFF_BITS_PER_WORD
+const defaultBitsLabel = `${defaultExactBits.toFixed(1)} bits`
+const defaultCrack = crackTime(defaultExactBits)
+const defaultPlainCrack = plainEnglishCrackTime(defaultExactBits)
+const defaultMeterOn = Math.max(1, Math.min(8, Math.round((Math.min(defaultExactBits, 128) / 128) * 8)))
+
+const PRESETS = [
+  {
+    id: 'master',
+    label: 'Master Password (5 words)',
+    words: 5,
+    sep: '-',
+    caseMode: 'lowercase',
+    digit: false,
+    symbol: false,
+  },
+  {
+    id: 'high',
+    label: 'High Security (6 words)',
+    words: 6,
+    sep: '-',
+    caseMode: 'lowercase',
+    digit: false,
+    symbol: false,
+  },
+  {
+    id: 'onepass',
+    label: '1Password-style (4 words + digit)',
+    words: 4,
+    sep: '-',
+    caseMode: 'title',
+    digit: true,
+    symbol: false,
+  },
+  {
+    id: 'ultra',
+    label: 'Ultra Vault (7 words)',
+    words: 7,
+    sep: '-',
+    caseMode: 'title',
+    digit: false,
+    symbol: false,
+  },
+] as const
+
+const GUIDE_CARDS = [
+  {
+    n: '01',
+    title: 'WiFi & Guest Networks — 4 words (51.7 bits)',
+    body: 'Easy to read aloud or type on a smart TV remote. Add a random digit for 55.0 bits when sharing on WPA2/WPA3 routers.',
+  },
+  {
+    n: '02',
+    title: 'Everyday Typed Accounts — 5 words (64.6 bits)',
+    body: 'The sweet spot for device logins, SSH passphrases, and accounts protected by slow hashing or rate-limiting.',
+  },
+  {
+    n: '03',
+    title: 'Password Manager Master — 6 words (77.5 bits)',
+    body: '77.5 bits of real EFF entropy resists offline GPU cracking for millennia under Argon2id or PBKDF2-600k while remaining memorizable.',
+  },
+  {
+    n: '04',
+    title: 'Full-Disk Encryption & Ultra Vault — 7+ words (90.5+ bits)',
+    body: 'Over 1.7 octillion combinations (7 words) for FileVault, LUKS, VeraCrypt, or cold-storage recovery passphrases.',
+  },
+] as const
+
+const SIBLING_LINKS = [
+  { href: '/diceware-password-generator', label: 'Diceware Generator', blurb: '5-dice EFF' },
+  { href: '/master-password', label: 'Master Password', blurb: 'vault keys' },
+  { href: '/password-crack-time-calculator', label: 'Crack Time Calc', blurb: 'Argon2id / PBKDF2' },
+  { href: '/password', label: 'Random Password', blurb: '6–128 chars' },
+  { href: '/recovery-key', label: 'Recovery Key', blurb: 'vault backup' },
+] as const
+
+const RELATED_CARDS = [
+  {
+    href: '/diceware-password-generator',
+    title: 'Diceware Password Generator →',
+    subtitle: 'Visual 5-dice roller & physical dice lookup',
+  },
+  {
+    href: '/password-crack-time-calculator',
+    title: 'KDF Crack Time Calculator →',
+    subtitle: 'Compare Argon2id, PBKDF2 & bcrypt times',
+  },
+  {
+    href: '/guides/password-manager-cryptography',
+    title: 'Password Manager Cryptography →',
+    subtitle: 'Guide · KDFs, AES-GCM & zero-knowledge vaults',
+  },
+] as const
+
+const defaultUnixSnippet = `# Generate a ${DEFAULT_WORDS}-word passphrase locally using EFF wordlist
+curl -sS https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt \\
+  | awk '{print $2}' | shuf -n ${DEFAULT_WORDS} | paste -sd '-' -`
+
+const defaultPythonSnippet = `# Python 3 (secrets module — CSPRNG over eff_large_wordlist.txt)
+import secrets
+words = [line.split()[1] for line in open('eff_large_wordlist.txt')]
+print('-'.join(secrets.choice(words) for _ in range(${DEFAULT_WORDS})))`
+
+const defaultNodeSnippet = `// Node.js (crypto.randomInt — unbiased CSPRNG)
+const fs = require('fs'), crypto = require('crypto');
+const words = fs.readFileSync('eff_large_wordlist.txt', 'utf8')
+  .trim().split(/\\n+/).map((line) => line.split(/\\s+/)[1]);
+const phrase = Array.from({ length: ${DEFAULT_WORDS} }, () => words[crypto.randomInt(words.length)]).join('-');
+console.log(phrase);`
+
+const INITIAL_ROWS = [0, 1, 2, 3, 4]
+---
+
+<BaseLayout
+  title="Passphrase Generator - Create Memorable Secure Passphrases | RandomKeygen"
+  description="Generate strong, memorable passphrases using the EFF wordlist. Diceware-style random word combinations that are easy to remember but hard to crack."
+  keywords={['passphrase generator', 'diceware', 'random words', 'memorable password', 'EFF wordlist', 'secure passphrase']}
+  canonical="https://randomkeygen.com/passphrase"
+  ogTitle="Passphrase Generator - Create Memorable Secure Passphrases"
+  ogDescription="Generate strong, memorable passphrases using the EFF wordlist."
+  ogUrl="https://randomkeygen.com/passphrase"
+  schemas={[softwareAppSchema, faqSchema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Official EFF 7,776-word list · 12.92 bits/word
+      </p>
+      <h1>Passphrase Generator</h1>
+      <p class="lede">
+        Create memorable, high-entropy passphrases drawn locally from the official {EFF_LARGE_COUNT.toLocaleString('en-US')}-word EFF Large Wordlist using Web Crypto. Every word shows its exact 5-dice roll — nothing ever leaves your browser.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="gen-main min-w-0">
+        <section id="generator" class="glass card unit">
+          <!-- Presets + top actions -->
+          <div class="unit-head flex-wrap">
+            <div class="inline-flex flex-wrap items-center gap-1.5" role="group" aria-label="Passphrase presets">
+              {PRESETS.map((preset) => (
+                <button
+                  type="button"
+                  data-pp-preset={preset.id}
+                  aria-pressed={preset.id === 'master' ? 'true' : 'false'}
+                  class={`min-h-[34px] rounded-[9px] border px-2.5 py-1 text-[12.5px] font-semibold transition-colors ${
+                    preset.id === 'master'
+                      ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]'
+                      : 'border-[var(--border-strong)] bg-[var(--glass-subtle)] text-[var(--body)] hover:border-[var(--accent)] hover:text-[var(--foreground)]'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <span class="spacer" aria-hidden="true"></span>
+            <div class="flex items-center gap-2">
+              <button id="pp-copy-all" type="button" class="btn-sm">
+                Copy all
+              </button>
+              <button id="pp-regen-all" type="button" class="btn-dark">
+                ↻ Regenerate
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact inline controls bar -->
+          <div class="unit-controls">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <!-- Word count slider + stepper -->
+              <div class="flex min-w-[205px] flex-1 items-center gap-2.5">
+                <label for="pp-words-range" class="shrink-0 text-[13px] font-semibold text-[var(--foreground)]">
+                  Words
+                </label>
+                <input
+                  id="pp-words-range"
+                  type="range"
+                  min="3"
+                  max="10"
+                  step="1"
+                  value="5"
+                  class="min-h-7 min-w-[90px] flex-1 cursor-pointer accent-[var(--accent)]"
+                />
+                <input
+                  id="pp-words-num"
+                  aria-label="Number of words"
+                  type="number"
+                  min="3"
+                  max="10"
+                  step="1"
+                  value="5"
+                  class="w-[56px] rounded-[8px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-2 py-1 text-center font-mono text-[13px] font-semibold text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none"
+                />
+              </div>
+
+              <!-- Separator -->
+              <div class="flex items-center gap-2">
+                <label for="pp-separator" class="text-[13px] font-semibold text-[var(--foreground)]">
+                  Separator
+                </label>
+                <select id="pp-separator" class="unit-select">
+                  <option value="-" selected>Hyphen (-)</option>
+                  <option value=" ">Space ( )</option>
+                  <option value=".">Period (.)</option>
+                  <option value="_">Underscore (_)</option>
+                  <option value="/">Slash (/)</option>
+                  <option value="">None</option>
+                </select>
+              </div>
+
+              <!-- Case -->
+              <div class="flex items-center gap-2">
+                <label for="pp-case" class="text-[13px] font-semibold text-[var(--foreground)]">
+                  Case
+                </label>
+                <select id="pp-case" class="unit-select">
+                  <option value="lowercase" selected>lowercase</option>
+                  <option value="title">TitleCase</option>
+                  <option value="upper">UPPERCASE</option>
+                  <option value="random-upper">Random word UPPER</option>
+                </select>
+              </div>
+
+              <!-- Count -->
+              <div class="flex items-center gap-2">
+                <label for="pp-count" class="text-[13px] font-semibold text-[var(--foreground)]">
+                  Count
+                </label>
+                <select id="pp-count" class="unit-select">
+                  <option value="1">1</option>
+                  <option value="3">3</option>
+                  <option value="5" selected>5</option>
+                  <option value="10">10</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <label class="inline-flex min-h-[34px] cursor-pointer items-center gap-2 rounded-[8px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 text-[13px] font-medium text-[var(--foreground)] transition-colors hover:border-[var(--accent)]">
+                <input id="pp-digit" type="checkbox" class="h-3.5 w-3.5 accent-[var(--accent)]" />
+                <span>Append random digit <span class="text-[11.5px] text-[var(--muted)]">(+3.3 bits)</span></span>
+              </label>
+              <label class="inline-flex min-h-[34px] cursor-pointer items-center gap-2 rounded-[8px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 text-[13px] font-medium text-[var(--foreground)] transition-colors hover:border-[var(--accent)]">
+                <input id="pp-symbol" type="checkbox" class="h-3.5 w-3.5 accent-[var(--accent)]" />
+                <span>Append random symbol <span class="text-[11.5px] text-[var(--muted)]">(+3.6 bits)</span></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Pre-rendered syntax-colored output rows (0 CLS) -->
+          <ul id="pp-results" class="unit-rows rows" aria-label="Generated EFF passphrases">
+            {INITIAL_ROWS.map((index) => (
+              <li
+                data-pp-row={index}
+                data-value=""
+                class={`unit-row out-row group${index === 0 ? ' is-selected' : ''}`}
+              >
+                <code
+                  data-row-value
+                  class="unit-val secret-val min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[15.5px] leading-snug text-[var(--foreground)]"
+                ></code>
+                <div class="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    data-row-regen={index}
+                    aria-label={`Regenerate passphrase ${index + 1}`}
+                    title="Regenerate this passphrase"
+                    class="grid h-8 w-8 place-items-center rounded-[8px] text-[13px] text-[var(--muted)] transition-colors hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]"
+                  >
+                    ↻
+                  </button>
+                  <button
+                    type="button"
+                    data-row-copy={index}
+                    aria-label={`Copy passphrase ${index + 1}`}
+                    class="unit-copy inline-flex h-8 min-w-[68px] items-center justify-center rounded-[8px] px-2 text-[12.5px] font-semibold text-[var(--muted-foreground)] transition-colors group-hover:text-[var(--foreground)] hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <!-- Live 5-Dice Roll Breakdown pills for active passphrase -->
+          <div class="border-t border-[var(--hairline)] bg-[var(--glass-subtle)] px-5 py-3.5">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11.5px] font-bold uppercase tracking-[0.06em] text-[var(--muted)]">
+                5-Dice EFF Roll Breakdown · <span id="pp-breakdown-label" class="font-semibold normal-case tracking-normal text-[var(--foreground)]">Passphrase #1</span>
+              </span>
+              <a
+                href="/diceware-password-generator"
+                class="text-[12px] font-semibold text-[var(--link)] hover:text-[var(--link-hover)] hover:underline"
+              >
+                Roll physical dice →
+              </a>
+            </div>
+            <div
+              id="pp-dice-pills"
+              class="flex flex-wrap items-center gap-1.5"
+              aria-live="polite"
+            ></div>
+          </div>
+
+          <!-- 8-segment entropy meter footer -->
+          <div class="unit-foot meter-foot">
+            <div class="min-w-0">
+              <div id="pp-meter" class="meter" aria-hidden="true">
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((seg) => (
+                  <i class={seg < defaultMeterOn ? 'on' : ''}></i>
+                ))}
+              </div>
+              <div class="meter-scale" aria-hidden="true">
+                <span>0</span>
+                <span>weak 40</span>
+                <span>ok 64</span>
+                <span>strong 80</span>
+                <span>128+ bits</span>
+              </div>
+            </div>
+            <div class="right meter-right">
+              <b id="pp-strength-label">Good</b> · <span id="pp-meter-bits">{defaultBitsLabel}</span>
+              <small id="pp-meter-crack">{defaultCrack}</small>
+            </div>
+          </div>
+
+          <!-- Export bar -->
+          <div class="unit-foot">
+            <span>
+              Click any passphrase to copy &amp; inspect rolls · <strong>R</strong> regenerates
+            </span>
+            <div class="flex items-center gap-2">
+              <button id="pp-export-csv" type="button" class="btn-sm">
+                ⇩ Export 25 CSV
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3-up live stats cards -->
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Total Entropy</small>
+            <strong id="pp-stat-bits">{defaultBitsLabel}</strong>
+            <small id="pp-stat-bits-sub">5 words × 12.92 bits/word</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>EFF Wordlist Pool</small>
+            <strong>7,776 words</strong>
+            <small>Official EFF Large List (6⁵ dice)</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Offline Crack Time</small>
+            <strong id="pp-stat-crack">~164 days</strong>
+            <small id="pp-stat-crack-sub">{defaultCrack}</small>
+          </div>
+        </div>
+
+        <!-- #why: Passphrase vs Random Password comparison -->
+        <h2 id="why">Passphrase vs. random password entropy</h2>
+        <p class="sub">
+          Because the EFF Large Wordlist holds 7,776 words, each word adds 12.92 bits — roughly equal to two random alphanumeric characters, while staying far easier to type and remember.
+        </p>
+        <div class="glass decision">
+          <div class="th">
+            <span>Format</span>
+            <span>Real Entropy &amp; Equivalent</span>
+            <span>Best Used For</span>
+          </div>
+          <div>
+            <b>4-word EFF</b>
+            <span><strong>51.7 bits</strong> · ≈ 8-char random ASCII (94⁸)</span>
+            <span class="warn">Guest WiFi, TV apps, or low-value logins (add +1 word for important accounts)</span>
+          </div>
+          <div>
+            <b>5-word EFF</b>
+            <span><strong>64.6 bits</strong> · ≈ 10-char random ASCII</span>
+            <span>Everyday typed accounts, SSH keys, and Argon2id-protected password vaults</span>
+          </div>
+          <div>
+            <b>6-word EFF</b>
+            <span><strong>77.5 bits</strong> · ≈ 12-char random ASCII</span>
+            <span>Recommended password manager master password &amp; high-value cloud accounts</span>
+          </div>
+          <div>
+            <b>7-word EFF</b>
+            <span><strong>90.5 bits</strong> · ≈ 14-char random ASCII</span>
+            <span>Full-disk encryption (FileVault, BitLocker, LUKS) &amp; cold-storage vaults</span>
+          </div>
+          <div>
+            <b>16-char Random</b>
+            <span><strong>100+ bits</strong> · mixed upper, lower, digits &amp; symbols</span>
+            <span>Auto-filled website logins stored inside a password manager</span>
+          </div>
+        </div>
+
+        <div class="glass compare mt-3">
+          <div>
+            <strong>Why EFF beats ordinary dictionaries</strong>
+            <p>
+              Standard OS dictionaries include obscure jargon, abbreviations, and confusing pairs (<code>their</code>/<code>there</code>). The EFF Large Wordlist curates 7,776 vivid, concrete, easy-to-spell English words with minimum edit distance so you can memorize and type them accurately.
+            </p>
+          </div>
+          <div>
+            <strong>Pair passphrases with a slow KDF</strong>
+            <p>
+              Crack times above assume an attacker testing 1 trillion unsalted fast hashes per second. Modern vaults stretch your master passphrase with Argon2id or PBKDF2-600k, multiplying cracking time by millions to billions of times.
+            </p>
+          </div>
+          <div class="compare-mig">
+            <b>Current setting estimate:</b>{' '}
+            <span id="pp-plain-crack">{defaultPlainCrack}</span>
+          </div>
+        </div>
+
+        <!-- #guide: How many words by use case -->
+        <h2 id="guide">How many words should you use?</h2>
+        <p class="sub">
+          Match word count to how the secret is verified — online rate-limited logins need fewer bits than offline encrypted vaults.
+        </p>
+        <div class="steps">
+          {GUIDE_CARDS.map((card) => (
+            <div class="glass-lite step">
+              <div class="step-n">{card.n}</div>
+              <strong>{card.title}</strong>
+              <small>{card.body}</small>
+            </div>
+          ))}
+        </div>
+
+        <!-- #diceware: Link to Diceware & KDF calculator -->
+        <h2 id="diceware">Verify with physical dice &amp; KDF math</h2>
+        <p class="sub">
+          Want zero reliance on any computer RNG, or need exact Argon2id and PBKDF2-HMAC-SHA256 crack-time numbers?
+        </p>
+        <div class="glass compare">
+          <div>
+            <strong>Roll real physical dice (Diceware)</strong>
+            <p>
+              Every word above maps to a 5-digit base-6 roll from <code>11111</code> (<code>abacus</code>) to <code>66666</code> (<code>zoom</code>). Use our dedicated{' '}
+              <a href="/diceware-password-generator" class="font-semibold text-[var(--link)] hover:underline">
+                Diceware Password Generator
+              </a>{' '}
+              to roll interactive visual dice, re-roll individual words, or look up physical dice rolls completely offline.
+            </p>
+          </div>
+          <div>
+            <strong>Model real-world KDF cracking speeds</strong>
+            <p>
+              Raw entropy is only half the equation — password managers protect your master passphrase with Argon2id, PBKDF2, or 1Password 2SKD. Test your exact word count against GPU cracking rigs in our{' '}
+              <a href="/password-crack-time-calculator" class="font-semibold text-[var(--link)] hover:underline">
+                KDF Crack Time Calculator
+              </a>{' '}
+              or read the{' '}
+              <a href="/guides/nist-password-guidelines" class="font-semibold text-[var(--link)] hover:underline">
+                NIST SP 800-63B password guidelines
+              </a>.
+            </p>
+          </div>
+        </div>
+
+        <!-- #code: Terminal commands -->
+        <h2 id="code">Generate from the terminal</h2>
+        <p class="sub">One-liners synced to your current word count and separator using the official EFF list.</p>
+        <div class="glass code-tabs-card" data-tabs-root>
+          <div class="gen-tabs" role="tablist" aria-label="Terminal passphrase snippets">
+            <button type="button" role="tab" id="pp-tab-unix" aria-controls="pp-code-unix" data-tab="unix" aria-selected="true">
+              Shell / Unix
+            </button>
+            <button type="button" role="tab" id="pp-tab-py" aria-controls="pp-code-python" data-tab="python" aria-selected="false">
+              Python 3
+            </button>
+            <button type="button" role="tab" id="pp-tab-node" aria-controls="pp-code-node" data-tab="node" aria-selected="false">
+              Node.js
+            </button>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="pp-copy-code" type="button" class="btn-sm">
+              Copy
+            </button>
+          </div>
+          <pre id="pp-code-unix" role="tabpanel" aria-labelledby="pp-tab-unix" data-panel="unix">{defaultUnixSnippet}</pre>
+          <pre id="pp-code-python" role="tabpanel" aria-labelledby="pp-tab-py" data-panel="python" hidden>{defaultPythonSnippet}</pre>
+          <pre id="pp-code-node" role="tabpanel" aria-labelledby="pp-tab-node" data-panel="node" hidden>{defaultNodeSnippet}</pre>
+        </div>
+
+        <!-- #faq: Frequently Asked Questions -->
+        <h2 id="faq">Frequently asked questions</h2>
+        <p class="sub">Key answers on EFF wordlist entropy, capitalization, and vault security.</p>
+        <div class="glass card px-5 py-2">
+          <div class="guide-faq !my-0">
+            {FAQS.map((item, idx) => (
+              <details open={idx === 0}>
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+
+        <!-- 3-up Related cards -->
+        <div class="related">
+          <div class="related-grid three-up">
+            {RELATED_CARDS.map((card) => (
+              <a class="glass-lite" href={card.href}>
+                <strong>{card.title}</strong>
+                <small>{card.subtitle}</small>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky right rail -->
+      <aside class="gen-rail" aria-label="Passphrase navigation and related tools">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">ON THIS PAGE</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+            <li><a href="#why">Passphrase vs. random</a></li>
+            <li><a href="#guide">How many words?</a></li>
+            <li><a href="#diceware">Diceware &amp; KDF math</a></li>
+            <li><a href="#code">Generate from terminal</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">PASSPHRASE &amp; VAULT TOOLS</p>
+          {SIBLING_LINKS.map((item) => (
+            <a href={item.href}>
+              {item.label}
+              <span>{item.blurb}</span>
+            </a>
+          ))}
+        </div>
+
+        <div class="glass rail-callout">
+          <b>How vaults protect your passphrase.</b> Zero-knowledge managers never see your master passphrase — they stretch it with Argon2id or PBKDF2 to derive your local AES-256 vault key.{' '}
+          <a href="/guides/password-manager-cryptography">Password manager cryptography ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div
+    id="pp-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="pp-toast-msg">Copied</span>
+    <code id="pp-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+</BaseLayout>
+
+<script>
+  import {
+    rollEffDicewareWords,
+    EFF_BITS_PER_WORD,
+    type DicewareWord,
+  } from '@/lib/eff-wordlist'
+  import {
+    getSecureRandomInt,
+    crackTime,
+    plainEnglishCrackTime,
+  } from '@/lib/crypto'
+  import { renderColoredSecret } from '@/lib/syntax-color'
+
+  type CaseMode = 'lowercase' | 'title' | 'upper' | 'random-upper'
+  type PresetId = 'master' | 'high' | 'onepass' | 'ultra'
+
+  interface PresetConfig {
+    id: PresetId
+    words: number
+    sep: string
+    caseMode: CaseMode
+    digit: boolean
+    symbol: boolean
+  }
+
+  interface GeneratedPassphrase {
+    value: string
+    rolls: DicewareWord[]
+    displayWords: string[]
+    extraDigit: string
+    extraSymbol: string
+  }
+
+  const EXTRA_SYMBOLS = '!@#$%^&*_+-=' // 12 safe symbols -> log2(12) ≈ 3.585 bits
+
+  const PRESET_MAP: Record<PresetId, PresetConfig> = {
+    master: { id: 'master', words: 5, sep: '-', caseMode: 'lowercase', digit: false, symbol: false },
+    high: { id: 'high', words: 6, sep: '-', caseMode: 'lowercase', digit: false, symbol: false },
+    onepass: { id: 'onepass', words: 4, sep: '-', caseMode: 'title', digit: true, symbol: false },
+    ultra: { id: 'ultra', words: 7, sep: '-', caseMode: 'title', digit: false, symbol: false },
+  }
+
+  const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pp-preset]'))
+  const wordsRange = document.getElementById('pp-words-range') as HTMLInputElement | null
+  const wordsNum = document.getElementById('pp-words-num') as HTMLInputElement | null
+  const separatorSelect = document.getElementById('pp-separator') as HTMLSelectElement | null
+  const caseSelect = document.getElementById('pp-case') as HTMLSelectElement | null
+  const countSelect = document.getElementById('pp-count') as HTMLSelectElement | null
+  const digitCb = document.getElementById('pp-digit') as HTMLInputElement | null
+  const symbolCb = document.getElementById('pp-symbol') as HTMLInputElement | null
+
+  const copyAllBtn = document.getElementById('pp-copy-all') as HTMLButtonElement | null
+  const regenAllBtn = document.getElementById('pp-regen-all') as HTMLButtonElement | null
+  const exportCsvBtn = document.getElementById('pp-export-csv') as HTMLButtonElement | null
+
+  const resultsList = document.getElementById('pp-results') as HTMLUListElement | null
+  const breakdownLabelEl = document.getElementById('pp-breakdown-label')
+  const dicePillsEl = document.getElementById('pp-dice-pills')
+
+  const meterSegs = Array.from(document.querySelectorAll<HTMLElement>('#pp-meter i'))
+  const strengthLabelEl = document.getElementById('pp-strength-label')
+  const meterBitsEl = document.getElementById('pp-meter-bits')
+  const meterCrackEl = document.getElementById('pp-meter-crack')
+
+  const statBitsEl = document.getElementById('pp-stat-bits')
+  const statBitsSubEl = document.getElementById('pp-stat-bits-sub')
+  const statCrackEl = document.getElementById('pp-stat-crack')
+  const statCrackSubEl = document.getElementById('pp-stat-crack-sub')
+  const plainCrackEl = document.getElementById('pp-plain-crack')
+
+  const codeUnixEl = document.getElementById('pp-code-unix')
+  const codePythonEl = document.getElementById('pp-code-python')
+  const codeNodeEl = document.getElementById('pp-code-node')
+  const copyCodeBtn = document.getElementById('pp-copy-code') as HTMLButtonElement | null
+
+  const toastEl = document.getElementById('pp-toast')
+  const toastMsgEl = document.getElementById('pp-toast-msg')
+  const toastCodeEl = document.getElementById('pp-toast-code')
+
+  let wordCount = 5
+  let separator = '-'
+  let caseMode: CaseMode = 'lowercase'
+  let appendDigit = false
+  let appendSymbol = false
+  let batchCount = 5
+  let activePreset: PresetId | null = 'master'
+  let activeIndex = 0
+  let entries: GeneratedPassphrase[] = []
+
+  let toastTimer: number | null = null
+  let codeCopyTimer: number | null = null
+  const rowCopyTimers = new Map<number, number>()
+
+  function showToast(msg: string, snippet?: string): void {
+    if (!toastEl || !toastMsgEl || !toastCodeEl) return
+    if (toastTimer !== null) window.clearTimeout(toastTimer)
+    toastMsgEl.textContent = msg
+    if (snippet) {
+      toastCodeEl.textContent = snippet.length > 28 ? `${snippet.slice(0, 28)}…` : snippet
+      toastCodeEl.classList.remove('hidden')
+    } else {
+      toastCodeEl.textContent = ''
+      toastCodeEl.classList.add('hidden')
+    }
+    toastEl.classList.remove('hidden')
+    toastEl.classList.add('flex')
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.add('hidden')
+      toastEl.classList.remove('flex')
+      toastTimer = null
+    }, 1700)
+  }
+
+  function exactEntropyBits(): number {
+    let bits = wordCount * EFF_BITS_PER_WORD
+    if (caseMode === 'random-upper' && wordCount > 1) {
+      bits += Math.log2(wordCount)
+    }
+    if (appendDigit) {
+      bits += Math.log2(10)
+    }
+    if (appendSymbol) {
+      bits += Math.log2(EXTRA_SYMBOLS.length)
+    }
+    return bits
+  }
+
+  function strengthTier(bits: number): { label: string; color: string } {
+    if (bits >= 100) return { label: 'Overkill', color: 'var(--accent-strong)' }
+    if (bits >= 75) return { label: 'Strong', color: 'var(--accent-strong)' }
+    if (bits >= 60) return { label: 'Good', color: 'var(--ok-text)' }
+    if (bits >= 48) return { label: 'Fair', color: 'var(--warn-text)' }
+    return { label: 'Weak', color: 'var(--danger-text)' }
+  }
+
+  function compactCrackHeadline(bits: number): string {
+    const secs = Math.pow(2, bits - 1) / 1e12
+    const year = 31557600
+    const universe = 13.8e9 * year
+    if (secs < 1) return '< 1 second'
+    if (secs < 60) return `~${Math.round(secs)} sec`
+    if (secs < 3600) return `~${Math.round(secs / 60)} min`
+    if (secs < 86400) return `~${Math.round(secs / 3600)} hours`
+    if (secs < year) return `~${Math.round(secs / 86400)} days`
+    const years = secs / year
+    if (secs < universe) {
+      if (years >= 1e9) return `~${(years / 1e9).toFixed(1)}B yrs`
+      if (years >= 1e6) return `~${(years / 1e6).toFixed(1)}M yrs`
+      if (years >= 1e3) return `~${Math.round(years / 1e3).toLocaleString('en-US')}k yrs`
+      return `~${Math.round(years)} yrs`
+    }
+    return 'Universe age+'
+  }
+
+  function formatWord(word: string, mode: CaseMode, isRandomUpperTarget: boolean): string {
+    switch (mode) {
+      case 'title':
+        return word.charAt(0).toUpperCase() + word.slice(1)
+      case 'upper':
+        return word.toUpperCase()
+      case 'random-upper':
+        return isRandomUpperTarget ? word.toUpperCase() : word
+      case 'lowercase':
+      default:
+        return word
+    }
+  }
+
+  function generateOne(): GeneratedPassphrase {
+    const rolls = rollEffDicewareWords(wordCount)
+    const upperIdx = caseMode === 'random-upper' ? getSecureRandomInt(rolls.length) : -1
+    const displayWords = rolls.map((item, i) => formatWord(item.word, caseMode, i === upperIdx))
+    const extraDigit = appendDigit ? String(getSecureRandomInt(10)) : ''
+    const extraSymbol = appendSymbol ? EXTRA_SYMBOLS[getSecureRandomInt(EXTRA_SYMBOLS.length)] : ''
+    const value = displayWords.join(separator) + extraDigit + extraSymbol
+    return { value, rolls, displayWords, extraDigit, extraSymbol }
+  }
+
+  function syncPresetButtons(): void {
+    presetButtons.forEach((btn) => {
+      const isMatch = btn.dataset.ppPreset === activePreset
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false')
+      btn.classList.toggle('border-[var(--accent)]', isMatch)
+      btn.classList.toggle('bg-[var(--accent)]', isMatch)
+      btn.classList.toggle('text-[var(--accent-foreground)]', isMatch)
+      btn.classList.toggle('border-[var(--border-strong)]', !isMatch)
+      btn.classList.toggle('bg-[var(--glass-subtle)]', !isMatch)
+      btn.classList.toggle('text-[var(--body)]', !isMatch)
+    })
+  }
+
+  function detectMatchingPreset(): PresetId | null {
+    for (const preset of Object.values(PRESET_MAP)) {
+      if (
+        preset.words === wordCount &&
+        preset.sep === separator &&
+        preset.caseMode === caseMode &&
+        preset.digit === appendDigit &&
+        preset.symbol === appendSymbol
+      ) {
+        return preset.id
+      }
+    }
+    return null
+  }
+
+  function createRowElement(index: number): HTMLLIElement {
+    const li = document.createElement('li')
+    li.dataset.ppRow = String(index)
+    li.dataset.value = ''
+    li.className = 'unit-row out-row group'
+
+    const code = document.createElement('code')
+    code.dataset.rowValue = ''
+    code.className =
+      'unit-val secret-val min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[15.5px] leading-snug text-[var(--foreground)]'
+
+    const actions = document.createElement('div')
+    actions.className = 'flex shrink-0 items-center gap-1'
+
+    const regenBtn = document.createElement('button')
+    regenBtn.type = 'button'
+    regenBtn.dataset.rowRegen = String(index)
+    regenBtn.setAttribute('aria-label', `Regenerate passphrase ${index + 1}`)
+    regenBtn.title = 'Regenerate this passphrase'
+    regenBtn.className =
+      'grid h-8 w-8 place-items-center rounded-[8px] text-[13px] text-[var(--muted)] transition-colors hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]'
+    regenBtn.textContent = '↻'
+
+    const copyBtn = document.createElement('button')
+    copyBtn.type = 'button'
+    copyBtn.dataset.rowCopy = String(index)
+    copyBtn.setAttribute('aria-label', `Copy passphrase ${index + 1}`)
+    copyBtn.className =
+      'unit-copy inline-flex h-8 min-w-[68px] items-center justify-center rounded-[8px] px-2 text-[12.5px] font-semibold text-[var(--muted-foreground)] transition-colors group-hover:text-[var(--foreground)] hover:bg-[var(--tint-neutral)] hover:text-[var(--accent-strong)]'
+    copyBtn.textContent = 'Copy'
+
+    actions.appendChild(regenBtn)
+    actions.appendChild(copyBtn)
+    li.appendChild(code)
+    li.appendChild(actions)
+    return li
+  }
+
+  function ensureRowCount(target: number): HTMLLIElement[] {
+    if (!resultsList) return []
+    const existing = Array.from(resultsList.querySelectorAll<HTMLLIElement>('[data-pp-row]'))
+    while (existing.length < target) {
+      const el = createRowElement(existing.length)
+      resultsList.appendChild(el)
+      existing.push(el)
+    }
+    while (existing.length > target) {
+      const removed = existing.pop()
+      removed?.remove()
+    }
+    return existing
+  }
+
+  function renderBreakdown(index: number): void {
+    if (!dicePillsEl) return
+    const entry = entries[index] ?? entries[0]
+    if (!entry) return
+
+    if (breakdownLabelEl) {
+      breakdownLabelEl.textContent = `Passphrase #${index + 1}`
+    }
+
+    const frag = document.createDocumentFragment()
+    entry.rolls.forEach((rollObj, idx) => {
+      const pill = document.createElement('span')
+      pill.className =
+        'inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--glass-lite)] px-2.5 py-1 font-mono text-[12px] text-[var(--foreground)]'
+
+      const codeSpan = document.createElement('span')
+      codeSpan.className = 'font-semibold text-[var(--syntax-digit)]'
+      codeSpan.textContent = rollObj.roll
+
+      const arrowSpan = document.createElement('span')
+      arrowSpan.className = 'text-[var(--faint)]'
+      arrowSpan.setAttribute('aria-hidden', 'true')
+      arrowSpan.textContent = '→'
+
+      const wordSpan = document.createElement('span')
+      wordSpan.className = 'font-semibold text-[var(--foreground)]'
+      wordSpan.textContent = entry.displayWords[idx] ?? rollObj.word
+
+      pill.appendChild(codeSpan)
+      pill.appendChild(arrowSpan)
+      pill.appendChild(wordSpan)
+      frag.appendChild(pill)
+    })
+
+    if (entry.extraDigit) {
+      const dPill = document.createElement('span')
+      dPill.className =
+        'inline-flex items-center gap-1 rounded-[8px] border border-[var(--border)] bg-[var(--glass-lite)] px-2.5 py-1 font-mono text-[12px]'
+      const tag = document.createElement('span')
+      tag.className = 'text-[var(--muted)]'
+      tag.textContent = '+digit'
+      const val = document.createElement('span')
+      val.className = 'font-semibold text-[var(--syntax-digit)]'
+      val.textContent = entry.extraDigit
+      dPill.appendChild(tag)
+      dPill.appendChild(val)
+      frag.appendChild(dPill)
+    }
+
+    if (entry.extraSymbol) {
+      const sPill = document.createElement('span')
+      sPill.className =
+        'inline-flex items-center gap-1 rounded-[8px] border border-[var(--border)] bg-[var(--glass-lite)] px-2.5 py-1 font-mono text-[12px]'
+      const tag = document.createElement('span')
+      tag.className = 'text-[var(--muted)]'
+      tag.textContent = '+sym'
+      const val = document.createElement('span')
+      val.className = 'font-semibold text-[var(--syntax-symbol)]'
+      val.textContent = entry.extraSymbol
+      sPill.appendChild(tag)
+      sPill.appendChild(val)
+      frag.appendChild(sPill)
+    }
+
+    dicePillsEl.replaceChildren(frag)
+  }
+
+  function syncSelectedRow(): void {
+    if (!resultsList) return
+    const rows = Array.from(resultsList.querySelectorAll<HTMLLIElement>('[data-pp-row]'))
+    rows.forEach((row, idx) => {
+      row.classList.toggle('is-selected', idx === activeIndex)
+    })
+  }
+
+  function updateReadout(): void {
+    const bits = exactEntropyBits()
+    const tier = strengthTier(bits)
+    const crack = crackTime(bits)
+    const lit = Math.max(1, Math.min(8, Math.round((Math.min(bits, 128) / 128) * 8)))
+
+    meterSegs.forEach((seg, idx) => {
+      seg.classList.toggle('on', idx < lit)
+    })
+
+    if (strengthLabelEl) {
+      strengthLabelEl.textContent = tier.label
+      strengthLabelEl.style.color = tier.color
+    }
+    if (meterBitsEl) meterBitsEl.textContent = `${bits.toFixed(1)} bits`
+    if (meterCrackEl) meterCrackEl.textContent = crack
+
+    if (statBitsEl) statBitsEl.textContent = `${bits.toFixed(1)} bits`
+    if (statBitsSubEl) {
+      const extras: string[] = [`${wordCount} words × 12.92b`]
+      if (caseMode === 'random-upper' && wordCount > 1) extras.push(`+${Math.log2(wordCount).toFixed(1)}b case`)
+      if (appendDigit) extras.push('+3.3b digit')
+      if (appendSymbol) extras.push('+3.6b sym')
+      statBitsSubEl.textContent = extras.join(' ')
+    }
+    if (statCrackEl) statCrackEl.textContent = compactCrackHeadline(bits)
+    if (statCrackSubEl) statCrackSubEl.textContent = crack
+    if (plainCrackEl) plainCrackEl.textContent = plainEnglishCrackTime(bits)
+  }
+
+  function updateTerminalCommands(): void {
+    const safeSepUnix = separator === '' ? '' : separator.replace(/'/g, "'\\''")
+    if (codeUnixEl) {
+      const joinPipe = safeSepUnix === '' ? "tr -d '\\n'; echo" : `paste -sd '${safeSepUnix}' -`
+      codeUnixEl.textContent = `# Generate a ${wordCount}-word passphrase locally using EFF wordlist\ncurl -sS https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt \\\n  | awk '{print $2}' | shuf -n ${wordCount} | ${joinPipe}`
+    }
+    if (codePythonEl) {
+      codePythonEl.textContent = `# Python 3 (secrets module — CSPRNG over eff_large_wordlist.txt)\nimport secrets\nwords = [line.split()[1] for line in open('eff_large_wordlist.txt')]\nprint(${JSON.stringify(separator)}.join(secrets.choice(words) for _ in range(${wordCount})))`
+    }
+    if (codeNodeEl) {
+      codeNodeEl.textContent = `// Node.js (crypto.randomInt — unbiased CSPRNG)\nconst fs = require('fs'), crypto = require('crypto');\nconst words = fs.readFileSync('eff_large_wordlist.txt', 'utf8')\n  .trim().split(/\\n+/).map((line) => line.split(/\\s+/)[1]);\nconst phrase = Array.from({ length: ${wordCount} }, () => words[crypto.randomInt(words.length)]).join(${JSON.stringify(separator)});\nconsole.log(phrase);`
+    }
+  }
+
+  function renderAllRows(): void {
+    const rows = ensureRowCount(batchCount)
+    rows.forEach((row, idx) => {
+      const entry = entries[idx]
+      const value = entry?.value ?? ''
+      row.dataset.value = value
+      const codeEl = row.querySelector<HTMLElement>('[data-row-value]')
+      if (codeEl) renderColoredSecret(codeEl, value)
+    })
+    if (activeIndex >= entries.length) activeIndex = 0
+    syncSelectedRow()
+    renderBreakdown(activeIndex)
+  }
+
+  function regenerateAll(announce = false): void {
+    entries = Array.from({ length: batchCount }, () => generateOne())
+    activeIndex = 0
+    renderAllRows()
+    updateReadout()
+    updateTerminalCommands()
+    if (announce) showToast('Generated new EFF passphrases')
+  }
+
+  function regenerateRow(index: number): void {
+    if (index < 0 || index >= entries.length) return
+    entries[index] = generateOne()
+    activeIndex = index
+    renderAllRows()
+    showToast(`Regenerated passphrase #${index + 1}`)
+  }
+
+  async function copyRow(index: number): Promise<void> {
+    if (!resultsList) return
+    const row = resultsList.querySelector<HTMLLIElement>(`[data-pp-row="${index}"]`)
+    const rawValue = row?.dataset.value ?? ''
+    if (!row || !rawValue) return
+
+    activeIndex = index
+    syncSelectedRow()
+    renderBreakdown(index)
+
+    try {
+      await navigator.clipboard.writeText(rawValue)
+      const copyBtn = row.querySelector<HTMLButtonElement>('[data-row-copy]')
+      const prevTimer = rowCopyTimers.get(index)
+      if (prevTimer !== undefined) window.clearTimeout(prevTimer)
+      row.classList.add('copied', 'is-copied')
+      if (copyBtn) copyBtn.textContent = 'Copied ✓'
+      showToast('Copied passphrase', rawValue)
+      const nextTimer = window.setTimeout(() => {
+        row.classList.remove('copied', 'is-copied')
+        if (copyBtn) copyBtn.textContent = 'Copy'
+        rowCopyTimers.delete(index)
+      }, 1500)
+      rowCopyTimers.set(index, nextTimer)
+    } catch (err) {
+      console.error('Failed to copy passphrase:', err)
+    }
+  }
+
+  function exportCsv(): void {
+    const quote = (cell: string | number) => `"${String(cell).replace(/"/g, '""')}"`
+    const bits = exactEntropyBits().toFixed(1)
+    const batch = Array.from({ length: 25 }, () => generateOne())
+    const lines = [
+      ['passphrase', 'dice_rolls', 'words', 'entropy_bits'].map(quote).join(','),
+      ...batch.map((item) =>
+        [
+          quote(item.value),
+          quote(item.rolls.map((r) => r.roll).join(' ')),
+          quote(wordCount),
+          quote(bits),
+        ].join(',')
+      ),
+    ]
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `eff-passphrases-${wordCount}w.csv`
+    a.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    showToast('Exported 25 EFF passphrases', `eff-passphrases-${wordCount}w.csv`)
+  }
+
+  // Preset click handlers
+  presetButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.ppPreset as PresetId | undefined
+      if (!id || !(id in PRESET_MAP)) return
+      const cfg = PRESET_MAP[id]
+      wordCount = cfg.words
+      separator = cfg.sep
+      caseMode = cfg.caseMode
+      appendDigit = cfg.digit
+      appendSymbol = cfg.symbol
+      activePreset = id
+
+      if (wordsRange) wordsRange.value = String(wordCount)
+      if (wordsNum) wordsNum.value = String(wordCount)
+      if (separatorSelect) separatorSelect.value = separator
+      if (caseSelect) caseSelect.value = caseMode
+      if (digitCb) digitCb.checked = appendDigit
+      if (symbolCb) symbolCb.checked = appendSymbol
+
+      syncPresetButtons()
+      regenerateAll(false)
+      showToast(`Applied preset`, btn.textContent?.trim())
+    })
+  })
+
+  function onControlChange(): void {
+    activePreset = detectMatchingPreset()
+    syncPresetButtons()
+    regenerateAll(false)
+  }
+
+  wordsRange?.addEventListener('input', () => {
+    const val = Math.max(3, Math.min(10, Number(wordsRange.value) || 5))
+    wordCount = val
+    if (wordsNum) wordsNum.value = String(val)
+    onControlChange()
+  })
+
+  wordsNum?.addEventListener('change', () => {
+    const val = Math.max(3, Math.min(10, Number(wordsNum.value) || 5))
+    wordCount = val
+    wordsNum.value = String(val)
+    if (wordsRange) wordsRange.value = String(val)
+    onControlChange()
+  })
+
+  separatorSelect?.addEventListener('change', () => {
+    separator = separatorSelect.value
+    onControlChange()
+  })
+
+  caseSelect?.addEventListener('change', () => {
+    caseMode = caseSelect.value as CaseMode
+    onControlChange()
+  })
+
+  countSelect?.addEventListener('change', () => {
+    batchCount = Math.max(1, Math.min(10, Number(countSelect.value) || 5))
+    regenerateAll(false)
+  })
+
+  digitCb?.addEventListener('change', () => {
+    appendDigit = digitCb.checked
+    onControlChange()
+  })
+
+  symbolCb?.addEventListener('change', () => {
+    appendSymbol = symbolCb.checked
+    onControlChange()
+  })
+
+  // Row event delegation
+  resultsList?.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null
+    if (!target) return
+
+    const regenTrigger = target.closest<HTMLButtonElement>('[data-row-regen]')
+    if (regenTrigger) {
+      event.stopPropagation()
+      const idx = Number(regenTrigger.dataset.rowRegen)
+      if (!Number.isNaN(idx)) regenerateRow(idx)
+      return
+    }
+
+    const row = target.closest<HTMLLIElement>('[data-pp-row]')
+    if (!row) return
+    const idx = Number(row.dataset.ppRow)
+    if (!Number.isNaN(idx)) {
+      void copyRow(idx)
+    }
+  })
+
+  copyAllBtn?.addEventListener('click', async () => {
+    if (entries.length === 0) return
+    const allText = entries.map((e) => e.value).join('\n')
+    try {
+      await navigator.clipboard.writeText(allText)
+      showToast(`Copied all ${entries.length} passphrases`)
+    } catch (err) {
+      console.error('Failed to copy all passphrases:', err)
+    }
+  })
+
+  regenAllBtn?.addEventListener('click', () => regenerateAll(true))
+  exportCsvBtn?.addEventListener('click', () => exportCsv())
+
+  // Keyboard shortcut: R regenerates
+  document.addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    const tag = (document.activeElement?.tagName ?? '').toLowerCase()
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return
+    if (event.key === 'r' || event.key === 'R') {
+      event.preventDefault()
+      regenerateAll(true)
+    }
+  })
+
+  // Code tabs
+  const codeCard = document.querySelector<HTMLElement>('.code-tabs-card[data-tabs-root]')
+  if (codeCard) {
+    const tabs = Array.from(codeCard.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+    const panels = Array.from(codeCard.querySelectorAll<HTMLElement>('[data-panel]'))
+
+    codeCard.addEventListener('click', (event) => {
+      const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-tab]')
+      if (!btn) return
+      const targetId = btn.dataset.tab
+      tabs.forEach((tab) => {
+        tab.setAttribute('aria-selected', tab === btn ? 'true' : 'false')
+      })
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.panel !== targetId
+      })
+    })
+
+    copyCodeBtn?.addEventListener('click', async () => {
+      const activePanel = panels.find((panel) => !panel.hidden)
+      const text = activePanel?.textContent ?? ''
+      if (!text) return
+      try {
+        await navigator.clipboard.writeText(text)
+        if (codeCopyTimer !== null) window.clearTimeout(codeCopyTimer)
+        copyCodeBtn.textContent = 'Copied ✓'
+        showToast('Copied terminal snippet')
+        codeCopyTimer = window.setTimeout(() => {
+          copyCodeBtn.textContent = 'Copy'
+          codeCopyTimer = null
+        }, 1600)
+      } catch (err) {
+        console.error('Failed to copy terminal snippet:', err)
+      }
+    })
+  }
+
+  // Scroll-spy for sticky rail TOC
+  const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+  if (tocNav) {
+    const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+    const tocEntries = links
+      .map((link) => {
+        const id = link.getAttribute('href')?.slice(1) ?? ''
+        const target = id ? document.getElementById(id) : null
+        return target ? { link, target } : null
+      })
+      .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+    let activeLink: HTMLAnchorElement | null = links[0] ?? null
+    let rafId = 0
+
+    const updateToc = () => {
+      rafId = 0
+      if (tocEntries.length === 0) return
+      let next = tocEntries[0].link
+      for (const entry of tocEntries) {
+        if (entry.target.getBoundingClientRect().top <= 132) {
+          next = entry.link
+        } else {
+          break
+        }
+      }
+      if (next !== activeLink) {
+        if (activeLink) {
+          activeLink.classList.remove('active')
+          activeLink.removeAttribute('aria-current')
+        }
+        next.classList.add('active')
+        next.setAttribute('aria-current', 'location')
+        activeLink = next
+      }
+    }
+
+    const scheduleToc = () => {
+      if (rafId) return
+      rafId = window.requestAnimationFrame(updateToc)
+    }
+
+    window.addEventListener('scroll', scheduleToc, { passive: true })
+    window.addEventListener('resize', scheduleToc, { passive: true })
+  }
+
+  // Initial hydrate
+  syncPresetButtons()
+  regenerateAll(false)
+</script>

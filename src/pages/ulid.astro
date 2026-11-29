@@ -1,0 +1,863 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import DetailSubnav from '@/components/astro/DetailSubnav.astro'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Developer Generators', url: '/developer' },
+  { name: 'ULID Generator', url: '/ulid' },
+]
+
+const ulidSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'ULID Generator & Timestamp Decoder',
+  alternateName: 'Universally Unique Lexicographically Sortable Identifier Generator',
+  description:
+    'Generate spec-compliant 26-character Crockford Base32 ULIDs with 48-bit millisecond timestamps, 80 bits of cryptographic randomness, optional monotonic ordering, and a built-in timestamp decoder.',
+  url: 'https://randomkeygen.com/ulid',
+  applicationCategory: 'DeveloperApplication',
+  applicationSubCategory: 'Database & Identifier Tool',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+    availability: 'https://schema.org/InStock',
+  },
+  featureList: [
+    'Spec-compliant 26-character Crockford Base32 ULIDs',
+    '48-bit millisecond timestamp + 80 bits of Web Crypto entropy',
+    'Optional Monotonic mode for strict same-millisecond sort order',
+    'Uppercase and lowercase output options',
+    'Built-in ULID timestamp decoder',
+    'Bulk CSV export (100 ULIDs)',
+    '100% client-side generation',
+  ],
+}
+
+const INITIAL_ROWS = [0, 1, 2, 3, 4, 5]
+---
+
+<BaseLayout
+  title="ULID Generator & Decoder - Sortable 26-Char Base32 IDs | RandomKeygen"
+  description="Generate spec-compliant 26-character Crockford Base32 ULIDs with optional monotonic ordering and 80 bits of randomness. Decode any ULID timestamp locally in your browser."
+  keywords={[
+    'ULID generator',
+    'ULID decoder',
+    'Crockford Base32',
+    'lexicographically sortable ID',
+    'monotonic ULID',
+    'ULID vs UUID v7',
+    '128-bit sortable identifier',
+  ]}
+  canonical="https://randomkeygen.com/ulid"
+  ogTitle="ULID Generator & Decoder - Sortable 26-Char Base32 IDs"
+  ogDescription="Generate monotonic 26-char Crockford Base32 ULIDs with Web Crypto and decode any ULID timestamp locally."
+  ogUrl="https://randomkeygen.com/ulid"
+  schemas={[ulidSchema]}
+>
+  <DetailSubnav items={breadcrumbItems} />
+
+  <div class="page-container pb-12">
+    <header class="gen-head-page">
+      <p class="glass-lite pill eyebrow mb-3.5">
+        <span class="dot" aria-hidden="true"></span>
+        Local-only · Crockford Base32
+      </p>
+      <h1>ULID Generator</h1>
+      <p class="lede">
+        Universally Unique Lexicographically Sortable Identifiers — 26 URL-safe Crockford Base32 characters combining a 48-bit millisecond timestamp and 80 bits of Web Crypto randomness.
+      </p>
+    </header>
+
+    <div class="gen-grid">
+      <div class="gen-main min-w-0">
+        <section id="generator" class="glass card unit">
+          <div class="unit-head">
+            <h2>ULID</h2>
+            <select id="ulid-case" class="unit-select" aria-label="ULID letter case">
+              <option value="upper" selected>Uppercase (canonical)</option>
+              <option value="lower">Lowercase</option>
+            </select>
+            <select id="ulid-count" class="unit-select" aria-label="Number of ULIDs">
+              <option value="4">4 values</option>
+              <option value="6" selected>6 values</option>
+              <option value="10">10 values</option>
+            </select>
+            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--tint-neutral)] px-2.5 py-1.5 text-[13px] font-semibold text-[var(--foreground)]">
+              <input id="ulid-monotonic" type="checkbox" checked class="h-3.5 w-3.5 accent-[var(--accent)]" />
+              <span>Monotonic</span>
+            </label>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="ulid-copy-all" type="button" class="btn-sm">Copy all</button>
+            <button id="ulid-regen" type="button" class="btn-dark">↻ Regenerate</button>
+          </div>
+
+          <div id="ulid-rows" class="unit-rows" role="list" aria-label="Generated ULID values">
+            {INITIAL_ROWS.map((index) => (
+              <button
+                type="button"
+                role="listitem"
+                class="unit-row"
+                data-ulid-row={index}
+                aria-label={`Copy ULID ${index + 1}`}
+              >
+                <code class="unit-val secret-val" data-row-val></code>
+                <span class="unit-copy" data-row-copy>Copy</span>
+              </button>
+            ))}
+          </div>
+
+          <div class="unit-foot">
+            <span>Click a value to copy · <b>R</b> regenerates</span>
+            <button id="ulid-export-csv" type="button" class="btn-sm">Export 100 as CSV</button>
+          </div>
+        </section>
+
+        <div class="stats">
+          <div class="glass-lite stat">
+            <small>Randomness</small>
+            <strong>80 bits random</strong>
+            <small>1.21×10²⁴ unique values per millisecond</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Time prefix</small>
+            <strong>48-bit ms timestamp</strong>
+            <small>10 Base32 chars · valid through year 10889</small>
+          </div>
+          <div class="glass-lite stat">
+            <small>Encoding</small>
+            <strong>26 chars</strong>
+            <small id="ulid-stat-mode">Monotonic Crockford Base32 (no I, L, O, U)</small>
+          </div>
+        </div>
+
+        <h2 id="anatomy">Anatomy of a ULID</h2>
+        <p class="sub">Your first generated ULID split into timestamp and cryptographic entropy.</p>
+        <div class="glass anatomy">
+          <div id="ulid-anatomy" class="anatomy-val" aria-live="polite"></div>
+          <p>
+            The first <b style="color: var(--accent-strong)">10 characters</b> encode the 48-bit Unix millisecond
+            timestamp in Crockford Base32. The trailing <b style="color: var(--syntax-symbol)">16 characters</b> carry
+            80 bits of CSPRNG entropy. Crockford's alphabet omits ambiguous characters (<code>I</code>, <code>L</code>,{' '}
+            <code>O</code>, <code>U</code>), requires no hyphens, and preserves exact chronological order when sorted as
+            plain ASCII strings.
+          </p>
+        </div>
+
+        <h2 id="decoder">ULID Timestamp Decoder</h2>
+        <p class="sub">Paste any 26-character ULID to extract its exact UTC timestamp and 80-bit random payload.</p>
+        <div class="glass card p-5 md:p-6">
+          <div class="grid gap-5 lg:grid-cols-2">
+            <div class="min-w-0">
+              <label class="form-label" for="ulid-decode-input">ULID to decode</label>
+              <input
+                id="ulid-decode-input"
+                type="text"
+                class="form-input w-full font-mono text-sm"
+                placeholder="01JE8W2R7G5M3K9Q8X4V2N6P0T"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button id="ulid-decode-use-first" type="button" class="btn-dark">
+                  Use first generated
+                </button>
+                <button id="ulid-decode-clear" type="button" class="btn-sm">
+                  Clear
+                </button>
+              </div>
+            </div>
+            <div class="min-w-0">
+              <label class="form-label">Decoded timestamp &amp; payload</label>
+              <div
+                id="ulid-decode-output"
+                class="rounded-[10px] border border-[var(--border)] bg-[var(--glass-subtle)] p-4 font-mono text-sm"
+                aria-live="polite"
+              >
+                <div class="text-[var(--muted)]">Enter or load a ULID to decode its creation time</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h2 id="code">Use it in code</h2>
+        <p class="sub">One block, pick your language — live-synced to your first generated ULID.</p>
+        <div class="glass code-tabs-card" data-tabs-root>
+          <div class="gen-tabs" role="tablist" aria-label="ULID code examples">
+            <button type="button" role="tab" id="ulid-tab-js" aria-controls="ulid-panel-js" data-tab="js" aria-selected="true">
+              JavaScript
+            </button>
+            <button type="button" role="tab" id="ulid-tab-py" aria-controls="ulid-panel-py" data-tab="py" aria-selected="false">
+              Python
+            </button>
+            <button type="button" role="tab" id="ulid-tab-pg" aria-controls="ulid-panel-pg" data-tab="pg" aria-selected="false">
+              PostgreSQL
+            </button>
+            <button type="button" role="tab" id="ulid-tab-go" aria-controls="ulid-panel-go" data-tab="go" aria-selected="false">
+              Go
+            </button>
+            <span class="spacer" aria-hidden="true"></span>
+            <button id="ulid-copy-code" type="button" class="btn-sm">Copy</button>
+          </div>
+          <pre id="ulid-panel-js" role="tabpanel" aria-labelledby="ulid-tab-js" data-panel="js">// npm install ulid
+import &#123; ulid, decodeTime &#125; from 'ulid';
+
+const id = ulid();
+// → '<span data-ulid-slot></span>'
+
+console.log(new Date(decodeTime(id)).toISOString());</pre>
+          <pre id="ulid-panel-py" role="tabpanel" aria-labelledby="ulid-tab-py" data-panel="py" hidden># pip install python-ulid
+from ulid import ULID
+
+identifier = ULID()
+# → <span data-ulid-slot></span>
+print(identifier.datetime.isoformat())</pre>
+          <pre id="ulid-panel-pg" role="tabpanel" aria-labelledby="ulid-tab-pg" data-panel="pg" hidden>-- Store ULIDs as CHAR(26) (lexically sortable) or 16-byte UUID via pgx_ulid
+CREATE TABLE orders (
+  id CHAR(26) PRIMARY KEY,
+  customer_id BIGINT NOT NULL
+);
+
+INSERT INTO orders (id, customer_id)
+VALUES ('<span data-ulid-slot></span>', 42);</pre>
+          <pre id="ulid-panel-go" role="tabpanel" aria-labelledby="ulid-tab-go" data-panel="go" hidden>// go get github.com/oklog/ulid/v2
+package main
+
+import (
+  "crypto/rand"
+  "fmt"
+  "github.com/oklog/ulid/v2"
+)
+
+func main() &#123;
+  id := ulid.MustNew(ulid.Now(), rand.Reader)
+  fmt.Println(id.String())
+  // → <span data-ulid-slot></span>
+&#125;</pre>
+        </div>
+
+        <h2 id="compare">ULID vs UUID v7 vs UUID v4 vs NanoID</h2>
+        <p class="sub">Choose between compact Base32 strings, RFC 9562 binary UUIDs, or short URL tokens.</p>
+        <div class="glass decision">
+          <div class="th">
+            <span>Identifier</span>
+            <span>Best for</span>
+            <span>Watch out</span>
+          </div>
+          <div>
+            <b>ULID</b>
+            <span>Compact 26-char URL-safe sortable keys, DynamoDB/NoSQL sort keys, log correlation</span>
+            <span class="warn">Not a native SQL <code>UUID</code> type without binary mapping</span>
+          </div>
+          <div>
+            <b>UUID v7</b>
+            <span>PostgreSQL / MySQL / SQL Server primary keys with native 16-byte <code>UUID</code> columns</span>
+            <span class="warn">36 chars with hyphens in text form; 74 random bits vs ULID's 80</span>
+          </div>
+          <div>
+            <b>UUID v4</b>
+            <span>Opaque IDs where creation time must stay hidden</span>
+            <span class="warn">Non-sequential inserts cause B-tree index fragmentation</span>
+          </div>
+          <div>
+            <b>NanoID</b>
+            <span>Short, custom-alphabet public slugs and share links (21 chars default)</span>
+            <span class="warn">Not time-ordered by default</span>
+          </div>
+        </div>
+
+        <div class="related">
+          <div class="related-grid three-up">
+            <a class="glass-lite" href="/uuid-v7">
+              <strong>UUID v7 generator →</strong>
+              <small>RFC 9562 native SQL sortable UUIDs</small>
+            </a>
+            <a class="glass-lite" href="/nanoid">
+              <strong>NanoID generator →</strong>
+              <small>Compact 21-char URL-safe random IDs</small>
+            </a>
+            <a class="glass-lite" href="/uuid">
+              <strong>UUID v4 generator →</strong>
+              <small>Standard 122-bit random UUIDs</small>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="gen-rail" aria-label="ULID navigation and related tools">
+        <nav class="glass guide-toc-card" aria-label="On this page" data-gen-toc>
+          <p class="guide-rail-label">On this page</p>
+          <ol>
+            <li><a href="#generator" class="active" aria-current="location">Generator</a></li>
+            <li><a href="#anatomy">Anatomy</a></li>
+            <li><a href="#decoder">Timestamp decoder</a></li>
+            <li><a href="#code">Use it in code</a></li>
+            <li><a href="#compare">Compare IDs</a></li>
+          </ol>
+        </nav>
+
+        <div class="glass guide-toc-card rail-sibs">
+          <p class="guide-rail-label">Other identifiers</p>
+          <a href="/uuid-v7">UUID v7<span>RFC 9562 sortable</span></a>
+          <a href="/uuid">UUID v4<span>122 random bits</span></a>
+          <a href="/nanoid">NanoID<span>compact URL-safe</span></a>
+          <a href="/random-string">Random String<span>custom length</span></a>
+        </div>
+
+        <div class="glass rail-callout">
+          <b>Monotonic mode prevents tie-break collisions.</b> When multiple ULIDs are generated in the same millisecond,
+          monotonic increment guarantees strict lexicographical ordering. Need a secret token instead?{' '}
+          <a href="/api-key">API key generator ›</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div
+    id="rkg-ulid-toast"
+    role="status"
+    aria-live="polite"
+    class="toast pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13px] font-medium"
+  >
+    <span class="font-bold text-[#7fe0a8]" aria-hidden="true">✓</span>
+    <span id="rkg-ulid-toast-msg">Copied</span>
+    <code id="rkg-ulid-toast-code" class="hidden font-mono text-[12.5px] text-[#c6c9c4]"></code>
+  </div>
+
+  <script>
+    import { getSecureRandomInt } from '@/lib/crypto'
+    import { renderColoredSecret } from '@/lib/syntax-color'
+
+    type UlidCase = 'upper' | 'lower'
+
+    const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+    const CROCKFORD_LOOKUP: Record<string, number> = (() => {
+      const map: Record<string, number> = {}
+      for (let i = 0; i < CROCKFORD.length; i++) {
+        map[CROCKFORD[i]] = i
+      }
+      // Crockford decode aliases for human typos
+      map['I'] = 1
+      map['L'] = 1
+      map['O'] = 0
+      return map
+    })()
+
+    const ULID_RANDOM_BITS = 80
+
+    const caseSelect = document.getElementById('ulid-case') as HTMLSelectElement | null
+    const countSelect = document.getElementById('ulid-count') as HTMLSelectElement | null
+    const monotonicCheckbox = document.getElementById('ulid-monotonic') as HTMLInputElement | null
+    const copyAllBtn = document.getElementById('ulid-copy-all') as HTMLButtonElement | null
+    const regenBtn = document.getElementById('ulid-regen') as HTMLButtonElement | null
+    const exportCsvBtn = document.getElementById('ulid-export-csv') as HTMLButtonElement | null
+    const rowsList = document.getElementById('ulid-rows') as HTMLElement | null
+    const anatomyEl = document.getElementById('ulid-anatomy')
+    const statModeEl = document.getElementById('ulid-stat-mode')
+    const decodeInput = document.getElementById('ulid-decode-input') as HTMLInputElement | null
+    const decodeUseFirstBtn = document.getElementById('ulid-decode-use-first') as HTMLButtonElement | null
+    const decodeClearBtn = document.getElementById('ulid-decode-clear') as HTMLButtonElement | null
+    const decodeOutputEl = document.getElementById('ulid-decode-output')
+    const copyCodeBtn = document.getElementById('ulid-copy-code') as HTMLButtonElement | null
+    const ulidSlots = Array.from(document.querySelectorAll<HTMLElement>('[data-ulid-slot]'))
+
+    const toastEl = document.getElementById('rkg-ulid-toast')
+    const toastMsgEl = document.getElementById('rkg-ulid-toast-msg')
+    const toastCodeEl = document.getElementById('rkg-ulid-toast-code')
+
+    let letterCase: UlidCase = 'upper'
+    let count = 6
+    let monotonic = true
+    let values: string[] = []
+    let copiedIndex = -1
+    let copiedTimer: number | null = null
+    let codeCopyTimer: number | null = null
+    let toastTimer: number | null = null
+
+    let lastTime = 0
+    let lastRandomDigits: number[] | null = null
+
+    function showToast(msg: string, snippet?: string): void {
+      if (!toastEl || !toastMsgEl || !toastCodeEl) return
+      if (toastTimer !== null) window.clearTimeout(toastTimer)
+      toastMsgEl.textContent = msg
+      if (snippet) {
+        toastCodeEl.textContent = snippet.length > 26 ? `${snippet.slice(0, 26)}…` : snippet
+        toastCodeEl.classList.remove('hidden')
+      } else {
+        toastCodeEl.textContent = ''
+        toastCodeEl.classList.add('hidden')
+      }
+      toastEl.classList.remove('hidden')
+      toastEl.classList.add('flex')
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.add('hidden')
+        toastEl.classList.remove('flex')
+        toastTimer = null
+      }, 1700)
+    }
+
+    function encodeTime(ms: number): string {
+      let remaining = ms
+      const chars = new Array<string>(10)
+      for (let i = 9; i >= 0; i--) {
+        const mod = remaining % 32
+        chars[i] = CROCKFORD[mod]
+        remaining = Math.floor((remaining - mod) / 32)
+      }
+      return chars.join('')
+    }
+
+    function randomBase32Digits(): number[] {
+      const digits = new Array<number>(16)
+      for (let i = 0; i < 16; i++) {
+        digits[i] = getSecureRandomInt(32)
+      }
+      return digits
+    }
+
+    function incrementRandomDigits(digits: number[]): boolean {
+      for (let i = digits.length - 1; i >= 0; i--) {
+        if (digits[i] < 31) {
+          digits[i] += 1
+          return true
+        }
+        digits[i] = 0
+      }
+      return false // 80-bit overflow
+    }
+
+    function generateRawUlid(): string {
+      let now = Date.now()
+      let randDigits: number[]
+
+      if (monotonic && lastRandomDigits !== null && now <= lastTime) {
+        now = lastTime
+        const nextDigits = lastRandomDigits.slice()
+        if (!incrementRandomDigits(nextDigits)) {
+          now += 1
+          lastTime = now
+          randDigits = randomBase32Digits()
+        } else {
+          randDigits = nextDigits
+        }
+      } else {
+        lastTime = now
+        randDigits = randomBase32Digits()
+      }
+
+      lastRandomDigits = randDigits
+      const timePart = encodeTime(now)
+      const randPart = randDigits.map((d) => CROCKFORD[d]).join('')
+      return timePart + randPart
+    }
+
+    function formatUlid(raw: string): string {
+      return letterCase === 'lower' ? raw.toLowerCase() : raw.toUpperCase()
+    }
+
+    function generateUlid(): string {
+      return formatUlid(generateRawUlid())
+    }
+
+    function decodeUlidTime(ulidStr: string): number | null {
+      const upper = ulidStr.toUpperCase()
+      if (upper.length !== 26) return null
+      const firstVal = CROCKFORD_LOOKUP[upper.charAt(0)]
+      if (firstVal === undefined || firstVal > 7) return null
+      let ms = 0
+      for (let i = 0; i < 10; i++) {
+        const v = CROCKFORD_LOOKUP[upper.charAt(i)]
+        if (v === undefined) return null
+        ms = ms * 32 + v
+      }
+      return ms
+    }
+
+    function buildSegment(text: string, label: string, extraClass: string): HTMLSpanElement {
+      const seg = document.createElement('span')
+      seg.className = `anatomy-seg ${extraClass}`
+      const valueSpan = document.createElement('span')
+      valueSpan.textContent = text
+      const small = document.createElement('small')
+      small.textContent = label
+      seg.appendChild(valueSpan)
+      seg.appendChild(small)
+      return seg
+    }
+
+    function renderAnatomy(firstUlid: string): void {
+      if (!anatomyEl || firstUlid.length !== 26) return
+      const timePart = firstUlid.slice(0, 10)
+      const randPart = firstUlid.slice(10)
+      const ms = decodeUlidTime(firstUlid)
+      const timeCaption = ms !== null ? `48-bit timestamp (${new Date(ms).toISOString().slice(11, 23)}Z)` : '48-bit Unix ms'
+
+      const frag = document.createDocumentFragment()
+      frag.appendChild(buildSegment(timePart, timeCaption, 'is-v'))
+      frag.appendChild(buildSegment(randPart, '80-bit cryptographic randomness', 'is-r'))
+      anatomyEl.replaceChildren(frag)
+    }
+
+    function renderDecoder(): void {
+      if (!decodeOutputEl) return
+      const raw = decodeInput?.value.trim() ?? ''
+      decodeOutputEl.replaceChildren()
+
+      if (!raw) {
+        const empty = document.createElement('div')
+        empty.className = 'text-[var(--muted)]'
+        empty.textContent = 'Enter or load a ULID to decode its creation time'
+        decodeOutputEl.appendChild(empty)
+        return
+      }
+
+      const wrap = document.createElement('div')
+      wrap.className = 'space-y-1.5'
+
+      const upper = raw.toUpperCase()
+      if (upper.length !== 26) {
+        const err = document.createElement('div')
+        err.className = 'text-[var(--danger-text)]'
+        err.textContent = `✗ Expected 26 characters (got ${upper.length})`
+        wrap.appendChild(err)
+        decodeOutputEl.appendChild(wrap)
+        return
+      }
+
+      let hasAlias = false
+      for (let i = 0; i < 26; i++) {
+        const ch = upper.charAt(i)
+        if (CROCKFORD_LOOKUP[ch] === undefined) {
+          const err = document.createElement('div')
+          err.className = 'text-[var(--danger-text)]'
+          err.textContent = `✗ Invalid Crockford Base32 character "${ch}" at position ${i + 1}`
+          wrap.appendChild(err)
+          decodeOutputEl.appendChild(wrap)
+          return
+        }
+        if (ch === 'I' || ch === 'L' || ch === 'O') hasAlias = true
+      }
+
+      const firstVal = CROCKFORD_LOOKUP[upper.charAt(0)]
+      if (firstVal > 7) {
+        const err = document.createElement('div')
+        err.className = 'text-[var(--danger-text)]'
+        err.textContent = '✗ Timestamp overflow: first ULID character must be 0–7'
+        wrap.appendChild(err)
+        decodeOutputEl.appendChild(wrap)
+        return
+      }
+
+      const ms = decodeUlidTime(upper)
+      if (ms === null) return
+      const date = new Date(ms)
+
+      const lines: Array<[string, string]> = [
+        [
+          'text-[var(--accent-strong)]',
+          hasAlias ? '✓ Valid ULID (normalized I/L/O Crockford aliases)' : '✓ Valid 26-char Crockford Base32 ULID',
+        ],
+        ['text-[var(--foreground)]', `UTC ISO:   ${date.toISOString()}`],
+        ['text-[var(--foreground)]', `Local:     ${date.toLocaleString()}`],
+        ['text-[var(--body)]', `Unix ms:   ${ms}`],
+        ['text-[var(--muted)]', `Randomness: ${upper.slice(10)} (80 bits)`],
+      ]
+
+      for (const [cls, text] of lines) {
+        const row = document.createElement('div')
+        row.className = cls
+        row.textContent = text
+        wrap.appendChild(row)
+      }
+      decodeOutputEl.appendChild(wrap)
+    }
+
+    function syncCodeAndAnatomy(): void {
+      const first = values[0] ?? ''
+      if (!first) return
+      renderAnatomy(first)
+      for (const slot of ulidSlots) {
+        slot.textContent = first
+      }
+      if (statModeEl) {
+        statModeEl.textContent = monotonic
+          ? 'Monotonic Crockford Base32 (no I, L, O, U)'
+          : 'Independent Crockford Base32 (no I, L, O, U)'
+      }
+      if (decodeInput && !decodeInput.value.trim()) {
+        decodeInput.value = first
+        renderDecoder()
+      }
+    }
+
+    function syncRowLabels(): void {
+      if (!rowsList) return
+      const items = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-ulid-row]'))
+      items.forEach((item, idx) => {
+        const isCopied = idx === copiedIndex
+        item.classList.toggle('is-copied', isCopied)
+        item.classList.toggle('copied', isCopied)
+        const copyEl = item.querySelector<HTMLElement>('[data-row-copy]')
+        if (copyEl) copyEl.textContent = isCopied ? 'Copied ✓' : 'Copy'
+      })
+    }
+
+    function createRowElement(index: number): HTMLButtonElement {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.setAttribute('role', 'listitem')
+      btn.className = 'unit-row'
+      btn.dataset.ulidRow = String(index)
+      btn.setAttribute('aria-label', `Copy ULID ${index + 1}`)
+
+      const code = document.createElement('code')
+      code.className = 'unit-val secret-val'
+      code.dataset.rowVal = ''
+
+      const copySpan = document.createElement('span')
+      copySpan.className = 'unit-copy'
+      copySpan.dataset.rowCopy = ''
+      copySpan.textContent = 'Copy'
+
+      btn.appendChild(code)
+      btn.appendChild(copySpan)
+      return btn
+    }
+
+    function ensureRowCount(target: number): void {
+      if (!rowsList) return
+      const existing = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-ulid-row]'))
+      while (existing.length < target) {
+        const el = createRowElement(existing.length)
+        rowsList.appendChild(el)
+        existing.push(el)
+      }
+      while (existing.length > target) {
+        const last = existing.pop()
+        last?.remove()
+      }
+    }
+
+    function regenerate(announce = false): void {
+      if (!rowsList) return
+      ensureRowCount(count)
+      values = Array.from({ length: count }, () => generateUlid())
+      copiedIndex = -1
+      if (copiedTimer !== null) {
+        window.clearTimeout(copiedTimer)
+        copiedTimer = null
+      }
+
+      const items = Array.from(rowsList.querySelectorAll<HTMLButtonElement>('[data-ulid-row]'))
+      items.forEach((item, idx) => {
+        const valEl = item.querySelector<HTMLElement>('[data-row-val]')
+        if (valEl) renderColoredSecret(valEl, values[idx] ?? '')
+      })
+
+      syncRowLabels()
+      syncCodeAndAnatomy()
+      if (announce) showToast('Generated new ULIDs')
+    }
+
+    function buildCsv(items: string[]): string {
+      const quote = (cell: string | number) => `"${String(cell).replace(/"/g, '""')}"`
+      const lines = [
+        ['ulid', 'unix_ms', 'random_bits'].map(quote).join(','),
+        ...items.map((val) => {
+          const ms = decodeUlidTime(val) ?? 0
+          return [quote(val), quote(ms), quote(ULID_RANDOM_BITS)].join(',')
+        }),
+      ]
+      return lines.join('\n')
+    }
+
+    function export100Csv(): void {
+      const batch = Array.from({ length: 100 }, () => generateUlid())
+      const blob = new Blob([buildCsv(batch)], { type: 'text/csv' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'ulids.csv'
+      a.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      showToast('Exported 100 ULIDs', 'ulids.csv')
+    }
+
+    rowsList?.addEventListener('click', async (event) => {
+      const target = event.target as HTMLElement | null
+      const row = target?.closest<HTMLButtonElement>('[data-ulid-row]')
+      if (!row) return
+      const index = Number(row.dataset.ulidRow)
+      const value = values[index]
+      if (!value) return
+
+      try {
+        await navigator.clipboard.writeText(value)
+        copiedIndex = index
+        if (copiedTimer !== null) window.clearTimeout(copiedTimer)
+        syncRowLabels()
+        showToast('Copied', value)
+        copiedTimer = window.setTimeout(() => {
+          copiedIndex = -1
+          syncRowLabels()
+          copiedTimer = null
+        }, 1500)
+      } catch (err) {
+        console.error('Failed to copy ULID:', err)
+      }
+    })
+
+    caseSelect?.addEventListener('change', () => {
+      letterCase = caseSelect.value as UlidCase
+      values = values.map((v) => formatUlid(v))
+      const items = Array.from(rowsList?.querySelectorAll<HTMLButtonElement>('[data-ulid-row]') ?? [])
+      items.forEach((item, idx) => {
+        const valEl = item.querySelector<HTMLElement>('[data-row-val]')
+        if (valEl) renderColoredSecret(valEl, values[idx] ?? '')
+      })
+      syncCodeAndAnatomy()
+    })
+
+    countSelect?.addEventListener('change', () => {
+      count = Number(countSelect.value) || 6
+      regenerate(false)
+    })
+
+    monotonicCheckbox?.addEventListener('change', () => {
+      monotonic = monotonicCheckbox.checked
+      lastRandomDigits = null
+      regenerate(false)
+    })
+
+    copyAllBtn?.addEventListener('click', async () => {
+      if (values.length === 0) return
+      try {
+        await navigator.clipboard.writeText(values.join('\n'))
+        showToast(`Copied all ${values.length} ULIDs`)
+      } catch (err) {
+        console.error('Failed to copy ULID batch:', err)
+      }
+    })
+
+    regenBtn?.addEventListener('click', () => regenerate(true))
+    exportCsvBtn?.addEventListener('click', () => export100Csv())
+
+    decodeInput?.addEventListener('input', () => renderDecoder())
+    decodeUseFirstBtn?.addEventListener('click', () => {
+      if (decodeInput && values[0]) {
+        decodeInput.value = values[0]
+        renderDecoder()
+      }
+    })
+    decodeClearBtn?.addEventListener('click', () => {
+      if (decodeInput) {
+        decodeInput.value = ''
+        renderDecoder()
+      }
+    })
+
+    // Code block tabs + live Copy button
+    const codeCard = document.querySelector<HTMLElement>('.code-tabs-card[data-tabs-root]')
+    if (codeCard) {
+      const tabs = Array.from(codeCard.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+      const panels = Array.from(codeCard.querySelectorAll<HTMLElement>('[data-panel]'))
+
+      codeCard.addEventListener('click', (event) => {
+        const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-tab]')
+        if (!btn) return
+        const targetId = btn.dataset.tab
+        tabs.forEach((tab) => {
+          tab.setAttribute('aria-selected', tab === btn ? 'true' : 'false')
+        })
+        panels.forEach((panel) => {
+          panel.hidden = panel.dataset.panel !== targetId
+        })
+      })
+
+      copyCodeBtn?.addEventListener('click', async () => {
+        const activePanel = panels.find((panel) => !panel.hidden)
+        const text = activePanel?.textContent ?? ''
+        if (!text) return
+        try {
+          await navigator.clipboard.writeText(text)
+          if (codeCopyTimer !== null) window.clearTimeout(codeCopyTimer)
+          copyCodeBtn.textContent = 'Copied ✓'
+          showToast('Copied code snippet')
+          codeCopyTimer = window.setTimeout(() => {
+            copyCodeBtn.textContent = 'Copy'
+            codeCopyTimer = null
+          }, 1600)
+        } catch (err) {
+          console.error('Failed to copy code snippet:', err)
+        }
+      })
+    }
+
+    // Scroll-spy for sticky rail TOC
+    const tocNav = document.querySelector<HTMLElement>('[data-gen-toc]')
+    if (tocNav) {
+      const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+      const entries = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1) ?? ''
+          const target = id ? document.getElementById(id) : null
+          return target ? { link, target } : null
+        })
+        .filter((entry): entry is { link: HTMLAnchorElement; target: HTMLElement } => entry !== null)
+
+      let activeLink: HTMLAnchorElement | null = links[0] ?? null
+      let rafId = 0
+
+      const updateToc = () => {
+        rafId = 0
+        if (entries.length === 0) return
+        let next = entries[0].link
+        for (const entry of entries) {
+          if (entry.target.getBoundingClientRect().top <= 132) {
+            next = entry.link
+          } else {
+            break
+          }
+        }
+        if (next !== activeLink) {
+          if (activeLink) {
+            activeLink.classList.remove('active')
+            activeLink.removeAttribute('aria-current')
+          }
+          next.classList.add('active')
+          next.setAttribute('aria-current', 'location')
+          activeLink = next
+        }
+      }
+
+      const scheduleToc = () => {
+        if (rafId) return
+        rafId = window.requestAnimationFrame(updateToc)
+      }
+
+      window.addEventListener('scroll', scheduleToc, { passive: true })
+      window.addEventListener('resize', scheduleToc, { passive: true })
+      updateToc()
+    }
+
+    // `R` hotkey
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'r' && event.key !== 'R') return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.matches('input, select, textarea') || target.isContentEditable)) return
+      regenerate(true)
+    })
+
+    regenerate(false)
+  </script>
+</BaseLayout>

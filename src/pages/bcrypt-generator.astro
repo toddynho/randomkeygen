@@ -1,0 +1,25 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import BcryptGeneratorClient from '@/components/tools/crypto/BcryptGeneratorClient'
+---
+
+<BaseLayout
+  title="Bcrypt Hash Generator - Hash Passwords with Salt | RandomKeygen"
+  description="Generate secure bcrypt password hashes with configurable cost factors. Free online bcrypt generator for developers and secure password storage."
+  keywords={[
+    'bcrypt generator',
+    'bcrypt hash generator',
+    'password hashing',
+    'bcrypt online',
+    'password hash',
+    'bcrypt cost',
+    'secure password storage',
+    'salt hash',
+  ]}
+  canonical="https://randomkeygen.com/bcrypt-generator"
+  ogTitle="Bcrypt Hash Generator - Secure Password Hashing"
+  ogDescription="Generate secure bcrypt password hashes with configurable cost factors."
+  ogUrl="https://randomkeygen.com/bcrypt-generator"
+>
+  <BcryptGeneratorClient client:load />
+</BaseLayout>

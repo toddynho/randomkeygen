@@ -1,0 +1,30 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import PasswordLengthClient from '@/components/preact/password/PasswordLengthClient'
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Password Generators', url: '/passwords' },
+  { name: '20 Character Passwords', url: '/password/20-character' },
+]
+---
+
+<BaseLayout
+  title="20 Character Password Generator - Maximum Security Passwords | RandomKeygen"
+  description="Generate ultra-secure 20 character passwords. Maximum protection for your most important accounts like banking, email, and password managers."
+  keywords={['20 character password', '20 char password generator', 'maximum security password', 'ultra secure password']}
+  canonical="https://randomkeygen.com/password/20-character"
+  ogTitle="20 Character Password Generator"
+  ogDescription="Generate ultra-secure 20 character passwords for maximum protection."
+  ogUrl="https://randomkeygen.com/password/20-character"
+>
+  <PasswordLengthClient
+    client:load
+    title="20 Character Password Generator"
+    description="Generate secure 20-character passwords. This length provides excellent security for your most important accounts like banking, email, and password managers."
+    breadcrumbItems={breadcrumbItems}
+    fixedLength={20}
+    showExcludeAmbiguous
+    csvFilename="passwords-20-character.csv"
+  />
+</BaseLayout>
