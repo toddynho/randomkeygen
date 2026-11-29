@@ -455,6 +455,11 @@ print(f"Valid signature: {is_valid}")`}
             </ul>
           </div>
         </div>
+        <p className="mt-4 text-14 leading-[1.6] text-[var(--muted)]">
+          Web Push notifications use ECDSA P-256 key pairs rather than RSA — generate{' '}
+          <a href="/vapid-key" className="font-semibold text-[var(--accent-strong)] hover:underline">VAPID keys</a>{' '}
+          for those instead.
+        </p>
       </section>
 
       {/* Terminal Commands */}
