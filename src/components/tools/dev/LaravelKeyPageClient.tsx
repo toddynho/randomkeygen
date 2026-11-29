@@ -175,6 +175,11 @@ export default function LaravelKeyPageClient({ breadcrumbItems }: LaravelKeyPage
             description="PHP CLI"
           />
         </div>
+        <p className="text-[var(--muted)] text-sm mt-4">
+          Need a plain hex secret for another .env value? Generate an{' '}
+          <a href="/openssl-rand-hex" className="text-[var(--accent)] hover:underline">openssl rand -hex 32</a>{' '}
+          string in your browser.
+        </p>
       </section>
 
       <Toast message={toastMessage} />

@@ -115,6 +115,11 @@ export default function EightCharacterClient() {
         No data is transmitted to our servers.
       </SecurityNotice>
 
+      <p className="mt-6 text-sm text-[var(--muted)]">
+        Setting up a new account? Pair your password with a random handle from the{' '}
+        <a href="/username-generator" className="text-[var(--accent)] hover:underline">username generator</a>.
+      </p>
+
       <RelatedContent {...passwordRelated} />
     </PasswordLengthClient>
   )

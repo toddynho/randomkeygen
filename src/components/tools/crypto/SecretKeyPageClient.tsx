@@ -184,7 +184,18 @@ app.use(session({
             description="Node.js"
           />
         </div>
+        <p className="text-[var(--muted)] text-sm mt-4">
+          Only need the hex command? The{' '}
+          <a href="/openssl-rand-hex" className="text-[var(--accent)] hover:underline">openssl rand -hex 32</a>{' '}
+          generator gives you 16, 32 or 64 random bytes as hex in your browser.
+        </p>
       </section>
+
+      <p className="text-[var(--muted)] text-sm mb-8">
+        Seeding test accounts for your app as well? The{' '}
+        <a href="/username-generator" className="text-[var(--accent)] hover:underline">username generator</a>{' '}
+        creates random handles in bulk.
+      </p>
 
       <RelatedContent {...encryptionRelated} />
 

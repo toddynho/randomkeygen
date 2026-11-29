@@ -203,6 +203,11 @@ const hash = crypto.pbkdf2Sync(
             description="Linux /dev/urandom"
           />
         </div>
+        <p className="text-[var(--muted)] text-sm mt-4">
+          No terminal handy? The{' '}
+          <a href="/openssl-rand-hex" className="text-[var(--accent)] hover:underline">openssl rand -hex 32</a>{' '}
+          generator creates the same kind of random hex string in your browser.
+        </p>
       </section>
 
       <Toast message={toastMessage} />
