@@ -1,6 +1,6 @@
 # RandomKeygen
 
-> RandomKeygen (https://randomkeygen.com) is a free, open-source toolkit of 64 cryptographic generators and 33 security guides. Every password, Diceware passphrase, API key, JWT secret, UUID, ULID, NanoID, `.env` bundle, TOTP key, encryption key, KDF crack-time calculation, and hash runs 100% locally in the browser using the Web Crypto API (`crypto.getRandomValues` and `crypto.subtle`) with zero tracking, zero analytics, and zero network transmission.
+> RandomKeygen (https://randomkeygen.com) is a free, open-source toolkit of 66 cryptographic generators and 33 security guides. Every password, Diceware passphrase, API key, JWT secret, UUID, ULID, NanoID, `.env` bundle, TOTP key, encryption key, KDF crack-time calculation, and hash runs 100% locally in the browser using the Web Crypto API (`crypto.getRandomValues` and `crypto.subtle`) with zero tracking, zero analytics, and zero network transmission.
 
 All generators run offline once loaded, never send generated values to any server, and use unbiased rejection sampling where applicable.
 
@@ -8,9 +8,9 @@ All generators run offline once loaded, never send generated values to any serve
 
 - [Home](https://randomkeygen.com/): Instant multi-format password, developer, and encryption key workbench.
 - [Password Generators](https://randomkeygen.com/passwords): All 27 password, passphrase, Diceware, PIN, recovery, strength, and KDF crack-time tools.
-- [Developer Generators](https://randomkeygen.com/developer): All 23 API key, JWT, UUID/ULID/NanoID, `.env`, webhook, 2FA, and framework secret tools.
-- [Encryption & Hashing](https://randomkeygen.com/encryption): All 14 AES, RSA, HMAC, SSH, PGP, WireGuard, and hashing tools.
-- [Keygen Hub](https://randomkeygen.com/keygen-hub): Quick-access hub for common cryptographic keys and tokens.
+- [Developer Generators](https://randomkeygen.com/developer): All 24 API key, JWT, UUID/ULID/NanoID, `.env`, webhook, 2FA, and framework secret tools.
+- [Encryption & Hashing](https://randomkeygen.com/encryption): All 15 AES, RSA, HMAC, SSH, PGP, WireGuard, and hashing tools.
+- [Keygen Hub](https://randomkeygen.com/keygen-hub): All 66 cryptographic generators on one page, organized by category.
 - [Security Guides](https://randomkeygen.com/guides): All 33 in-depth guides on passwords, password managers, passkeys, NIST SP 800-63B, JWTs, OAuth, SSH, UUIDs, and encryption.
 
 ## Password Generators (27 Tools)
