@@ -2,7 +2,17 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import zlib from 'node:zlib'
-import { Resvg } from '@resvg/resvg-js'
+
+let Resvg
+try {
+  ;({ Resvg } = await import('@resvg/resvg-js'))
+} catch {
+  console.error(
+    'Missing optional OG renderer @resvg/resvg-js.\n' +
+      'Run: npm install --no-save @resvg/resvg-js && npm run generate:og'
+  )
+  process.exit(1)
+}
 
 const ROOT = process.cwd()
 const OUT_DIR = path.join(ROOT, 'public', 'og')
