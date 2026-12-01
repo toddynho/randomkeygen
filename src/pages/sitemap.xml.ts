@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import type { APIRoute } from 'astro'
 
 // Automatically discover every static Astro page at build time.
@@ -70,26 +71,53 @@ function formatPriority(priority: number): string {
     : priority.toFixed(2)
 }
 
+function git(args: string[]): string | null {
+  try {
+    return execFileSync('git', args, {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+  } catch {
+    return null
+  }
+}
+
+// Per-file commit dates are only meaningful with full history. In a shallow clone
+// (or without git at all) every file would report the same date, so omit lastmod.
+function hasFullGitHistory(): boolean {
+  return git(['rev-parse', '--is-shallow-repository']) === 'false'
+}
+
+// Date (YYYY-MM-DD) of the last commit that touched the page's own source file.
+function lastmodFor(filePath: string): string | null {
+  const sourcePath = `src/pages/${filePath.replace(/^\.\//, '')}`
+  const committed = git(['log', '-1', '--format=%cI', '--', sourcePath])
+  if (!committed || !/^\d{4}-\d{2}-\d{2}/.test(committed)) return null
+  return committed.slice(0, 10)
+}
+
 export const GET: APIRoute = () => {
   const baseUrl = 'https://randomkeygen.com'
-  const lastmod = new Date().toISOString().slice(0, 10)
+  const useGitDates = hasFullGitHistory()
 
-  const routes = Object.keys(pageModules)
-    .map(fileToRoute)
-    .filter((route) => !EXCLUDED_ROUTES.has(route))
+  const pages = Object.keys(pageModules)
+    .map((filePath) => ({ filePath, route: fileToRoute(filePath) }))
+    .filter(({ route }) => !EXCLUDED_ROUTES.has(route))
     .sort((a, b) => {
-      if (a === '/') return -1
-      if (b === '/') return 1
-      return a.localeCompare(b)
+      if (a.route === '/') return -1
+      if (b.route === '/') return 1
+      return a.route.localeCompare(b.route)
     })
 
-  const urls = routes
-    .map((route) => {
+  const urls = pages
+    .map(({ filePath, route }) => {
       const locPath = route === '/' ? '' : route
+      const lastmod = useGitDates ? lastmodFor(filePath) : null
       return [
         '  <url>',
         `    <loc>${baseUrl}${locPath}</loc>`,
-        `    <lastmod>${lastmod}</lastmod>`,
+        ...(lastmod ? [`    <lastmod>${lastmod}</lastmod>`] : []),
         '    <changefreq>monthly</changefreq>',
         `    <priority>${formatPriority(priorityFor(route))}</priority>`,
         '  </url>',
