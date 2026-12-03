@@ -7,7 +7,8 @@ import GuideRows from '@/components/astro/GuideRows.astro'
 const toc = [
   { id: 'two-types', label: 'Two Types of Encryption' },
   { id: 'aes', label: 'AES: The Workhorse' },
-  { id: 'rsa', label: 'RSA: For Key Exchange and Signatures' },
+  { id: 'rsa', label: 'RSA: Legacy Key Exchange and Signatures' },
+  { id: 'post-quantum', label: 'Post-Quantum Cryptography (ML-KEM & ML-DSA)' },
   { id: 'hybrid', label: 'Hybrid Encryption in Practice' },
   { id: 'decision-guide', label: 'Quick Decision Guide' },
   { id: 'common-mistakes', label: 'Common Mistakes to Avoid' },
@@ -38,9 +39,9 @@ let decrypted = decipher.update(encrypted, 'hex', 'utf8');
 decrypted += decipher.final('utf8');`
 
 const rsaKeySizes: [string, string][] = [
-  ['2048 bits', 'Minimum acceptable, equivalent to ~112-bit symmetric'],
-  ['3072 bits', 'Recommended for 2030+'],
-  ['4096 bits', 'High security, slower operations'],
+  ['2048 bits', 'Legacy only (~112-bit classical); actively being phased out'],
+  ['3072 bits', 'Minimum transitional classical fallback (~128-bit)'],
+  ['4096 bits', 'Strongest classical fallback; still vulnerable to quantum attacks'],
 ]
 ---
 
@@ -112,8 +113,8 @@ const rsaKeySizes: [string, string][] = [
         <tbody>
           <tr>
             <td><code>AES-128</code></td>
-            <td>Secure until ~2030+</td>
-            <td>General use, slightly faster</td>
+            <td>Adequate classically; below CNSA 2.0 quantum margin</td>
+            <td>Legacy/constrained systems only</td>
           </tr>
           <tr>
             <td><code>AES-192</code></td>
@@ -122,8 +123,8 @@ const rsaKeySizes: [string, string][] = [
           </tr>
           <tr>
             <td><code>AES-256</code></td>
-            <td>Recommended</td>
-            <td>High security, future-proof</td>
+            <td>Recommended · CNSA 2.0 quantum-safe</td>
+            <td>Default for all new encryption at rest &amp; in transit</td>
           </tr>
         </tbody>
       </table>
@@ -152,7 +153,36 @@ const rsaKeySizes: [string, string][] = [
       <li><strong>Authentication</strong> - SSH keys, code signing</li>
     </ul>
 
-    <p class="guide-inline-cta">Working with key pairs? <a href="/rsa-key">Generate an RSA key pair</a> — created locally, never transmitted.</p>
+    <p class="guide-inline-cta">Working with legacy key pairs? <a href="/rsa-key">Generate an RSA key pair</a> — or move to <a href="/ml-kem-key">ML-KEM</a> / <a href="/ml-dsa-key">ML-DSA</a> for post-quantum systems.</p>
+
+    <h2 id="post-quantum">Post-Quantum Cryptography (ML-KEM &amp; ML-DSA)</h2>
+    <p>
+      Classical public-key algorithms—<strong>RSA</strong> and <strong>Elliptic Curve Cryptography (P-256, Curve25519)</strong>—are
+      vulnerable to future cryptanalytically relevant quantum computers running Shor&apos;s algorithm, and encrypted
+      traffic captured today is already exposed to <strong>harvest-now, decrypt-later (HNDL)</strong> attacks. Following
+      NIST&apos;s finalized PQC standards and the NSA&apos;s December 2026 CNSA 2.0 advisory, modern systems are
+      replacing classical public-key algorithms while keeping <strong>AES-256</strong> for bulk data:
+    </p>
+    <ul>
+      <li>
+        <strong>Key Establishment:</strong> <a href="/ml-kem-key">ML-KEM (FIPS 203)</a> replaces RSA key transport and
+        ECDH (CNSA 2.0 mandates <code>ML-KEM-1024</code>; TLS 1.3 commonly uses hybrid <code>X25519MLKEM768</code>).
+      </li>
+      <li>
+        <strong>Digital Signatures:</strong> <a href="/ml-dsa-key">ML-DSA (FIPS 204)</a> replaces RSA and ECDSA/Ed25519
+        signatures (CNSA 2.0 mandates <code>ML-DSA-87</code>, plus stateful hash signatures LMS/XMSS for firmware).
+      </li>
+      <li>
+        <strong>Symmetric Bulk Encryption &amp; Hashing:</strong> <strong>AES-256</strong> and{' '}
+        <strong>SHA-384 / SHA-512</strong> remain quantum-resistant and are already part of CNSA 2.0.
+      </li>
+    </ul>
+
+    <GuideCallout kind="info" label="Deep dive:">
+      Need the full algorithm mapping, OpenSSL 3.5 commands, and NSA PP-26-4956 checklist? Read our{' '}
+      <a href="/guides/post-quantum-cryptography">Post-Quantum Cryptography guide</a> and{' '}
+      <a href="/guides/cnsa-2-migration-guide">CNSA 2.0 Migration Guide</a>.
+    </GuideCallout>
 
     <h2 id="hybrid">Hybrid Encryption in Practice</h2>
     <p>
@@ -194,11 +224,15 @@ const rsaKeySizes: [string, string][] = [
           </tr>
           <tr>
             <td>Secure communication between two parties</td>
-            <td><code>RSA + AES (hybrid)</code></td>
+            <td><code>ML-KEM-1024 (or X25519+ML-KEM-768) + AES-256-GCM</code></td>
+          </tr>
+          <tr>
+            <td>Long-lived digital signatures / code signing</td>
+            <td><code>ML-DSA-87 (FIPS 204)</code></td>
           </tr>
           <tr>
             <td>Signing JWTs</td>
-            <td><code>RS256 (RSA) or HS256 (HMAC)</code></td>
+            <td><code>HS384/HS512 (HMAC) or RS256/ES384 (short-lived)</code></td>
           </tr>
           <tr>
             <td>SSH authentication</td>
@@ -232,9 +266,10 @@ const rsaKeySizes: [string, string][] = [
     <section class="guide-related" aria-labelledby="related-tools-title">
       <h2 id="related-tools-title">Related tools</h2>
       <div class="guide-card-grid">
-        <a href="/aes-key"><strong>AES Keys →</strong><span>Generate random AES-128, AES-192, and AES-256 keys.</span></a>
-        <a href="/rsa-key"><strong>RSA Key Pairs →</strong><span>Generate RSA key pairs for key exchange and signatures.</span></a>
-        <a href="/encryption-key"><strong>Generic Encryption Keys →</strong><span>Generate general-purpose encryption keys.</span></a>
+        <a href="/ml-kem-key"><strong>ML-KEM Keys (FIPS 203) →</strong><span>Generate post-quantum ML-KEM-512/768/1024 key pairs.</span></a>
+        <a href="/ml-dsa-key"><strong>ML-DSA Keys (FIPS 204) →</strong><span>Generate post-quantum ML-DSA-44/65/87 signing keys.</span></a>
+        <a href="/aes-256-key"><strong>AES-256 Keys →</strong><span>Generate CNSA 2.0 compliant 256-bit symmetric keys.</span></a>
+        <a href="/rsa-key"><strong>RSA Key Pairs →</strong><span>Generate classical RSA-4096 keys for legacy compatibility.</span></a>
       </div>
     </section>
 </GuideLayout>

@@ -476,10 +476,21 @@ const toc = [
             <li>Set up SSH config file (~/.ssh/config) for convenience</li>
             <li>Use different keys for personal and work accounts</li>
             <li>Set key expiration dates where supported</li>
-            <li>Keep your SSH client updated</li>
+            <li>Keep your SSH client updated (OpenSSH 9.9+ / 10.0+ enables hybrid post-quantum <code>mlkem768x25519-sha256</code> key exchange by default — verify with <code>ssh -Q kex</code>)</li>
             <li>Monitor your account&apos;s SSH key list regularly</li>
           </ul>
         </div>
+      </div>
+
+      <div class="mt-6 rounded-[12px] border border-[var(--border)] bg-[var(--band)] p-4 text-sm text-[var(--body)]">
+        <strong class="text-[var(--foreground)]">Post-Quantum SSH Note:</strong> Upgrading both your client and server
+        to OpenSSH 9.9+ immediately protects SSH session traffic against harvest-now, decrypt-later attacks using hybrid
+        ML-KEM-768 + X25519 key exchange. User authentication keys (Ed25519, ECDSA P-384, RSA-4096) remain classical for
+        now. See our{' '}
+        <a href="/guides/post-quantum-cryptography" class="font-semibold text-[var(--accent-strong)] hover:underline">
+          Post-Quantum Cryptography guide
+        </a>{' '}
+        for the full stack breakdown.
       </div>
     </section>
 

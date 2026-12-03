@@ -139,8 +139,16 @@ export const TOOL_DIRECTORY: DirectoryCategory[] = [
     label: 'Encryption',
     title: 'Encryption Key Generators',
     description:
-      'AES keys, RSA key pairs, salts, secrets, and hashing tools — generated locally with the Web Crypto API and never transmitted.',
+      'Post-quantum ML-KEM & ML-DSA keys, AES-256 keys, RSA key pairs, salts, secrets, and hashing tools — generated locally in your browser and never transmitted.',
     sections: [
+      {
+        title: 'Post-Quantum (CNSA 2.0)',
+        subtitle: 'NIST FIPS 203 & 204 quantum-resistant key pairs with RFC 9935/9881 OpenSSL 3.5+ PEM export.',
+        tools: [
+          { href: '/ml-kem-key', name: 'ML-KEM Key (FIPS 203)', blurb: 'Post-quantum ML-KEM-512/768/1024 (Kyber) KEM pairs', popular: true },
+          { href: '/ml-dsa-key', name: 'ML-DSA Signing Key (FIPS 204)', blurb: 'Post-quantum ML-DSA-44/65/87 (Dilithium) signing keys', popular: true },
+        ],
+      },
       {
         title: 'Keys',
         subtitle: 'Symmetric, asymmetric and HMAC secrets built with the Web Crypto API.',

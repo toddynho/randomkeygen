@@ -1,0 +1,359 @@
+---
+import GuideLayout from '@/layouts/GuideLayout.astro'
+import GuideCallout from '@/components/astro/GuideCallout.astro'
+import GuideCodeBlock from '@/components/astro/GuideCodeBlock.astro'
+import GuideRows from '@/components/astro/GuideRows.astro'
+
+const toc = [
+  { id: 'what-happened-dec-2026', label: 'What triggered the Dec 2026 NSA advisory' },
+  { id: 'whats-vulnerable-vs-safe', label: 'What is vulnerable vs. what is already safe' },
+  { id: 'harvest-now-decrypt-later', label: 'Harvest Now, Decrypt Later (HNDL) explained' },
+  { id: 'nist-pqc-standards', label: 'NIST PQC standards: ML-KEM, ML-DSA, and SLH-DSA' },
+  { id: 'key-sizes-and-seeds', label: 'Wire sizes, PEM formats, and why seed-only PKCS#8 matters' },
+  { id: 'stack-by-stack-status', label: 'Stack-by-stack status (TLS, SSH, WireGuard, OpenSSL, JWTs)' },
+  { id: 'what-to-do-this-week', label: 'What developers should actually do this week' },
+  { id: 'faq', label: 'Frequently asked questions' },
+]
+
+const riskMatrix = [
+  {
+    primitive: 'RSA-2048 / RSA-3072 / RSA-4096',
+    category: 'Asymmetric (Factoring)',
+    status: 'Vulnerable to quantum attacks',
+    replacement: 'ML-KEM-1024 (key exchange) · ML-DSA-87 (signatures)',
+  },
+  {
+    primitive: 'ECDH / ECDSA P-256 & Curve25519 (X25519 / Ed25519)',
+    category: 'Asymmetric (Elliptic Curve)',
+    status: 'Vulnerable — high transition priority',
+    replacement: 'Hybrid X25519+ML-KEM-768 or ML-KEM-1024 · ML-DSA-87',
+  },
+  {
+    primitive: 'ECDSA P-384 / RSA-4096',
+    category: 'Asymmetric (Larger Classical)',
+    status: 'Transitional stopgap only',
+    replacement: 'Migrate directly to ML-KEM / ML-DSA where supported',
+  },
+  {
+    primitive: 'AES-256-GCM / ChaCha20-Poly1305',
+    category: 'Symmetric Encryption',
+    status: 'Quantum-safe (CNSA 2.0 approved)',
+    replacement: 'Keep AES-256 — no replacement required',
+  },
+  {
+    primitive: 'AES-128',
+    category: 'Symmetric Encryption',
+    status: 'Below CNSA 2.0 quantum margin',
+    replacement: 'Upgrade to AES-256 for long-term data',
+  },
+  {
+    primitive: 'SHA-384 / SHA-512 / HMAC-SHA384/512',
+    category: 'Hashing & MACs',
+    status: 'Quantum-safe (CNSA 2.0 approved)',
+    replacement: 'Keep — upgrade SHA-256 to SHA-384/512 for CNSA 2.0',
+  },
+  {
+    primitive: 'Passwords, API keys, Argon2id, bcrypt, TOTP',
+    category: 'Symmetric Secrets & KDFs',
+    status: 'Not broken by quantum factoring',
+    replacement: 'Keep using strong length/entropy (256-bit random secrets)',
+  },
+]
+
+const nistStandards: [string, string][] = [
+  ['FIPS 203 — ML-KEM', 'Module-Lattice Key Encapsulation Mechanism (formerly CRYSTALS-Kyber). Replaces RSA key transport and ECDH.'],
+  ['FIPS 204 — ML-DSA', 'Module-Lattice Digital Signature Algorithm (formerly CRYSTALS-Dilithium). Replaces RSA, ECDSA, and Ed25519 signatures.'],
+  ['FIPS 205 — SLH-DSA', 'Stateless Hash-Based Digital Signature Algorithm (formerly SPHINCS+). Conservative backup relying solely on hash security.'],
+  ['SP 800-208 — LMS / XMSS', 'Stateful hash-based signatures approved in CNSA 2.0 for firmware, bootloaders, and long-lived software roots of trust.'],
+]
+
+const quickAuditCommands = `# 1. Check whether your TLS endpoint negotiates hybrid post-quantum key exchange
+openssl s_client -connect your-domain.com:443 -groups X25519MLKEM768 -brief </dev/null
+
+# 2. Check whether your OpenSSH client supports hybrid ML-KEM key exchange (OpenSSH 9.9+/10.0+)
+ssh -Q kex | grep -E 'mlkem|sntrup'
+
+# 3. Verify your OpenSSL version supports native ML-KEM and ML-DSA (3.5+)
+openssl version
+openssl list -kem-algorithms | grep -i ml-kem
+openssl list -signature-algorithms | grep -i ml-dsa`
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: "Post-Quantum Cryptography for Developers: What's Actually at Risk (2026 Guide)",
+  description:
+    'A practical, no-FUD developer guide to post-quantum cryptography after the December 2026 NSA advisory: what is vulnerable vs. safe, HNDL, ML-KEM (FIPS 203), ML-DSA (FIPS 204), and stack-by-stack migration priorities.',
+  datePublished: '2026-12-03',
+  dateModified: '2026-12-03',
+  author: {
+    '@type': 'Person',
+    name: 'Todd Garland',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  mainEntityOfPage: 'https://randomkeygen.com/guides/post-quantum-cryptography',
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Does the December 2026 NSA post-quantum advisory mean AES-256 or passwords are broken?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Symmetric encryption (AES-256), cryptographic hashes (SHA-384/SHA-512), HMAC secrets, API keys, and strong passwords are not broken by Shor’s algorithm or elliptic-curve math breakthroughs. AES-256 and SHA-384/512 are explicitly included in the NSA’s CNSA 2.0 post-quantum suite.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What should engineering teams migrate to post-quantum cryptography first?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Prioritize long-lived confidentiality (TLS 1.3 with hybrid X25519MLKEM768, OpenSSH 9.9+/10+ hybrid KEX, WireGuard PresharedKeys, encrypted archives) to stop harvest-now, decrypt-later collection, followed by long-lived roots of trust such as firmware signing, CAs, and hardware identities.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Should I use pure ML-KEM-1024 or hybrid X25519+ML-KEM-768?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'For general commercial internet traffic (TLS 1.3, SSH, VPNs), hybrid X25519MLKEM768 is the practical standard because it remains secure if either X25519 or ML-KEM holds. For National Security Systems or strict CNSA 2.0 compliance, use ML-KEM-1024 and ML-DSA-87.',
+      },
+    },
+  ],
+}
+---
+
+<GuideLayout
+  slug="post-quantum-cryptography"
+  title="Post-Quantum Cryptography for Developers: What's Actually at Risk (2026) | RandomKeygen"
+  description="No-FUD developer guide to post-quantum cryptography after the Dec 2026 NSA advisory: what's vulnerable vs. already safe (AES-256, HMAC, passwords), ML-KEM, ML-DSA, and practical migration steps."
+  keywords={[
+    'post-quantum cryptography',
+    'NSA post-quantum advisory 2026',
+    'ML-KEM',
+    'ML-DSA',
+    'FIPS 203',
+    'FIPS 204',
+    'CNSA 2.0',
+    'harvest now decrypt later',
+    'quantum safe encryption',
+  ]}
+  canonical="https://randomkeygen.com/guides/post-quantum-cryptography"
+  ogTitle="Post-Quantum Cryptography for Developers (2026 Guide)"
+  ogDescription="What's actually at risk vs. already safe after the Dec 2026 NSA PQC advisory—plus ML-KEM, ML-DSA, and stack-by-stack actions."
+  ogUrl="https://randomkeygen.com/guides/post-quantum-cryptography"
+  toc={toc}
+  schemas={[articleSchema, faqSchema]}
+>
+  <Fragment slot="header">
+    <h1>Post-Quantum Cryptography for Developers: What&apos;s Actually at Risk</h1>
+    <p class="guide-deck">
+      A practical breakdown of the December 2026 NSA post-quantum advisory—separating real asymmetric migration
+      priorities from hype, and showing exactly where ML-KEM, ML-DSA, and AES-256 fit in your stack.
+    </p>
+    <p class="guide-byline">Encryption · 14 min read · Updated Dec 2026</p>
+  </Fragment>
+
+  <h2 id="what-happened-dec-2026">What triggered the December 2026 NSA advisory</h2>
+  <p>
+    On December 2, 2026, the NSA published an urgent press release and technical advisory (<em>Immediate Actions to
+    Push Toward Post-Quantum</em>, <code>PP-26-4956</code>) alongside a joint NSA/CISA/ONCD statement backed by major
+    cloud and AI providers. The destination was familiar—the NSA&apos;s <strong>CNSA 2.0</strong> algorithm suite has
+    been public for years, with the January 1, 2027 deadline for new National Security System acquisitions right around
+    the corner.
+  </p>
+  <p>
+    What caught the security community&apos;s attention was the stated catalyst: frontier AI companies responsibly
+    disclosed new mathematical findings affecting certain cryptographic systems in use today, compressing the comfort
+    margin around legacy public-key algorithms alongside ongoing quantum-computing advances. At the same time, the joint
+    government statement stressed that <strong>this is not an overnight collapse of global encryption</strong>.
+  </p>
+
+  <GuideCallout kind="info" label="The headline takeaway for engineering teams:">
+    Do not panic about passwords, API keys, or AES-256—those are symmetric primitives and remain solid. Focus your
+    attention on <strong>public-key cryptography</strong> (RSA, P-256, Curve25519), especially anywhere encrypted data
+    needs to stay confidential for years or where signing roots are hard to rotate.
+  </GuideCallout>
+
+  <h2 id="whats-vulnerable-vs-safe">What is vulnerable vs. what is already safe</h2>
+  <p>
+    Quantum computers running <strong>Shor&apos;s algorithm</strong> break integer factoring (RSA) and discrete
+    logarithms over elliptic curves (ECDH, ECDSA, Ed25519, X25519) in polynomial time. By contrast, symmetric ciphers
+    and hash functions only face <strong>Grover&apos;s algorithm</strong>, which at best gives a square-root speedup—easily
+    neutralized by using 256-bit keys and 384/512-bit hashes.
+  </p>
+
+  <div class="overflow-x-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Primitive</th>
+          <th>Family</th>
+          <th>Post-Quantum Status</th>
+          <th>Action / Target</th>
+        </tr>
+      </thead>
+      <tbody>
+        {riskMatrix.map((row) => (
+          <tr>
+            <td><code>{row.primitive}</code></td>
+            <td>{row.category}</td>
+            <td><strong>{row.status}</strong></td>
+            <td>{row.replacement}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="guide-inline-cta">
+    Auditing symmetric keys? <a href="/aes-256-key">Generate CNSA 2.0 AES-256 keys</a> or{' '}
+    <a href="/hmac-key">HMAC-SHA384/512 secrets</a> — no post-quantum replacement needed.
+  </p>
+
+  <h2 id="harvest-now-decrypt-later">Harvest Now, Decrypt Later (HNDL) explained</h2>
+  <p>
+    Why act before a cryptanalytically relevant quantum computer exists? Because of the difference between{' '}
+    <strong>confidentiality</strong> and <strong>authentication</strong>:
+  </p>
+  <ul>
+    <li>
+      <strong>Confidentiality is retroactively breakable (HNDL):</strong> An adversary recording TLS traffic, VPN
+      tunnels, or encrypted email/backups today can store the ciphertext and decrypt it years from now once classical
+      key exchange (RSA or ECDH) falls. If your data has a 10-year secrecy lifetime, your migration clock started years
+      ago.
+    </li>
+    <li>
+      <strong>Authentication is not retroactively forgeable:</strong> Breaking Ed25519 or RSA in 2032 does not let an
+      attacker forge a JWT that expired in 2026 or retroactively hijack an SSH login from today. However,{' '}
+      <strong>long-lived roots of trust</strong>—hardware bootloaders, firmware signing keys, and root CAs—take years to
+      replace and must be upgraded early.
+    </li>
+  </ul>
+
+  <h2 id="nist-pqc-standards">NIST PQC standards: ML-KEM, ML-DSA, and SLH-DSA</h2>
+  <p>
+    After an eight-year public standardization process, NIST finalized its core post-quantum FIPS standards. Together
+    with AES-256 and SHA-384/512, these form the backbone of modern quantum-resistant stacks:
+  </p>
+  <GuideRows compact items={nistStandards} />
+
+  <p class="guide-inline-cta">
+    Want to inspect real keys right now? Try our local{' '}
+    <a href="/ml-kem-key">ML-KEM Key Generator (FIPS 203)</a> and{' '}
+    <a href="/ml-dsa-key">ML-DSA Signing Key Generator (FIPS 204)</a> — 100% browser-local with OpenSSL 3.5+ PEM export.
+  </p>
+
+  <h2 id="key-sizes-and-seeds">Wire sizes, PEM formats, and why seed-only PKCS#8 matters</h2>
+  <p>
+    The biggest practical surprise for developers adopting post-quantum cryptography isn&apos;t speed—ML-KEM and ML-DSA
+    are often <em>faster</em> than RSA-4096—it&apos;s <strong>key and signature size</strong>:
+  </p>
+  <ul>
+    <li>
+      <strong>ML-KEM-1024</strong> public keys and ciphertexts are each <strong>1,568 bytes</strong> (vs. 32 bytes for
+      X25519). Expanded secret keys are 3,168 bytes.
+    </li>
+    <li>
+      <strong>ML-DSA-87</strong> public keys are <strong>2,592 bytes</strong> and signatures are{' '}
+      <strong>4,627 bytes</strong> (vs. 64 bytes for Ed25519).
+    </li>
+    <li>
+      <strong>Seed-only PKCS#8 private keys (RFC 9935 / RFC 9881):</strong> Instead of storing multi-kilobyte expanded
+      private keys on disk, modern implementations (OpenSSL 3.5+, Go 1.24+, and RandomKeygen&apos;s PQC generators)
+      store just the <strong>64-byte ML-KEM seed</strong> or <strong>32-byte ML-DSA seed</strong> inside PKCS#8. The
+      full key expands deterministically on load.
+    </li>
+  </ul>
+
+  <GuideCallout kind="warning" label="Check your buffer and column limits:">
+    Before turning on ML-DSA certificates or post-quantum tokens, check HTTP header size limits (often 4–8 KB), database
+    <code>VARCHAR</code> columns storing public keys or signatures, UDP MTU limits (DNSSEC/QUIC), and JWT cookie
+    limits (4 KB per cookie).
+  </GuideCallout>
+
+  <h2 id="stack-by-stack-status">Stack-by-stack status (TLS, SSH, WireGuard, OpenSSL, JWTs)</h2>
+  <ul>
+    <li>
+      <strong>TLS 1.3 &amp; CDNs (Ready today):</strong> Cloudflare, AWS, Google, Chrome, Firefox, and Safari already
+      support hybrid <code>X25519MLKEM768</code> key agreement in TLS 1.3. Enabling TLS 1.3 + hybrid PQC at your CDN or
+      load balancer eliminates HNDL for web traffic in minutes.
+    </li>
+    <li>
+      <strong>OpenSSH (Ready today for KEX):</strong> OpenSSH 9.9+ and 10.0+ default to hybrid post-quantum key
+      exchange (<code>mlkem768x25519-sha256</code> / <code>sntrup761x25519-sha512</code>). Upgrading both client and
+      server protects session confidentiality immediately, even while user auth keys remain Ed25519/ECDSA/RSA. See our{' '}
+      <a href="/ssh-key">SSH Key Generator</a>.
+    </li>
+    <li>
+      <strong>WireGuard VPN (Ready today via PSK):</strong> WireGuard&apos;s X25519 handshake is classical, but enabling
+      a unique 256-bit <code>PresharedKey</code> per peer adds post-quantum symmetric protection against HNDL today. See
+      our <a href="/wireguard-key">WireGuard Key Generator</a>.
+    </li>
+    <li>
+      <strong>OpenSSL 3.5+ &amp; Go 1.24+ (Ready today):</strong> Both ship native ML-KEM and ML-DSA primitives out of
+      the box—no experimental forks required.
+    </li>
+    <li>
+      <strong>Web Crypto API (Rolling out):</strong> Browser support for <code>ML-KEM</code> and <code>ML-DSA</code> in{' '}
+      <code>crypto.subtle</code> is advancing via the WICG <em>Modern Algorithms</em> spec (and opt-in in Cloudflare
+      Workers). Until universal browser support lands, audited zero-dependency JS libraries like{' '}
+      <code>@noble/post-quantum</code> run cleanly with <code>crypto.getRandomValues()</code>.
+    </li>
+    <li>
+      <strong>JWTs &amp; OAuth:</strong> Short-lived access tokens (5–15 minutes) are not HNDL targets. For internal
+      service-to-service JWTs, symmetric <code>HS384</code> / <code>HS512</code> (<a href="/jwt-secret">JWT Secret Generator</a>)
+      is already quantum-safe; for asymmetric JWTs, track JOSE ML-DSA specs and design for algorithm agility (<code>kid</code> + JWKS rotation).
+    </li>
+  </ul>
+
+  <h2 id="what-to-do-this-week">What developers should actually do this week</h2>
+  <p>
+    Run these three commands against your infrastructure to see where you already have post-quantum protection and where
+    gaps remain:
+  </p>
+  <GuideCodeBlock label="Quick PQC readiness check" code={quickAuditCommands} />
+
+  <p>
+    For the full NSA <code>PP-26-4956</code> checklist, CNSA 2.0 compliance dates (2027 / 2030 / 2035), official OID
+    table, and OpenSSL 3.5 certificate commands, continue to our{' '}
+    <a href="/guides/cnsa-2-migration-guide">CNSA 2.0 Migration Guide</a>.
+  </p>
+
+  <h2 id="faq">Frequently asked questions</h2>
+  <h3>Does the December 2026 NSA advisory mean AES-256 or passwords are broken?</h3>
+  <p>
+    No. Symmetric encryption (AES-256), SHA-384/512, HMAC, API keys, and strong random passwords are not broken by
+    Shor&apos;s algorithm or elliptic-curve cryptanalysis. AES-256 and SHA-384/512 are explicitly part of CNSA 2.0.
+  </p>
+
+  <h3>Should I use pure ML-KEM-1024 or hybrid X25519+ML-KEM-768?</h3>
+  <p>
+    For commercial web services, TLS 1.3, and SSH, hybrid <code>X25519MLKEM768</code> gives defense-in-depth (it stays
+    secure as long as either classical or lattice hardness holds). For National Security Systems and CNSA 2.0
+    procurement, use <code>ML-KEM-1024</code> and <code>ML-DSA-87</code>.
+  </p>
+
+  <h3>Should I immediately delete all my Ed25519 SSH keys?</h3>
+  <p>
+    No—keep using Ed25519 (or ECDSA P-384 for CNSA-transitional hosts) for SSH login, and prioritize upgrading OpenSSH
+    to 9.9+/10.0+ on both client and server so session key exchange uses <code>mlkem768x25519-sha256</code>.
+  </p>
+
+  <section class="guide-related" aria-labelledby="pqc-related-title">
+    <h2 id="pqc-related-title">Related tools &amp; guides</h2>
+    <div class="guide-card-grid">
+      <a href="/ml-kem-key"><strong>ML-KEM Key Generator →</strong><span>Generate FIPS 203 ML-KEM-512/768/1024 PEM keys locally.</span></a>
+      <a href="/ml-dsa-key"><strong>ML-DSA Signing Keys →</strong><span>Generate FIPS 204 ML-DSA-44/65/87 signing keys locally.</span></a>
+      <a href="/guides/cnsa-2-migration-guide"><strong>CNSA 2.0 Migration Guide →</strong><span>Deadlines, OIDs, and NSA PP-26-4956 engineering runbook.</span></a>
+      <a href="/aes-256-key"><strong>AES-256 Key Generator →</strong><span>CNSA 2.0 compliant 256-bit symmetric keys.</span></a>
+    </div>
+  </section>
+</GuideLayout>

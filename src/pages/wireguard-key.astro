@@ -126,7 +126,7 @@ const breadcrumbItems = [
           <div class="glass-lite stat">
             <small>Key exchange</small>
             <strong>Curve25519 (X25519)</strong>
-            <small>RFC 7748 Montgomery ladder (~128-bit security)</small>
+            <small>RFC 7748 Montgomery ladder (~128-bit classical security)</small>
           </div>
           <div class="glass-lite stat">
             <small>Format</small>
@@ -134,10 +134,18 @@ const breadcrumbItems = [
             <small>32 raw key bytes encoded as standard Base64 with = pad</small>
           </div>
           <div class="glass-lite stat">
-            <small>Protocol</small>
-            <strong>Noise_IKpsk2</strong>
-            <small>PresharedKey adds post-quantum symmetric protection</small>
+            <small>Post-quantum layer</small>
+            <strong>Noise_IKpsk2 + PSK</strong>
+            <small>256-bit PresharedKey mitigates HNDL on X25519 handshakes</small>
           </div>
+        </div>
+
+        <div class="glass rail-callout mt-4 mb-6">
+          <b>Keep <code>PresharedKey</code> enabled for post-quantum defense:</b> WireGuard&apos;s base X25519
+          handshake is classical public-key cryptography. Mixing a unique 256-bit symmetric <code>PresharedKey</code>{' '}
+          per peer protects recorded VPN traffic against harvest-now, decrypt-later attacks without changing WireGuard
+          compatibility. Read our <a href="/guides/post-quantum-cryptography">post-quantum cryptography guide</a> or
+          generate <a href="/ml-kem-key">ML-KEM-1024 keys</a> for CNSA 2.0 systems.
         </div>
 
         <h2 id="config">Ready-to-paste wg0.conf builder</h2>
@@ -358,7 +366,8 @@ echo 'PRIVATE_KEY' | wg pubkey</pre>
 
         <div class="glass guide-toc-card rail-sibs">
           <p class="guide-rail-label">SSH, VPN &amp; KEYS</p>
-          <a href="/ssh-key">SSH Key<span>Ed25519 / RSA</span></a>
+          <a href="/ml-kem-key">ML-KEM Key<span>FIPS 203 PQC</span></a>
+          <a href="/ssh-key">SSH Key<span>Ed25519 / P-384</span></a>
           <a href="/pgp-key">PGP Key<span>OpenPGP guide</span></a>
           <a href="/rsa-key">RSA Key<span>asymmetric PEM</span></a>
           <a href="/encryption-key">Encryption Key<span>AES / ChaCha20</span></a>

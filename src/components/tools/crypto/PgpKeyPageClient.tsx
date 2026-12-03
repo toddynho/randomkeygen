@@ -103,8 +103,8 @@ function KeyPanel({
 
 export default function PgpKeyPageClient() {
   const [algorithm, setAlgorithm] = useState<'RSA' | 'ECC'>('RSA')
-  const [keySize, setKeySize] = useState<2048 | 4096>(2048)
-  const [curve, setCurve] = useState<'P-256' | 'P-384' | 'P-521'>('P-256')
+  const [keySize, setKeySize] = useState<2048 | 4096>(4096)
+  const [curve, setCurve] = useState<'P-256' | 'P-384' | 'P-521'>('P-384')
   const [userInfo, setUserInfo] = useState<UserInfo>({
     name: '',
     email: '',
@@ -401,9 +401,9 @@ ${generateDemoSignatureBody()}
                 onChange={(e) => setCurve(e.currentTarget.value as 'P-256' | 'P-384' | 'P-521')}
                 className="form-select"
               >
-                <option value="P-256">P-256 (256-bit)</option>
-                <option value="P-384">P-384 (384-bit)</option>
+                <option value="P-384">P-384 (384-bit · Recommended classical)</option>
                 <option value="P-521">P-521 (521-bit)</option>
+                <option value="P-256">P-256 (256-bit · Legacy)</option>
               </select>
             </div>
           )}
@@ -715,20 +715,28 @@ ${generateDemoSignatureBody()}
             </thead>
             <tbody className="text-[var(--body)]">
               {[
-                ['RSA 2048', '2048 bits', 'Fast', 'Good', 'General use, compatibility'],
-                ['RSA 4096', '4096 bits', 'Slower', 'Excellent', 'Long-term security'],
-                ['ECC P-256', '256 bits', 'Very Fast', 'Good', 'Mobile, IoT devices'],
-                ['ECC P-384', '384 bits', 'Fast', 'Excellent', 'High security applications'],
+                ['RSA 2048', '2048 bits', 'Fast', 'Legacy (classical)', 'Legacy compatibility only'],
+                ['RSA 4096', '4096 bits', 'Slower', 'Strong classical', 'Transitional compatibility'],
+                ['ECC P-256', '256 bits', 'Very Fast', 'Legacy (classical)', 'Being phased out under CNSA 2.0'],
+                ['ECC P-384', '384 bits', 'Fast', 'Strong classical', 'Transitional classical ECC'],
+                ['ML-KEM + Curve25519 / P-384', 'Hybrid PQC', 'Fast', 'Post-Quantum', 'GnuPG 2.5+ / OpenPGP PQC (long-lived email & archives)'],
               ].map((row, i) => (
                 <tr key={row[0]} className={i % 2 === 1 ? 'bg-[var(--band)]' : ''}>
                   {row.map((cell, j) => (
-                    <td key={j} className={`px-4 py-2 ${i < 3 ? 'border-b border-[var(--hairline)]' : ''}`}>{cell}</td>
+                    <td key={j} className={`px-4 py-2 ${i < 4 ? 'border-b border-[var(--hairline)]' : ''}`}>{cell}</td>
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        <p className="mt-3 text-14 leading-[1.6] text-[var(--muted)]">
+          Encrypted emails and archived files are prime <strong>harvest-now, decrypt-later</strong> targets. For
+          long-term confidentiality, enable hybrid post-quantum keys in GnuPG 2.5+ or explore{' '}
+          <a href="/ml-kem-key" className="font-semibold text-[var(--accent-strong)] hover:underline">ML-KEM (FIPS 203)</a>{' '}
+          and our{' '}
+          <a href="/guides/post-quantum-cryptography" className="font-semibold text-[var(--accent-strong)] hover:underline">post-quantum cryptography guide</a>.
+        </p>
       </section>
 
       {/* FAQ Section */}

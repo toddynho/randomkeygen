@@ -52,6 +52,12 @@ export const GUIDE_META: Record<string, GuideMeta> = {
     category: 'Passwords',
     deck: 'An evidence-based checklist comparing 1Password, Bitwarden, Proton Pass, Apple Passwords, and KeePassXC.',
   },
+  'cnsa-2-migration-guide': {
+    title: 'CNSA 2.0 Migration Guide (Algorithms, Deadlines & Checklist)',
+    readTime: '15 min read',
+    category: 'Encryption',
+    deck: 'Exact CNSA 2.0 algorithms & OIDs (ML-KEM-1024, ML-DSA-87, AES-256), 2027–2035 deadlines, NSA PP-26-4956 checklist, and OpenSSL 3.5+ commands.',
+  },
   'common-jwt-mistakes': {
     title: 'Common JWT Implementation Mistakes',
     readTime: '14 min read',
@@ -178,6 +184,12 @@ export const GUIDE_META: Record<string, GuideMeta> = {
     category: 'Passwords',
     deck: 'Length, complexity, 2FA, and the mistakes that put accounts at risk.',
   },
+  'post-quantum-cryptography': {
+    title: 'Post-Quantum Cryptography for Developers (2026 Guide)',
+    readTime: '14 min read',
+    category: 'Encryption',
+    deck: 'What is actually at risk vs. already safe after the Dec 2026 NSA advisory — ML-KEM, ML-DSA, HNDL, and stack-by-stack migration priorities.',
+  },
   'proton-pass-vs-bitwarden': {
     title: 'Proton Pass vs Bitwarden',
     readTime: '12 min read',
@@ -242,6 +254,8 @@ export const GUIDE_ORDER: string[] = [
   'ssh-setup',
   'uuid-version-comparison',
   'uuid-vs-sequential',
+  'post-quantum-cryptography',
+  'cnsa-2-migration-guide',
   'encryption-explained',
   'hash-generator-complete-guide',
   'keygen-comparison-guide',

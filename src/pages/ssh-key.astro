@@ -74,7 +74,7 @@ const softwareApplicationSchema = {
       </p>
       <h1>SSH Key Generation</h1>
       <p class="lede">
-        Generate real Ed25519, ECDSA P-256, and RSA-4096 OpenSSH keypairs directly in your browser using{' '}
+        Generate real Ed25519, ECDSA P-384, ECDSA P-256, and RSA-4096 OpenSSH keypairs directly in your browser using{' '}
         <code>crypto.subtle</code> — or copy ready-to-run <code>ssh-keygen</code> commands. Private keys never leave
         this device.
       </p>
@@ -87,6 +87,7 @@ const softwareApplicationSchema = {
             <h2>SSH keypair</h2>
             <select id="ssh-algo" class="unit-select" aria-label="SSH key algorithm">
               <option value="ed25519" selected>Ed25519 (Recommended)</option>
+              <option value="ecdsa384">ECDSA P-384 (CNSA transitional)</option>
               <option value="ecdsa">ECDSA P-256</option>
               <option value="rsa4096">RSA 4096-bit</option>
             </select>
@@ -224,16 +225,25 @@ const softwareApplicationSchema = {
             </p>
           </div>
           <div>
-            <strong>RSA-4096 &amp; ECDSA P-256</strong>
+            <strong>RSA-4096 &amp; ECDSA P-384 / P-256</strong>
             <p>
               RSA-4096 remains the safe fallback for older network gear and enterprise hosts that predate Ed25519.
-              ECDSA P-256 offers compact NIST-curve keys when FIPS 140-2 compliance is required.
+              Choose <strong>ECDSA P-384</strong> over P-256 when NIST/CNSA transitional compliance is required.
             </p>
           </div>
           <div class="compare-mig">
-            <b>Migrating from RSA-2048:</b> generate a fresh Ed25519 keypair → add the new <code>.pub</code> to GitHub
-            and your servers → verify login with <code>ssh -T</code> → remove the old key from{' '}
-            <code>authorized_keys</code>.
+            <b>Post-quantum SSH (OpenSSH 9.9+ / 10.0+):</b> SSH <em>session encryption</em> is already quantum-resistant
+            on modern OpenSSH via hybrid <code>mlkem768x25519-sha256</code> key exchange (check with{' '}
+            <code>ssh -Q kex | grep -E 'mlkem|sntrup'</code>) — defending against harvest-now, decrypt-later traffic
+            capture. User auth keys (Ed25519/ECDSA/RSA) remain classical until PQ SSH signatures standardize, and are
+            not retroactively breakable by HNDL. See our{' '}
+            <a href="/guides/post-quantum-cryptography">post-quantum cryptography guide</a> or generate{' '}
+            <a href="/ml-kem-key">ML-KEM</a> / <a href="/ml-dsa-key">ML-DSA</a> keys.
+          </div>
+          <div class="compare-mig">
+            <b>Migrating from RSA-2048:</b> generate a fresh Ed25519 (or ECDSA P-384) keypair → add the new{' '}
+            <code>.pub</code> to GitHub and your servers → verify login with <code>ssh -T</code> → remove the old key
+            from <code>authorized_keys</code>.
           </div>
         </div>
 
@@ -424,7 +434,7 @@ ssh -T git@github.com</pre>
   </div>
 
   <script>
-    type SshAlgorithm = 'ed25519' | 'ecdsa' | 'rsa4096'
+    type SshAlgorithm = 'ed25519' | 'ecdsa384' | 'ecdsa' | 'rsa4096'
 
     interface GeneratedSshKeypair {
       algo: SshAlgorithm
@@ -442,19 +452,25 @@ ssh -T git@github.com</pre>
       ed25519: {
         fileBase: 'id_ed25519',
         statTitle: '256-bit Ed25519',
-        statSub: 'Curve25519 signatures (~128-bit security, 68-char pubkey)',
+        statSub: 'Curve25519 signatures (~128-bit classical security, 68-char pubkey)',
         footMeta: 'RFC 8709 ssh-ed25519 + PKCS#8 PEM',
+      },
+      ecdsa384: {
+        fileBase: 'id_ecdsa_p384',
+        statTitle: '384-bit ECDSA P-384',
+        statSub: 'NIST P-384 curve (~192-bit classical security, CNSA transitional)',
+        footMeta: 'RFC 5656 ecdsa-sha2-nistp384 + PKCS#8 PEM',
       },
       ecdsa: {
         fileBase: 'id_ecdsa',
         statTitle: '256-bit ECDSA P-256',
-        statSub: 'NIST P-256 curve (~128-bit security, FIPS 140-2)',
+        statSub: 'NIST P-256 curve (~128-bit classical security, FIPS 140-2)',
         footMeta: 'RFC 5656 ecdsa-sha2-nistp256 + PKCS#8 PEM',
       },
       rsa4096: {
         fileBase: 'id_rsa',
         statTitle: '4096-bit RSA',
-        statSub: 'RSASSA-PKCS1-v1_5 (~140-bit security, wide legacy compat)',
+        statSub: 'RSASSA-PKCS1-v1_5 (~140-bit classical security, wide legacy compat)',
         footMeta: 'RFC 4253 ssh-rsa + PKCS#8 PEM',
       },
     }
@@ -629,27 +645,30 @@ ssh -T git@github.com</pre>
       }
     }
 
-    async function generateEcdsaP256Keypair(): Promise<GeneratedSshKeypair> {
+    async function generateEcdsaKeypair(curve: 'P-256' | 'P-384'): Promise<GeneratedSshKeypair> {
       const pair = await crypto.subtle.generateKey(
-        { name: 'ECDSA', namedCurve: 'P-256' },
+        { name: 'ECDSA', namedCurve: curve },
         true,
         ['sign', 'verify']
       )
+      const curveName = curve === 'P-384' ? 'nistp384' : 'nistp256'
+      const keyType = `ecdsa-sha2-${curveName}`
+      const algo: SshAlgorithm = curve === 'P-384' ? 'ecdsa384' : 'ecdsa'
       const rawPub = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))
       const pubBlob = concatBytes(
-        encodeSshString('ecdsa-sha2-nistp256'),
-        encodeSshString('nistp256'),
+        encodeSshString(keyType),
+        encodeSshString(curveName),
         encodeSshBytes(rawPub)
       )
       const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey)
       const fingerprint = await computeOpenSshFingerprint(pubBlob)
       return {
-        algo: 'ecdsa',
-        keyType: 'ecdsa-sha2-nistp256',
+        algo,
+        keyType,
         pubBlobBase64: bytesToBase64(pubBlob),
         fingerprint,
         privatePem: toPkcs8Pem(pkcs8),
-        fileBase: ALGO_META.ecdsa.fileBase,
+        fileBase: ALGO_META[algo].fileBase,
       }
     }
 
@@ -769,10 +788,12 @@ ssh -T git@github.com</pre>
             kp = await generateEd25519Keypair()
           } catch {
             fellBack = true
-            kp = await generateEcdsaP256Keypair()
+            kp = await generateEcdsaKeypair('P-384')
           }
+        } else if (requested === 'ecdsa384') {
+          kp = await generateEcdsaKeypair('P-384')
         } else if (requested === 'ecdsa') {
-          kp = await generateEcdsaP256Keypair()
+          kp = await generateEcdsaKeypair('P-256')
         } else {
           kp = await generateRsa4096Keypair()
         }
@@ -780,9 +801,9 @@ ssh -T git@github.com</pre>
         if (seq !== genSeq) return
 
         if (fellBack) {
-          if (algoSelect) algoSelect.value = 'ecdsa'
+          if (algoSelect) algoSelect.value = 'ecdsa384'
           setStatus(
-            'Your browser does not yet support Web Crypto Ed25519 — automatically generated an ECDSA P-256 OpenSSH keypair instead.',
+            'Your browser does not yet support Web Crypto Ed25519 — automatically generated an ECDSA P-384 OpenSSH keypair instead.',
             'warn'
           )
         } else {

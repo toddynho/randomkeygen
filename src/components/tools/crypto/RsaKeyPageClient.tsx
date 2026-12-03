@@ -41,7 +41,7 @@ function formatPem(base64: string, type: 'PUBLIC' | 'PRIVATE'): string {
 const HOW_TO_STEPS = [
   {
     title: 'Choose a key size',
-    body: '2048 bits is the current standard for general use; pick 4096 bits for long-term or high-security keys.',
+    body: 'Use 4096 bits (default) or at least 3072 bits for classical compatibility. Only pick 2048 bits when a legacy system requires it—and migrate new long-lived systems to ML-KEM or ML-DSA.',
   },
   {
     title: 'Generate and copy each key',
@@ -107,13 +107,13 @@ function KeyPanel({
 }
 
 export default function RsaKeyPageClient() {
-  const [keySize, setKeySize] = useState<2048 | 4096>(2048)
+  const [keySize, setKeySize] = useState<2048 | 3072 | 4096>(4096)
   const [keyPair, setKeyPair] = useState<RsaKeyPair | null>(null)
   const [generating, setGenerating] = useState(false)
   const [toastMessage, flash] = useToast()
   const requestId = useRef(0)
 
-  const generateKeyPair = useCallback(async (size: 2048 | 4096): Promise<boolean> => {
+  const generateKeyPair = useCallback(async (size: 2048 | 3072 | 4096): Promise<boolean> => {
     const id = ++requestId.current
     setGenerating(true)
     try {
@@ -160,25 +160,34 @@ export default function RsaKeyPageClient() {
 
   const securityLine =
     keySize === 2048
-      ? 'RSA-2048 ≈ 112-bit symmetric security — the current standard, adequate until ~2030.'
-      : 'RSA-4096 ≈ 140-bit symmetric security — for long-term, high-security protection.'
+      ? 'RSA-2048 ≈ 112-bit classical security — legacy compatibility only; not quantum-resistant.'
+      : keySize === 3072
+        ? 'RSA-3072 ≈ 128-bit classical security — minimum transitional classical size; not quantum-resistant.'
+        : 'RSA-4096 ≈ 140-bit classical security — strongest classical RSA fallback; not quantum-resistant.'
 
   return (
     <GeneratorLayout
       title="RSA Key Pair Generator"
-      description="Generate RSA public and private key pairs for asymmetric encryption, digital signatures, and secure key exchange. Create industry-standard RSA keys compatible with OpenSSL, SSH, TLS/SSL, and cryptographic applications."
+      description="Generate RSA public and private key pairs for asymmetric encryption, digital signatures, and secure key exchange. Create industry-standard RSA keys compatible with OpenSSL, SSH, TLS/SSL, and legacy cryptographic applications."
       breadcrumbItems={breadcrumbItems}
       howToSteps={HOW_TO_STEPS}
       howToHeading="How to use this RSA key generator"
       storageCallout={
-        <SecurityNotice type="warning" title="Security notice">
+        <SecurityNotice type="warning" title="Post-quantum & production notice">
           <p className="mb-2">
-            While these keys are generated securely in your browser and never transmitted, for production use you
-            should generate keys locally using OpenSSL or your operating system&apos;s tools. Never share your
-            private key or transmit it over the network.
+            RSA is a classical public-key algorithm vulnerable to future quantum attacks (Shor&apos;s algorithm) and
+            harvest-now, decrypt-later collection. Following the NSA&apos;s Dec 2026 CNSA 2.0 advisory, use RSA-3072/4096
+            only as a transitional fallback—for new key exchange or signing systems, use{' '}
+            <a href="/ml-kem-key" className="font-semibold text-[var(--accent-strong)] hover:underline">ML-KEM (FIPS 203)</a>{' '}
+            or{' '}
+            <a href="/ml-dsa-key" className="font-semibold text-[var(--accent-strong)] hover:underline">ML-DSA (FIPS 204)</a>.
           </p>
-          <a href="/guides/encryption-explained" className="font-semibold text-[var(--accent-strong)] hover:underline">
-            How public-key encryption works →
+          <p className="mb-2">
+            While these keys are generated locally in your browser and never transmitted, for production use generate
+            keys on your own machine with OpenSSL and never share your private key.
+          </p>
+          <a href="/guides/post-quantum-cryptography" className="font-semibold text-[var(--accent-strong)] hover:underline">
+            Read the post-quantum cryptography guide →
           </a>
         </SecurityNotice>
       }
@@ -192,10 +201,11 @@ export default function RsaKeyPageClient() {
           label="Key Size"
           type="select"
           value={keySize}
-          onChange={(value) => setKeySize(Number(value) as 2048 | 4096)}
+          onChange={(value) => setKeySize(Number(value) as 2048 | 3072 | 4096)}
           options={[
-            { value: 2048, label: '2048 bits (standard)' },
-            { value: 4096, label: '4096 bits (high security)' },
+            { value: 4096, label: '4096 bits (recommended fallback)' },
+            { value: 3072, label: '3072 bits (transitional min)' },
+            { value: 2048, label: '2048 bits (legacy compat)' },
           ]}
         />
         <div>
@@ -329,15 +339,32 @@ export default function RsaKeyPageClient() {
               </tr>
               <tr className="bg-[var(--band)]">
                 <td className="border-b border-[var(--hairline)] px-4 py-2 font-mono">2048 bits</td>
-                <td className="border-b border-[var(--hairline)] px-4 py-2 font-semibold">Current Standard (~112 bits)</td>
+                <td className="border-b border-[var(--hairline)] px-4 py-2 font-semibold">Legacy (~112-bit classical)</td>
                 <td className="border-b border-[var(--hairline)] px-4 py-2">Fast</td>
-                <td className="border-b border-[var(--hairline)] px-4 py-2">Web browsers, most applications; adequate until ~2030</td>
+                <td className="border-b border-[var(--hairline)] px-4 py-2">Legacy systems only; actively being phased out</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-mono">4096 bits</td>
-                <td className="px-4 py-2 font-semibold text-[var(--accent-strong)]">High Security (~140 bits)</td>
-                <td className="px-4 py-2">Moderate</td>
-                <td className="px-4 py-2">Root CAs, long-term protection</td>
+                <td className="border-b border-[var(--hairline)] px-4 py-2 font-mono">3072 bits</td>
+                <td className="border-b border-[var(--hairline)] px-4 py-2 font-semibold">Transitional (~128-bit classical)</td>
+                <td className="border-b border-[var(--hairline)] px-4 py-2">Moderate</td>
+                <td className="border-b border-[var(--hairline)] px-4 py-2">CNSA 1.0 classical floor during PQC transition</td>
+              </tr>
+              <tr className="bg-[var(--band)]">
+                <td className="border-b border-[var(--hairline)] px-4 py-2 font-mono">4096 bits</td>
+                <td className="border-b border-[var(--hairline)] px-4 py-2 font-semibold text-[var(--accent-strong)]">Strong Classical (~140-bit)</td>
+                <td className="border-b border-[var(--hairline)] px-4 py-2">Slower</td>
+                <td className="border-b border-[var(--hairline)] px-4 py-2">Best classical fallback; still vulnerable to quantum attacks</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2 font-mono">ML-KEM-1024 / ML-DSA-87</td>
+                <td className="px-4 py-2 font-semibold text-[var(--accent-strong)]">Post-Quantum (CNSA 2.0)</td>
+                <td className="px-4 py-2">Very Fast</td>
+                <td className="px-4 py-2">
+                  Target replacement for new systems —{' '}
+                  <a href="/ml-kem-key" className="font-semibold text-[var(--accent-strong)] hover:underline">ML-KEM</a>{' '}
+                  &amp;{' '}
+                  <a href="/ml-dsa-key" className="font-semibold text-[var(--accent-strong)] hover:underline">ML-DSA</a>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -468,8 +495,8 @@ print(f"Valid signature: {is_valid}")`}
         <p className="mb-4 text-sm text-[var(--muted)]">For production use, generate RSA keys locally:</p>
         <div className="space-y-3">
           <TerminalCommand
-            command="openssl genrsa -out private.pem 2048"
-            description="Generate private key (OpenSSL)"
+            command="openssl genrsa -out private.pem 4096"
+            description="Generate 4096-bit RSA private key (OpenSSL)"
           />
           <TerminalCommand
             command="openssl rsa -in private.pem -pubout -out public.pem"
@@ -477,11 +504,11 @@ print(f"Valid signature: {is_valid}")`}
           />
           <TerminalCommand
             command="openssl genrsa -aes256 -out private.pem 4096"
-            description="Generate with passphrase (more secure)"
+            description="Generate with AES-256 passphrase protection"
           />
           <TerminalCommand
-            command="ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa"
-            description="Generate SSH key pair"
+            command="openssl genpkey -algorithm ML-KEM-1024 -out mlkem1024.pem"
+            description="Post-quantum alternative (OpenSSL 3.5+ · CNSA 2.0)"
           />
         </div>
       </section>

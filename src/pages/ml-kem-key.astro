@@ -1,0 +1,66 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import MlKemKeyPageClient from '@/components/tools/crypto/MlKemKeyPageClient'
+
+const softwareApplicationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'ML-KEM Post-Quantum Key Generator (FIPS 203)',
+  description:
+    'Generate real NIST FIPS 203 ML-KEM-512, ML-KEM-768, and ML-KEM-1024 (CNSA 2.0) post-quantum key pairs locally in your browser with RFC 9935 OpenSSL 3.5+ PEM export and live encapsulation testing.',
+  url: 'https://randomkeygen.com/ml-kem-key',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'What is the difference between ML-KEM-768 and ML-KEM-1024?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Both are standardized in NIST FIPS 203. ML-KEM-768 provides NIST Category 3 security and is standard in TLS 1.3 hybrid X25519MLKEM768. ML-KEM-1024 provides NIST Category 5 (~AES-256) security and is required by NSA CNSA 2.0.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Are the generated ML-KEM PEM keys compatible with OpenSSL 3.5+?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Public keys use standard RFC 9935 SPKI PEM with official NIST OIDs (2.16.840.1.101.3.4.4.1/2/3), and private keys use the compact RFC 9935 64-byte seed PKCS#8 PEM format accepted directly by OpenSSL 3.5+ and Go 1.24+.',
+      },
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title="ML-KEM Key Generator (FIPS 203 · Kyber · CNSA 2.0) | RandomKeygen"
+  description="Generate real ML-KEM-512, ML-KEM-768, and ML-KEM-1024 post-quantum key pairs locally in your browser. Exports OpenSSL 3.5+ RFC 9935 PEM keys with a live encapsulate/decapsulate playground."
+  keywords={[
+    'ml-kem key generator',
+    'ml-kem-1024',
+    'ml-kem-768',
+    'kyber key generator',
+    'fips 203',
+    'post-quantum key generator',
+    'cnsa 2.0',
+    'pqc key pair',
+    'openssl ml-kem',
+  ]}
+  canonical="https://randomkeygen.com/ml-kem-key"
+  ogTitle="ML-KEM Post-Quantum Key Generator (FIPS 203)"
+  ogDescription="Generate real ML-KEM-512, ML-KEM-768, and CNSA 2.0 ML-KEM-1024 PEM key pairs locally in your browser."
+  ogUrl="https://randomkeygen.com/ml-kem-key"
+  schemas={[softwareApplicationSchema, faqSchema]}
+>
+  <MlKemKeyPageClient client:load />
+</BaseLayout>

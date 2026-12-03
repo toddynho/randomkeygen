@@ -47,12 +47,12 @@ const TOOL_CATEGORIES = [
   {
     title: 'Encryption',
     links: [
+      { href: '/ml-kem-key', label: 'ML-KEM Keys (PQC)' },
+      { href: '/ml-dsa-key', label: 'ML-DSA Keys (PQC)' },
       { href: '/encryption-key', label: 'Encryption Keys' },
       { href: '/aes-256-key', label: 'AES-256 Keys' },
       { href: '/rsa-key', label: 'RSA Keys' },
       { href: '/hash-generator', label: 'Hash Generator' },
-      { href: '/sha256-generator', label: 'SHA-256 Hash' },
-      { href: '/salt', label: 'Salt' },
     ],
   },
   {
@@ -63,7 +63,7 @@ const TOOL_CATEGORIES = [
       { href: '/pgp-key', label: 'PGP/GPG Keys' },
       { href: '/django-secret-key', label: 'Django Secret' },
       { href: '/laravel-key', label: 'Laravel Key' },
-      { href: '/keygen-hub', label: 'All 64 Generators' },
+      { href: '/keygen-hub', label: 'All 68 Generators' },
     ],
   },
 ]
@@ -78,11 +78,11 @@ const PASSWORD_MANAGER_GUIDES = [
 ]
 
 const SECURITY_GUIDES = [
-  { href: '/guides', label: 'All 33 Guides' },
+  { href: '/guides', label: 'All 35 Guides' },
+  { href: '/guides/post-quantum-cryptography', label: 'Post-Quantum Cryptography' },
+  { href: '/guides/cnsa-2-migration-guide', label: 'CNSA 2.0 Migration Guide' },
   { href: '/guides/passkeys-vs-passwords', label: 'Passkeys vs Passwords' },
   { href: '/guides/nist-password-guidelines', label: 'NIST 800-63B Guidelines' },
-  { href: '/guides/migrate-chrome-passwords-safely', label: 'Migrate Chrome Passwords' },
-  { href: '/guides/password-manager-emergency-kit', label: 'Vault Emergency Kit' },
   { href: '/guides/how-randomkeygen-works', label: 'How Local Generation Works' },
   { href: '/guides/api-key-best-practices', label: 'API Key Best Practices' },
   { href: '/guides/jwt-security', label: 'JWT Security' },

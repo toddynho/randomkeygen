@@ -26,12 +26,12 @@ const totalTools = allTools.length
 const totalGuides = Object.keys(GUIDE_META).length
 
 const FEATURED_GUIDE_SLUGS = [
+  'post-quantum-cryptography',
+  'cnsa-2-migration-guide',
   'choosing-a-password-manager',
   '1password-vs-bitwarden',
   'password-manager-cryptography',
-  'passkeys-vs-passwords',
   'nist-password-guidelines',
-  'how-randomkeygen-works',
 ] as const
 
 const featuredGuides = FEATURED_GUIDE_SLUGS.map((slug) => ({

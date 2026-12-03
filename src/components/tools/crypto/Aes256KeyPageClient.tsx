@@ -382,6 +382,23 @@ plaintext = decryptor.update(ciphertext) + decryptor.finalize()`}
           </div>
 
           <div className="mt-6 rounded-[14px] border border-[var(--band-border)] bg-[var(--band)] p-4">
+            <h3 className="text-lg font-medium text-[var(--foreground)] mb-2">CNSA 2.0 &amp; Post-Quantum Status</h3>
+            <p className="text-sm leading-relaxed mb-3">
+              <strong>You do not need to replace AES-256 for post-quantum compliance.</strong> Symmetric ciphers are not
+              broken by Shor&apos;s algorithm; Grover&apos;s algorithm at most halves effective symmetric key strength,
+              leaving AES-256 with a ~128-bit quantum security margin. The NSA&apos;s Commercial National Security
+              Algorithm Suite 2.0 (CNSA 2.0) explicitly specifies <strong>AES-256</strong> as its symmetric encryption
+              standard alongside{' '}
+              <a href="/ml-kem-key" className="font-semibold text-[var(--accent-strong)] hover:underline">ML-KEM-1024</a>{' '}
+              and{' '}
+              <a href="/ml-dsa-key" className="font-semibold text-[var(--accent-strong)] hover:underline">ML-DSA-87</a>.
+            </p>
+            <a href="/guides/cnsa-2-migration-guide" className="text-sm font-semibold text-[var(--accent-strong)] hover:underline">
+              Read the CNSA 2.0 Migration Guide →
+            </a>
+          </div>
+
+          <div className="mt-4 rounded-[14px] border border-[var(--band-border)] bg-[var(--band)] p-4">
             <h3 className="text-lg font-medium text-[var(--foreground)] mb-2">Security Considerations</h3>
             <ul className="space-y-2 text-sm">
               <li>• Always use a unique, random key for each encryption operation</li>

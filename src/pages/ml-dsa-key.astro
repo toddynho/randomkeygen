@@ -1,0 +1,66 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import MlDsaKeyPageClient from '@/components/tools/crypto/MlDsaKeyPageClient'
+
+const softwareApplicationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'ML-DSA Post-Quantum Signing Key Generator (FIPS 204)',
+  description:
+    'Generate real NIST FIPS 204 ML-DSA-44, ML-DSA-65, and ML-DSA-87 (CNSA 2.0) post-quantum digital signature key pairs locally in your browser with RFC 9881 OpenSSL 3.5+ PEM export and live signing/verification.',
+  url: 'https://randomkeygen.com/ml-dsa-key',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Which ML-DSA parameter set does NSA CNSA 2.0 require?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'NSA CNSA 2.0 specifies ML-DSA-87 (NIST FIPS 204, Security Category 5, OID 2.16.840.1.101.3.4.3.19) for general digital signatures, alongside stateful hash-based signatures (LMS/XMSS) for firmware and software signing.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Are the generated ML-DSA PEM files compatible with OpenSSL 3.5+?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Public keys use RFC 9881 SPKI PEM with official NIST OIDs (2.16.840.1.101.3.4.3.17/18/19), and private keys use the RFC 9881 32-byte seed PKCS#8 PEM format accepted directly by OpenSSL 3.5+.',
+      },
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title="ML-DSA Key Generator (FIPS 204 · Dilithium · CNSA 2.0) | RandomKeygen"
+  description="Generate real ML-DSA-44, ML-DSA-65, and ML-DSA-87 post-quantum signing key pairs locally in your browser. Exports OpenSSL 3.5+ RFC 9881 PEM keys with a live sign & verify playground."
+  keywords={[
+    'ml-dsa key generator',
+    'ml-dsa-87',
+    'ml-dsa-65',
+    'dilithium key generator',
+    'fips 204',
+    'post-quantum digital signature',
+    'cnsa 2.0',
+    'pqc signing key',
+    'openssl ml-dsa',
+  ]}
+  canonical="https://randomkeygen.com/ml-dsa-key"
+  ogTitle="ML-DSA Post-Quantum Signing Key Generator (FIPS 204)"
+  ogDescription="Generate real ML-DSA-44, ML-DSA-65, and CNSA 2.0 ML-DSA-87 PEM signing keys locally in your browser."
+  ogUrl="https://randomkeygen.com/ml-dsa-key"
+  schemas={[softwareApplicationSchema, faqSchema]}
+>
+  <MlDsaKeyPageClient client:load />
+</BaseLayout>

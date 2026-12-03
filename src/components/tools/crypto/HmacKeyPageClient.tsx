@@ -84,13 +84,21 @@ export default function HmacKeyPageClient() {
       description="Generate secure secrets for HMAC (Hash-based Message Authentication Code). Used to verify data integrity and authenticity."
       breadcrumbItems={breadcrumbItems}
       storageCallout={
-        <SecurityNotice type="info" title="When to use HMAC">
-          <ul className="list-disc list-inside space-y-1 text-sm">
+        <SecurityNotice type="info" title="When to use HMAC (and post-quantum status)">
+          <ul className="list-disc list-inside space-y-1 text-sm mb-2">
             <li>Verifying API request signatures (e.g., webhooks)</li>
             <li>Creating secure session tokens</li>
             <li>Authenticating messages between services</li>
             <li>Implementing signed URLs</li>
           </ul>
+          <p className="text-sm">
+            <strong>Post-quantum safe:</strong> HMAC is symmetric and not broken by quantum factoring or elliptic-curve
+            attacks. Pick <strong>HMAC-SHA384</strong> or <strong>HMAC-SHA512</strong> to align with NSA{' '}
+            <a href="/guides/cnsa-2-migration-guide" className="font-semibold text-[var(--accent-strong)] hover:underline">
+              CNSA 2.0
+            </a>{' '}
+            hash guidelines.
+          </p>
         </SecurityNotice>
       }
     >

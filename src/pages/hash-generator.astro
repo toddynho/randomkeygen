@@ -312,8 +312,11 @@ console.log({ sha256, sha512 });`,
             </p>
           </div>
           <div class="compare-mig">
-            <b>Good fits:</b> software download checksums (SHA-256) · content-addressable storage &amp; cache keys ·
-            deduplication · HMAC message authentication (<a href="/hmac-key" class="hash-inline-link">HMAC key generator</a>).
+            <b>Good fits:</b> software download checksums (SHA-256 / SHA-512) · content-addressable storage &amp; cache
+            keys · HMAC message authentication (<a href="/hmac-key" class="hash-inline-link">HMAC key generator</a>).{' '}
+            <b>CNSA 2.0 / Post-Quantum:</b> SHA-384 and SHA-512 are approved under the NSA&apos;s{' '}
+            <a href="/guides/cnsa-2-migration-guide" class="hash-inline-link">CNSA 2.0 post-quantum suite</a> — you do
+            not need to migrate away from SHA-2 for quantum safety.
           </div>
         </div>
 
