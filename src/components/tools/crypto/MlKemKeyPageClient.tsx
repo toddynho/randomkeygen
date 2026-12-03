@@ -578,18 +578,22 @@ const recovered = ml_kem1024.decapsulate(cipherText, secretKey)
       {/* Related tools */}
       <section className="mb-8">
         <h2 className="mb-4 text-xl font-semibold">Related Post-Quantum &amp; Encryption Tools</h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-4">
+          <a href="/xwing-key" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
+            <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">X-Wing Hybrid KEM →</h3>
+            <p className="text-13 text-[var(--muted)]">ML-KEM-768 + X25519 &amp; ML-KEM-1024 + P-384 defense-in-depth.</p>
+          </a>
           <a href="/ml-dsa-key" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
             <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">ML-DSA Signing Keys →</h3>
             <p className="text-13 text-[var(--muted)]">FIPS 204 post-quantum digital signatures (ML-DSA-44/65/87).</p>
           </a>
-          <a href="/aes-256-key" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
-            <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">AES-256 Key Generator →</h3>
-            <p className="text-13 text-[var(--muted)]">CNSA 2.0 quantum-resistant symmetric bulk encryption keys.</p>
+          <a href="/slh-dsa-key" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
+            <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">SLH-DSA Hash Keys →</h3>
+            <p className="text-13 text-[var(--muted)]">FIPS 205 SPHINCS+ hash-only signatures (zero lattice risk).</p>
           </a>
-          <a href="/guides/cnsa-2-migration-guide" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
-            <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">CNSA 2.0 Migration Guide →</h3>
-            <p className="text-13 text-[var(--muted)]">NSA PP-26-4956 deadlines, OIDs, and developer audit checklist.</p>
+          <a href="/guides/ml-kem-vs-ml-dsa-vs-slh-dsa" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
+            <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">PQC Algorithm Comparison →</h3>
+            <p className="text-13 text-[var(--muted)]">Byte budgets &amp; when to choose ML-KEM, ML-DSA, SLH-DSA, or X-Wing.</p>
           </a>
         </div>
       </section>

@@ -160,11 +160,14 @@ const NEW_ROUTES: Array<{
 const TOOL_KEYWORDS: Record<string, string> = {
   '/ml-kem-key': 'pqc post-quantum kyber mlkem ml-kem 512 768 1024 fips 203 cnsa 2.0 nsa rfc 9935 openssl kem',
   '/ml-dsa-key': 'pqc post-quantum dilithium mldsa ml-dsa 44 65 87 fips 204 cnsa 2.0 nsa rfc 9881 openssl signature',
+  '/slh-dsa-key': 'pqc post-quantum sphincs sphincs+ slhdsa slh-dsa fips 205 rfc 9909 hash-based signature sha2 shake256 openssl',
+  '/xwing-key': 'pqc post-quantum xwing x-wing hybrid kem ml-kem-768 x25519 p-384 ml-kem-1024 hpke age',
 }
 
 const GUIDE_KEYWORDS: Record<string, string> = {
   'post-quantum-cryptography': 'pqc nsa quantum ml-kem ml-dsa kyber dilithium cnsa 2.0 hndl harvest now decrypt later',
   'cnsa-2-migration-guide': 'cnsa 2.0 nsa pp-26-4956 ml-kem-1024 ml-dsa-87 migration checklist oid 2027 2030',
+  'ml-kem-vs-ml-dsa-vs-slh-dsa': 'ml-kem vs ml-dsa vs slh-dsa x-wing comparison sizes fips 203 204 205 wire budget lattice hash',
 }
 
 const seenHrefs = new Set<string>()

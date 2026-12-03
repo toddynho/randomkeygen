@@ -49,10 +49,10 @@ const TOOL_CATEGORIES = [
     links: [
       { href: '/ml-kem-key', label: 'ML-KEM Keys (PQC)' },
       { href: '/ml-dsa-key', label: 'ML-DSA Keys (PQC)' },
-      { href: '/encryption-key', label: 'Encryption Keys' },
+      { href: '/slh-dsa-key', label: 'SLH-DSA Keys (PQC)' },
+      { href: '/xwing-key', label: 'X-Wing Hybrid KEM' },
       { href: '/aes-256-key', label: 'AES-256 Keys' },
       { href: '/rsa-key', label: 'RSA Keys' },
-      { href: '/hash-generator', label: 'Hash Generator' },
     ],
   },
   {
@@ -61,9 +61,9 @@ const TOOL_CATEGORIES = [
       { href: '/ssh-key', label: 'SSH Keys' },
       { href: '/wireguard-key', label: 'WireGuard Keys' },
       { href: '/pgp-key', label: 'PGP/GPG Keys' },
-      { href: '/django-secret-key', label: 'Django Secret' },
+      { href: '/hash-generator', label: 'Hash Generator' },
       { href: '/laravel-key', label: 'Laravel Key' },
-      { href: '/keygen-hub', label: 'All 68 Generators' },
+      { href: '/keygen-hub', label: 'All 70 Generators' },
     ],
   },
 ]
@@ -78,12 +78,12 @@ const PASSWORD_MANAGER_GUIDES = [
 ]
 
 const SECURITY_GUIDES = [
-  { href: '/guides', label: 'All 35 Guides' },
+  { href: '/guides', label: 'All 36 Guides' },
   { href: '/guides/post-quantum-cryptography', label: 'Post-Quantum Cryptography' },
   { href: '/guides/cnsa-2-migration-guide', label: 'CNSA 2.0 Migration Guide' },
+  { href: '/guides/ml-kem-vs-ml-dsa-vs-slh-dsa', label: 'ML-KEM vs ML-DSA vs SLH-DSA' },
   { href: '/guides/passkeys-vs-passwords', label: 'Passkeys vs Passwords' },
   { href: '/guides/nist-password-guidelines', label: 'NIST 800-63B Guidelines' },
-  { href: '/guides/how-randomkeygen-works', label: 'How Local Generation Works' },
   { href: '/guides/api-key-best-practices', label: 'API Key Best Practices' },
   { href: '/guides/jwt-security', label: 'JWT Security' },
 ]

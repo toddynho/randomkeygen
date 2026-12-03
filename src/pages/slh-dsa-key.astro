@@ -1,0 +1,65 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import SlhDsaKeyPageClient from '@/components/tools/crypto/SlhDsaKeyPageClient'
+
+const softwareApplicationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'SLH-DSA Post-Quantum Hash-Based Signing Key Generator (FIPS 205)',
+  description:
+    'Generate real NIST FIPS 205 SLH-DSA (SPHINCS+) stateless hash-based post-quantum signing keys locally in your browser with RFC 9909 OpenSSL 3.5+ PEM export and live sign/verify testing.',
+  url: 'https://randomkeygen.com/slh-dsa-key',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Why choose SLH-DSA (FIPS 205) over ML-DSA (FIPS 204)?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'SLH-DSA relies solely on the security of cryptographic hash functions (SHA-2 or SHAKE256) with zero lattice assumptions and tiny 32–64 byte public keys. It is ideal as a conservative, stateless hedge for long-lived root CAs, software releases, and firmware where larger 8–50 KB signatures are acceptable.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What does -f vs -s mean in SLH-DSA parameter sets?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'The -f (fast) variants sign significantly faster but produce larger signatures (17–50 KB). The -s (small) variants produce roughly half-sized signatures (7.8–29.8 KB) at the expense of slower signing, making -s well suited to offline root certificates and infrequently signed artifacts.',
+      },
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title="SLH-DSA Key Generator (FIPS 205 · SPHINCS+ · Hash-Based PQC) | RandomKeygen"
+  description="Generate real NIST FIPS 205 SLH-DSA (SPHINCS+) stateless hash-based post-quantum signing keys locally in your browser. Zero lattice assumptions, 32–64 byte public keys, RFC 9909 OpenSSL 3.5+ PEM export."
+  keywords={[
+    'slh-dsa key generator',
+    'sphincs+ key generator',
+    'fips 205',
+    'hash-based signatures',
+    'slh-dsa-sha2-256f',
+    'slh-dsa-sha2-128s',
+    'post-quantum signing key',
+    'openssl slh-dsa',
+  ]}
+  canonical="https://randomkeygen.com/slh-dsa-key"
+  ogTitle="SLH-DSA Post-Quantum Hash-Based Signing Key Generator (FIPS 205)"
+  ogDescription="Generate real FIPS 205 SLH-DSA (SPHINCS+) hash-based signing keys with RFC 9909 OpenSSL 3.5+ PEM export."
+  ogUrl="https://randomkeygen.com/slh-dsa-key"
+  schemas={[softwareApplicationSchema, faqSchema]}
+>
+  <SlhDsaKeyPageClient client:load />
+</BaseLayout>

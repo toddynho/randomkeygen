@@ -547,18 +547,22 @@ console.log({ valid, sigBytes: signature.length }) // 4627 bytes`}
       {/* Related tools */}
       <section className="mb-8">
         <h2 className="mb-4 text-xl font-semibold">Related Post-Quantum &amp; Signing Tools</h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-4">
+          <a href="/slh-dsa-key" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
+            <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">SLH-DSA (FIPS 205) →</h3>
+            <p className="text-13 text-[var(--muted)]">Conservative hash-only SPHINCS+ signatures (zero lattice risk).</p>
+          </a>
           <a href="/ml-kem-key" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
             <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">ML-KEM Key Exchange →</h3>
             <p className="text-13 text-[var(--muted)]">FIPS 203 post-quantum key encapsulation (ML-KEM-512/768/1024).</p>
           </a>
-          <a href="/guides/post-quantum-cryptography" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
-            <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">Post-Quantum Guide →</h3>
-            <p className="text-13 text-[var(--muted)]">What&apos;s at risk vs. what&apos;s safe after the Dec 2026 NSA advisory.</p>
+          <a href="/xwing-key" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
+            <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">X-Wing Hybrid KEM →</h3>
+            <p className="text-13 text-[var(--muted)]">ML-KEM-768 + X25519 &amp; ML-KEM-1024 + P-384 hybrid keys.</p>
           </a>
-          <a href="/guides/cnsa-2-migration-guide" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
-            <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">CNSA 2.0 Migration Guide →</h3>
-            <p className="text-13 text-[var(--muted)]">Algorithm table, compliance milestones, and OpenSSL 3.5 commands.</p>
+          <a href="/guides/ml-kem-vs-ml-dsa-vs-slh-dsa" className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]">
+            <h3 className="mb-1 text-15 font-semibold text-[var(--accent-strong)]">PQC Algorithm Comparison →</h3>
+            <p className="text-13 text-[var(--muted)]">ML-KEM vs. ML-DSA vs. SLH-DSA vs. X-Wing wire budgets.</p>
           </a>
         </div>
       </section>

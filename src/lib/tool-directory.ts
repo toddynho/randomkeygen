@@ -143,10 +143,12 @@ export const TOOL_DIRECTORY: DirectoryCategory[] = [
     sections: [
       {
         title: 'Post-Quantum (CNSA 2.0)',
-        subtitle: 'NIST FIPS 203 & 204 quantum-resistant key pairs with RFC 9935/9881 OpenSSL 3.5+ PEM export.',
+        subtitle: 'NIST FIPS 203, 204, 205 & IETF hybrid quantum-resistant key pairs with OpenSSL 3.5+ PEM export.',
         tools: [
           { href: '/ml-kem-key', name: 'ML-KEM Key (FIPS 203)', blurb: 'Post-quantum ML-KEM-512/768/1024 (Kyber) KEM pairs', popular: true },
           { href: '/ml-dsa-key', name: 'ML-DSA Signing Key (FIPS 204)', blurb: 'Post-quantum ML-DSA-44/65/87 (Dilithium) signing keys', popular: true },
+          { href: '/slh-dsa-key', name: 'SLH-DSA Hash-Based Key (FIPS 205)', blurb: 'Stateless SPHINCS+ hash-only signing keys (zero lattice risk)', popular: true },
+          { href: '/xwing-key', name: 'X-Wing Hybrid KEM', blurb: 'ML-KEM-768 + X25519 & ML-KEM-1024 + P-384 hybrid keys', popular: true },
         ],
       },
       {

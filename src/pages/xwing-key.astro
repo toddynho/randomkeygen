@@ -1,0 +1,64 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import XwingKeyPageClient from '@/components/tools/crypto/XwingKeyPageClient'
+
+const softwareApplicationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'X-Wing Hybrid Post-Quantum KEM Generator (ML-KEM-768 + X25519)',
+  description:
+    'Generate real X-Wing (ML-KEM-768 + X25519), ML-KEM-768 + P-256, and ML-KEM-1024 + P-384 hybrid post-quantum key pairs locally in your browser with live encapsulation testing.',
+  url: 'https://randomkeygen.com/xwing-key',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'What is X-Wing in post-quantum cryptography?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'X-Wing is an IETF CFRG general-purpose hybrid Key Encapsulation Mechanism combining NIST ML-KEM-768 with classical X25519 via a SHA3-256 combiner. It uses a compact 32-byte private seed, 1,216-byte public key, and 1,120-byte ciphertext, staying secure if either X25519 or ML-KEM holds.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'When should I use X-Wing vs. pure ML-KEM-1024?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Use X-Wing (or hybrid ML-KEM-1024 + P-384) for commercial applications, HPKE, file encryption, and TLS-style defense-in-depth where hedging against both quantum and lattice breakthroughs matters. Use pure ML-KEM-1024 when strict NSA CNSA 2.0 compliance requires a single approved FIPS 203 primitive.',
+      },
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title="X-Wing Hybrid Key Generator (ML-KEM-768 + X25519 · PQC) | RandomKeygen"
+  description="Generate real X-Wing (ML-KEM-768 + X25519), ML-KEM-768 + P-256, and ML-KEM-1024 + P-384 hybrid post-quantum key pairs locally in your browser with live encapsulation testing."
+  keywords={[
+    'x-wing key generator',
+    'xwing kem',
+    'ml-kem-768 x25519',
+    'hybrid post-quantum kem',
+    'ml-kem-1024 p-384',
+    'hpke post-quantum',
+    'pqc hybrid key exchange',
+  ]}
+  canonical="https://randomkeygen.com/xwing-key"
+  ogTitle="X-Wing Hybrid Post-Quantum KEM Generator (ML-KEM + ECC)"
+  ogDescription="Generate real X-Wing (ML-KEM-768 + X25519) and ML-KEM-1024 + P-384 hybrid post-quantum keys locally in your browser."
+  ogUrl="https://randomkeygen.com/xwing-key"
+  schemas={[softwareApplicationSchema, faqSchema]}
+>
+  <XwingKeyPageClient client:load />
+</BaseLayout>

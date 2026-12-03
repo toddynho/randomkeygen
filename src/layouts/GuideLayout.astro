@@ -157,7 +157,11 @@ function getMiniGenConfig(guideSlug: string, category: string): MiniGenConfig {
       linkLabel: 'UUID generator ›',
     }
   }
-  if (guideSlug === 'post-quantum-cryptography' || guideSlug === 'cnsa-2-migration-guide') {
+  if (
+    guideSlug === 'post-quantum-cryptography' ||
+    guideSlug === 'cnsa-2-migration-guide' ||
+    guideSlug === 'ml-kem-vs-ml-dsa-vs-slh-dsa'
+  ) {
     return {
       gen: 'hex256',
       title: 'Need a CNSA 2.0 key right now?',

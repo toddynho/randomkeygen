@@ -1,0 +1,309 @@
+---
+import GuideLayout from '@/layouts/GuideLayout.astro'
+import GuideCallout from '@/components/astro/GuideCallout.astro'
+import GuideCodeBlock from '@/components/astro/GuideCodeBlock.astro'
+
+const toc = [
+  { id: 'quick-decision', label: 'Quick decision table: which PQC algorithm to pick' },
+  { id: 'complete-size-matrix', label: 'Complete key, ciphertext & signature size matrix' },
+  { id: 'ml-kem-vs-xwing', label: 'Key exchange: Pure ML-KEM vs. Hybrid X-Wing' },
+  { id: 'ml-dsa-vs-slh-dsa', label: 'Signatures: Lattice ML-DSA vs. Hash-only SLH-DSA' },
+  { id: 'wire-budgets', label: 'Protocol wire budgets (TLS, JWTs, Cookies, DNSSEC, DB columns)' },
+  { id: 'hybrid-pattern-code', label: 'Reference envelope encryption pattern (X-Wing + AES-256-GCM)' },
+  { id: 'faq', label: 'Frequently asked questions' },
+]
+
+const sizeMatrix = [
+  { algo: 'X25519 (Classical ECDH)', role: 'Key Exchange', basis: 'Elliptic Curve', pub: '32 B', priv: '32 B', payload: '32 B (ephemeral)', pq: 'No' },
+  { algo: 'Ed25519 (Classical Sig)', role: 'Signature', basis: 'Elliptic Curve', pub: '32 B', priv: '32 B seed', payload: '64 B sig', pq: 'No' },
+  { algo: 'RSA-4096 (Classical)', role: 'KEM / Sig', basis: 'Factoring', pub: '512 B', priv: '~2.3 KB', payload: '512 B', pq: 'No' },
+  { algo: 'ML-KEM-768 (FIPS 203)', role: 'KEM', basis: 'Module Lattice', pub: '1,184 B', priv: '64 B seed (2,400 B exp)', payload: '1,088 B ct', pq: 'Yes (L3)' },
+  { algo: 'ML-KEM-1024 (CNSA 2.0)', role: 'KEM', basis: 'Module Lattice', pub: '1,568 B', priv: '64 B seed (3,168 B exp)', payload: '1,568 B ct', pq: 'Yes (L5)' },
+  { algo: 'X-Wing (ML-KEM-768+X25519)', role: 'Hybrid KEM', basis: 'Lattice + ECC', pub: '1,216 B', priv: '32 B seed', payload: '1,120 B ct', pq: 'Yes (Hybrid)' },
+  { algo: 'ML-KEM-1024 + P-384', role: 'Hybrid KEM', basis: 'Lattice + ECC', pub: '1,665 B', priv: '32 B seed', payload: '1,665 B ct', pq: 'Yes (CNSA Bridge)' },
+  { algo: 'ML-DSA-65 (FIPS 204)', role: 'Signature', basis: 'Module Lattice', pub: '1,952 B', priv: '32 B seed (4,032 B exp)', payload: '3,309 B sig', pq: 'Yes (L3)' },
+  { algo: 'ML-DSA-87 (CNSA 2.0)', role: 'Signature', basis: 'Module Lattice', pub: '2,592 B', priv: '32 B seed (4,896 B exp)', payload: '4,627 B sig', pq: 'Yes (L5)' },
+  { algo: 'SLH-DSA-SHA2-128s (FIPS 205)', role: 'Signature', basis: 'Hash-Only (SHA-2)', pub: '32 B', priv: '64 B', payload: '7,856 B sig', pq: 'Yes (L1)' },
+  { algo: 'SLH-DSA-SHA2-256s (FIPS 205)', role: 'Signature', basis: 'Hash-Only (SHA-2)', pub: '64 B', priv: '128 B', payload: '29,792 B sig', pq: 'Yes (L5)' },
+  { algo: 'SLH-DSA-SHA2-256f (FIPS 205)', role: 'Signature', basis: 'Hash-Only (SHA-2)', pub: '64 B', priv: '128 B', payload: '49,856 B sig', pq: 'Yes (L5)' },
+]
+
+const envelopeCode = `// Modern post-quantum envelope encryption: X-Wing KEM + AES-256-GCM
+import { ml_kem768_x25519 } from '@noble/post-quantum/hybrid.js'
+
+async function sealPayload(plaintext: Uint8Array, recipientPublicKey: Uint8Array) {
+  // 1. Hybrid KEM derives a fresh 256-bit shared secret (secure if X25519 OR ML-KEM-768 holds)
+  const { cipherText: kemCipherText, sharedSecret } = ml_kem768_x25519.encapsulate(recipientPublicKey)
+
+  // 2. Import the 32-byte shared secret directly as an AES-256-GCM key
+  const aesKey = await crypto.subtle.importKey('raw', sharedSecret, 'AES-GCM', false, ['encrypt'])
+  const nonce = crypto.getRandomValues(new Uint8Array(12))
+
+  // 3. Encrypt bulk data with quantum-safe AES-256-GCM
+  const encrypted = new Uint8Array(
+    await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, aesKey, plaintext)
+  )
+
+  return { kemCipherText, nonce, encrypted }
+}`
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: 'ML-KEM vs. ML-DSA vs. SLH-DSA vs. X-Wing: Choosing the Right Post-Quantum Algorithm',
+  description:
+    'Complete developer comparison of NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA), and IETF X-Wing hybrid KEM: key and signature byte sizes, lattice vs. hash-based security tradeoffs, and protocol wire budgets.',
+  datePublished: '2026-12-03',
+  dateModified: '2026-12-03',
+  author: {
+    '@type': 'Person',
+    name: 'Todd Garland',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'RandomKeygen',
+    url: 'https://randomkeygen.com',
+  },
+  mainEntityOfPage: 'https://randomkeygen.com/guides/ml-kem-vs-ml-dsa-vs-slh-dsa',
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Why are there both ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) for post-quantum signatures?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'ML-DSA is based on structured module lattices and produces fast, compact 2.4–4.6 KB signatures suitable for everyday TLS certificates, API signing, and code signing. SLH-DSA is based purely on cryptographic hash functions (SHA-2 or SHAKE256) with tiny 32–64 byte public keys and zero lattice assumptions, serving as a conservative backup for long-lived root CAs and firmware.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Should I deploy X-Wing or pure ML-KEM-1024?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Deploy X-Wing (ML-KEM-768 + X25519) for commercial apps, HPKE, file encryption, and general web protocols where hedging against both classical and lattice risks is ideal. Deploy pure ML-KEM-1024 when targeting NSA CNSA 2.0 compliance or defense procurement mandates.',
+      },
+    },
+  ],
+}
+---
+
+<GuideLayout
+  slug="ml-kem-vs-ml-dsa-vs-slh-dsa"
+  title="ML-KEM vs. ML-DSA vs. SLH-DSA vs. X-Wing: PQC Algorithm Comparison | RandomKeygen"
+  description="Side-by-side developer comparison of ML-KEM (FIPS 203), ML-DSA (FIPS 204), SLH-DSA (FIPS 205), and X-Wing hybrid KEM: key & signature sizes, lattice vs. hash-only security, and wire budgets."
+  keywords={[
+    'ML-KEM vs ML-DSA',
+    'ML-DSA vs SLH-DSA',
+    'X-Wing vs ML-KEM',
+    'FIPS 203 vs FIPS 204 vs FIPS 205',
+    'post-quantum key sizes',
+    'SPHINCS+ vs Dilithium',
+    'post-quantum algorithm comparison',
+  ]}
+  canonical="https://randomkeygen.com/guides/ml-kem-vs-ml-dsa-vs-slh-dsa"
+  ogTitle="ML-KEM vs. ML-DSA vs. SLH-DSA vs. X-Wing (PQC Comparison)"
+  ogDescription="Exact byte sizes, math assumptions, protocol wire budgets, and when to pick each NIST/IETF post-quantum algorithm."
+  ogUrl="https://randomkeygen.com/guides/ml-kem-vs-ml-dsa-vs-slh-dsa"
+  toc={toc}
+  schemas={[articleSchema, faqSchema]}
+>
+  <Fragment slot="header">
+    <h1>ML-KEM vs. ML-DSA vs. SLH-DSA vs. X-Wing: Choosing the Right Post-Quantum Algorithm</h1>
+    <p class="guide-deck">
+      A side-by-side engineering comparison of NIST FIPS 203, FIPS 204, FIPS 205, and IETF hybrid X-Wing—covering
+      exact byte budgets, lattice vs. hash-only assumptions, and where each algorithm fits in production.
+    </p>
+    <p class="guide-byline">Encryption · 13 min read · Updated Dec 2026</p>
+  </Fragment>
+
+  <h2 id="quick-decision">Quick decision table: which PQC algorithm to pick</h2>
+  <p>
+    Post-quantum cryptography splits cleanly into two jobs—<strong>key establishment (KEM)</strong> and{' '}
+    <strong>digital signatures</strong>—just like classical ECDH and ECDSA. The four standards developers actually
+    deploy map directly to four concrete use cases:
+  </p>
+
+  <div class="overflow-x-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>If you need to…</th>
+          <th>Pick</th>
+          <th>Why</th>
+          <th>Try Locally</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Establish keys for web apps, HPKE, or file encryption</td>
+          <td><code>X-Wing (ML-KEM-768 + X25519)</code></td>
+          <td>Defense-in-depth hybrid; 32-byte seed; secure if either ECC or lattice holds.</td>
+          <td><a href="/xwing-key">X-Wing Generator →</a></td>
+        </tr>
+        <tr>
+          <td>Meet NSA CNSA 2.0 key establishment mandates</td>
+          <td><code>ML-KEM-1024 (FIPS 203)</code></td>
+          <td>Category 5 (~AES-256) pure PQ KEM with RFC 9935 / OpenSSL 3.5+ PEM support.</td>
+          <td><a href="/ml-kem-key">ML-KEM Generator →</a></td>
+        </tr>
+        <tr>
+          <td>Sign TLS certs, APIs, packages, or CNSA 2.0 artifacts</td>
+          <td><code>ML-DSA-87 / ML-DSA-65 (FIPS 204)</code></td>
+          <td>Fast signing &amp; verification with manageable 3.3–4.6 KB signatures.</td>
+          <td><a href="/ml-dsa-key">ML-DSA Generator →</a></td>
+        </tr>
+        <tr>
+          <td>Anchor 20-year Root CAs or firmware with zero lattice risk</td>
+          <td><code>SLH-DSA (FIPS 205)</code></td>
+          <td>Pure hash-based math (SHA-2 / SHAKE256), stateless, tiny 32–64 B public keys.</td>
+          <td><a href="/slh-dsa-key">SLH-DSA Generator →</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="complete-size-matrix">Complete key, ciphertext &amp; signature size matrix</h2>
+  <p>
+    Use this reference table when sizing database columns, ASN.1 certificates, HTTP headers, and wire frames:
+  </p>
+
+  <div class="overflow-x-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Algorithm</th>
+          <th>Role</th>
+          <th>Math Basis</th>
+          <th>Public Key</th>
+          <th>Private Key</th>
+          <th>Ciphertext / Sig</th>
+          <th>Quantum Safe?</th>
+        </tr>
+      </thead>
+      <tbody>
+        {sizeMatrix.map((row) => (
+          <tr>
+            <td><code>{row.algo}</code></td>
+            <td>{row.role}</td>
+            <td>{row.basis}</td>
+            <td><code>{row.pub}</code></td>
+            <td><code>{row.priv}</code></td>
+            <td><code>{row.payload}</code></td>
+            <td><strong>{row.pq}</strong></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="ml-kem-vs-xwing">Key exchange: Pure ML-KEM vs. Hybrid X-Wing</h2>
+  <p>
+    <strong>ML-KEM</strong> (FIPS 203) is fast and standardized, and <strong>ML-KEM-1024</strong> is the mandatory
+    CNSA 2.0 choice. So why does <strong>X-Wing</strong> (<code>ML-KEM-768 + X25519</code>) exist?
+  </p>
+  <ul>
+    <li>
+      <strong>Hedging against unexpected cryptanalysis:</strong> Elliptic curves have been battle-tested for decades
+      against classical attacks, while structured lattices are newer. X-Wing combines both shared secrets with SHA3-256
+      so an attacker must break <em>both</em> X25519 and ML-KEM-768 to recover the session key.
+    </li>
+    <li>
+      <strong>Negligible overhead:</strong> Adding X25519 to ML-KEM-768 adds only <strong>32 bytes</strong> to the
+      public key (1,184 B → 1,216 B) and <strong>32 bytes</strong> to the ciphertext (1,088 B → 1,120 B), while
+      shrinking the private seed to just 32 bytes.
+    </li>
+    <li>
+      <strong>CNSA Bridge option:</strong> For regulated environments transitioning from CNSA 1.0 to CNSA 2.0,{' '}
+      <code>ML-KEM-1024 + P-384</code> combines NIST P-384 with ML-KEM-1024 in one exchange (available on our{' '}
+      <a href="/xwing-key">X-Wing &amp; Hybrid KEM Generator</a>).
+    </li>
+  </ul>
+
+  <h2 id="ml-dsa-vs-slh-dsa">Signatures: Lattice ML-DSA vs. Hash-only SLH-DSA</h2>
+  <p>
+    Both <a href="/ml-dsa-key">ML-DSA (FIPS 204)</a> and <a href="/slh-dsa-key">SLH-DSA (FIPS 205)</a> are stateless
+    post-quantum digital signature schemes—you can sign millions of messages safely without tracking a monotonic counter
+    (unlike stateful LMS/XMSS, where reusing a state index catastrophically leaks the private key).
+  </p>
+  <ul>
+    <li>
+      <strong>Pick ML-DSA when size and speed matter:</strong> ML-DSA-87 signs and verifies in fractions of a
+      millisecond with 4.6 KB signatures—roughly 6–10× smaller than SLH-DSA-256. It is the default for TLS certificates,
+      signed APIs, and CNSA 2.0.
+    </li>
+    <li>
+      <strong>Pick SLH-DSA when cryptographic conservatism matters most:</strong> SLH-DSA&apos;s security reduces
+      strictly to the collision/preimage resistance of SHA-2 or SHAKE256—no lattices, no new algebra. Its public keys
+      are only <strong>32–64 bytes</strong> (great for hardware ROM / root anchors), trading off much larger 7.8–49.9 KB
+      signatures.
+    </li>
+  </ul>
+
+  <GuideCallout kind="info" label="Fast (-f) vs. Small (-s) in SLH-DSA:">
+    Every SLH-DSA security tier ships in two profiles: <code>-f</code> (fast signing, larger signatures—good for CI/CD
+    signing) and <code>-s</code> (smaller signatures, slower signing—good for offline Root CAs and infrequently signed
+    firmware images).
+  </GuideCallout>
+
+  <h2 id="wire-budgets">Protocol wire budgets (TLS, JWTs, Cookies, DNSSEC, DB columns)</h2>
+  <ul>
+    <li>
+      <strong>Browser Cookies (4,096-byte cap):</strong> An ML-DSA-87 signature alone is 4,627 bytes raw (~6.1 KB
+      Base64URL), meaning an asymmetric ML-DSA JWT <strong>will not fit in a single browser cookie</strong>. Use
+      opaque random session tokens (<a href="/oauth-token">OAuth Token Generator</a>) or symmetric{' '}
+      <code>HS384</code>/<code>HS512</code> cookies (<a href="/jwt-secret">JWT Secret Generator</a>) instead.
+    </li>
+    <li>
+      <strong>HTTP Headers (typically 8–16 KB limit):</strong> Passing ML-DSA-87 tokens in <code>Authorization</code>{' '}
+      headers can push reverse proxies (Nginx/Envoy/ALB) near default 8 KB header buffers—test header limits before
+      rolling out asymmetric PQC tokens.
+    </li>
+    <li>
+      <strong>TLS 1.3 Certificate Chains:</strong> A 3-cert ML-DSA-87 chain adds ~20+ KB to the handshake compared to
+      ~2 KB for ECDSA. Keep chains shallow (leaf + intermediate) and ensure TCP/QUIC initial congestion windows handle
+      the larger flight cleanly.
+    </li>
+    <li>
+      <strong>Database Schemas:</strong> Audit any column typed <code>VARCHAR(255)</code> or <code>VARCHAR(1024)</code>{' '}
+      storing public keys, PEMs, or detached signatures—use <code>TEXT</code> or <code>BYTEA</code>/<code>BLOB</code>{' '}
+      for cryptographic agility.
+    </li>
+  </ul>
+
+  <h2 id="hybrid-pattern-code">Reference envelope encryption pattern (X-Wing + AES-256-GCM)</h2>
+  <p>
+    Remember: KEMs never encrypt your files or JSON directly—they establish a fresh 256-bit symmetric key that feeds{' '}
+    <strong>AES-256-GCM</strong>:
+  </p>
+  <GuideCodeBlock label="TypeScript · Hybrid PQC Envelope Encryption" code={envelopeCode} />
+
+  <h2 id="faq">Frequently asked questions</h2>
+  <h3>Can I put an ML-DSA-87 JWT inside an HTTP cookie?</h3>
+  <p>
+    No—an ML-DSA-87 signature is 4,627 bytes raw (~6.1 KB Base64URL), exceeding the ~4 KB per-cookie browser limit. Use
+    server-side opaque session IDs or symmetric HMAC-SHA384/SHA512 (which are already quantum-safe and compact) for
+    cookies.
+  </p>
+
+  <h3>Is SLH-DSA part of NSA CNSA 2.0?</h3>
+  <p>
+    CNSA 2.0 currently specifies <strong>ML-DSA-87</strong> for general signatures and stateful{' '}
+    <strong>LMS / XMSS</strong> for firmware/software signing. NIST standardized SLH-DSA (FIPS 205) as the stateless
+    hash-based alternative for commercial, archival, and long-lived PKI use cases where stateful counter management is
+    risky.
+  </p>
+
+  <section class="guide-related" aria-labelledby="compare-related-title">
+    <h2 id="compare-related-title">Generate all four PQC key types locally</h2>
+    <div class="guide-card-grid">
+      <a href="/ml-kem-key"><strong>ML-KEM (FIPS 203) →</strong><span>ML-KEM-512/768/1024 PEM + live encapsulation.</span></a>
+      <a href="/xwing-key"><strong>X-Wing Hybrid KEM →</strong><span>ML-KEM-768+X25519 &amp; ML-KEM-1024+P-384.</span></a>
+      <a href="/ml-dsa-key"><strong>ML-DSA (FIPS 204) →</strong><span>ML-DSA-44/65/87 PEM + live sign/verify.</span></a>
+      <a href="/slh-dsa-key"><strong>SLH-DSA (FIPS 205) →</strong><span>Hash-only SPHINCS+ PEM + live sign/verify.</span></a>
+    </div>
+  </section>
+</GuideLayout>

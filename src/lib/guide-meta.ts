@@ -136,6 +136,12 @@ export const GUIDE_META: Record<string, GuideMeta> = {
     category: 'Security & privacy',
     deck: 'Online vs offline key generators — security trade-offs and which fits your needs.',
   },
+  'ml-kem-vs-ml-dsa-vs-slh-dsa': {
+    title: 'ML-KEM vs. ML-DSA vs. SLH-DSA vs. X-Wing (PQC Comparison)',
+    readTime: '13 min read',
+    category: 'Encryption',
+    deck: 'Side-by-side comparison of FIPS 203, 204, 205, and hybrid X-Wing: key & signature byte sizes, lattice vs. hash-only math, and wire budgets.',
+  },
   'migrate-chrome-passwords-safely': {
     title: 'How to Migrate Chrome Passwords Safely',
     readTime: '11 min read',
@@ -256,6 +262,7 @@ export const GUIDE_ORDER: string[] = [
   'uuid-vs-sequential',
   'post-quantum-cryptography',
   'cnsa-2-migration-guide',
+  'ml-kem-vs-ml-dsa-vs-slh-dsa',
   'encryption-explained',
   'hash-generator-complete-guide',
   'keygen-comparison-guide',
