@@ -34,6 +34,12 @@ export const GUIDE_META: Record<string, GuideMeta> = {
     category: 'Developer security',
     deck: 'Generate, store, rotate, and manage API keys securely.',
   },
+  'apple-id-password-requirements': {
+    title: 'Apple ID Password Requirements & Strong Examples (2026)',
+    readTime: '7 min read',
+    category: 'Passwords',
+    deck: 'Exact Apple Account password rules, 8-char vs. 16-char & passphrase examples, common rejection fixes, and Recovery Key setup.',
+  },
   'apple-passwords-vs-1password': {
     title: 'Apple Passwords vs 1Password',
     readTime: '12 min read',
@@ -244,6 +250,7 @@ export const GUIDE_ORDER: string[] = [
   '1password-vs-dashlane',
   'passkeys-vs-passwords',
   'nist-password-guidelines',
+  'apple-id-password-requirements',
   'migrate-chrome-passwords-safely',
   'password-manager-emergency-kit',
   'router-password-setup',

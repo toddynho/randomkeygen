@@ -1,0 +1,60 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Ed25519KeyPageClient from '@/components/tools/crypto/Ed25519KeyPageClient'
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Ed25519 Key Pair Generator',
+  description:
+    'Generate real Ed25519 (RFC 8032) public and private key pairs locally in your browser in PEM (RFC 8410), EdDSA JWK (RFC 8037), OpenSSH, and raw 32-byte Hex/Base64 formats.',
+  url: 'https://randomkeygen.com/ed25519-key',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are the generated Ed25519 PEM files compatible with OpenSSL and Node.js?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Public keys use RFC 8410 SPKI PEM and private keys use RFC 8410 PKCS#8 PEM with OID 1.3.101.112, directly accepted by OpenSSL, Node.js crypto, Go crypto/ed25519, and jose for EdDSA JWTs.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is Ed25519 post-quantum safe?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Ed25519 provides ~128-bit classical security over Curve25519, which is vulnerable to future quantum computers running Shor’s algorithm. For post-quantum digital signatures, use ML-DSA-87 (FIPS 204) or SLH-DSA (FIPS 205).',
+      },
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title="Ed25519 Key Generator – PEM, JWK, OpenSSH & Raw Key Pairs | RandomKeygen"
+  description="Generate real Ed25519 public and private key pairs locally in your browser. Export OpenSSL PEM, EdDSA JWK, OpenSSH, or raw 32-byte Hex/Base64 with a live Sign & Verify test."
+  keywords={[
+    'ed25519 key generator',
+    'ed25519 generator',
+    'generate ed25519 key',
+    'ed25519 key pair',
+    'ed25519 pem generator',
+    'ed25519 jwk generator',
+    'eddsa key generator',
+  ]}
+  canonical="https://randomkeygen.com/ed25519-key"
+  ogTitle="Ed25519 Key Pair Generator – PEM, JWK & OpenSSH"
+  ogDescription="Generate Ed25519 keys locally in PEM, EdDSA JWK, OpenSSH, and raw formats with live signing."
+  ogUrl="https://randomkeygen.com/ed25519-key"
+  schemas={[softwareSchema, faqSchema]}
+>
+  <Ed25519KeyPageClient client:load />
+</BaseLayout>

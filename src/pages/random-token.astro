@@ -1,0 +1,61 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import RandomTokenPageClient from '@/components/tools/dev/RandomTokenPageClient'
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Random Token Generator',
+  description:
+    'Generate cryptographically random auth tokens, Bearer tokens, CSRF tokens, session IDs, and URL-safe verification tokens locally in your browser using the Web Crypto API.',
+  url: 'https://randomkeygen.com/random-token',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How many bits of entropy should an auth or bearer token have?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'OWASP recommends at least 128 bits (16 random bytes) for session IDs and CSRF tokens, and 256 bits (32 random bytes, 43 Base64URL chars or 64 hex chars) for long-lived Bearer tokens, personal access tokens, and password-reset tokens.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Why use an opaque random token instead of a JWT?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Opaque random tokens can be revoked immediately on logout or compromise, never leak claims to the client, and easily stay under the 4 KB browser cookie limit—even in a post-quantum world where ML-DSA JWTs exceed 6 KB.',
+      },
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title="Random Token Generator – Auth, Bearer, CSRF & Session Tokens | RandomKeygen"
+  description="Generate cryptographically secure random tokens, Bearer tokens, CSRF tokens, and URL-safe verification tokens (128 to 512 bits) locally in your browser."
+  keywords={[
+    'random token generator',
+    'token generator',
+    'generate random token',
+    'auth token generator',
+    'bearer token generator',
+    'secret token generator',
+    'csrf token generator',
+    'token generator online',
+  ]}
+  canonical="https://randomkeygen.com/random-token"
+  ogTitle="Random Token Generator – Auth, Bearer & CSRF Tokens"
+  ogDescription="Generate 128- to 512-bit URL-safe Base64, hex, or prefixed random tokens locally in your browser."
+  ogUrl="https://randomkeygen.com/random-token"
+  schemas={[softwareSchema, faqSchema]}
+>
+  <RandomTokenPageClient client:load />
+</BaseLayout>

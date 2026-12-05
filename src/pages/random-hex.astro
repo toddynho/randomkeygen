@@ -1,0 +1,61 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import RandomHexPageClient from '@/components/tools/crypto/RandomHexPageClient'
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Random Hex Generator',
+  description:
+    'Generate cryptographically random hexadecimal strings (8 to 128 hex characters / 32 to 512 bits) with plain, 0x-prefixed, colon, and dash formatting locally in your browser.',
+  url: 'https://randomkeygen.com/random-hex',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How many bytes is a 64-character hex string?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'A 64-character hexadecimal string represents exactly 32 bytes (256 bits) of data, because each hex digit encodes 4 bits (half a byte). It is the standard hex size for AES-256 keys and SHA-256 secrets.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Should I use hex or Base64 for random keys?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Both carry the exact same underlying entropy when generated from the same number of random bytes. Hex uses only 0-9 and a-f (safe in URLs, shells, and .env files with zero escaping), while Base64 is ~33% shorter.',
+      },
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title="Random Hex Generator – 32 & 64 Character Hex Strings Online | RandomKeygen"
+  description="Generate cryptographically secure random hex strings and hex keys (16, 32, 64, or 128 hex characters) with 0x, colon, or uppercase formatting—100% client-side."
+  keywords={[
+    'random hex generator',
+    'random hex',
+    'hex generator',
+    '64 character hex string',
+    '64 hex characters generator',
+    'hex 32 generator',
+    'random hexadecimal generator',
+    'hex key generator',
+  ]}
+  canonical="https://randomkeygen.com/random-hex"
+  ogTitle="Random Hex Generator – Cryptographic Hex Strings & Keys"
+  ogDescription="Generate 8- to 128-character random hex strings locally using the Web Crypto API."
+  ogUrl="https://randomkeygen.com/random-hex"
+  schemas={[softwareSchema, faqSchema]}
+>
+  <RandomHexPageClient client:load />
+</BaseLayout>

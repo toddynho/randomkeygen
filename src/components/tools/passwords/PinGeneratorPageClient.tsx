@@ -81,7 +81,11 @@ export default function PinGeneratorPageClient() {
         <p className="w-full text-14 leading-[1.6] text-[var(--muted)]">
           {Math.pow(10, length).toLocaleString('en-US')} possible combinations ≈ {entropyBits(length)} bits of
           entropy. Every PIN reads &quot;Weak&quot; on the scale above — that&apos;s honest: 4-6 digit PINs are only safe
-          because the systems that use them lock out or rate-limit after a few wrong guesses.
+          because the systems that use them lock out or rate-limit after a few wrong guesses. Need pattern filtering for
+          a fixed length? Try{' '}
+          <a href="/pin/4-digit" className="font-semibold text-[var(--accent-strong)] hover:underline">4-Digit PIN</a>{' '}
+          or{' '}
+          <a href="/pin/6-digit" className="font-semibold text-[var(--accent-strong)] hover:underline">6-Digit PIN</a>.
         </p>
       </GeneratorControls>
 

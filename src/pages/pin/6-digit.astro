@@ -1,0 +1,51 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import FixedPinPageClient from '@/components/tools/passwords/FixedPinPageClient'
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: '6-Digit PIN Generator',
+  description:
+    'Generate cryptographically random 6-digit PINs and passcodes for iPhone, Android, banking apps, and smart locks locally in your browser with automatic weak-pattern filtering.',
+  url: 'https://randomkeygen.com/pin/6-digit',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How much stronger is a 6-digit PIN than a 4-digit PIN?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'A 6-digit PIN has 1,000,000 possible combinations (~20 bits of entropy)—100 times more combinations than a 4-digit PIN (10,000). Paired with device lockout delays, a random 6-digit passcode is strongly resistant to physical guessing.',
+      },
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title="6-Digit PIN Generator – Random 6-Digit Phone & App Passcodes | RandomKeygen"
+  description="Generate secure random 6-digit PINs and passcodes for iPhone, Android, banking apps, and keypads—100× stronger than 4-digit PINs, with weak-pattern filtering and zero tracking."
+  keywords={[
+    '6 digit pin generator',
+    '6 digit pin',
+    '6 digit password',
+    '6 digit code generator',
+    '6 digit passcode generator',
+    'phone password ideas 6 digit',
+  ]}
+  canonical="https://randomkeygen.com/pin/6-digit"
+  ogTitle="6-Digit PIN Generator – Secure 6-Digit Passcodes"
+  ogDescription="Generate random 6-digit passcodes locally in your browser with automatic weak-pattern filtering."
+  ogUrl="https://randomkeygen.com/pin/6-digit"
+  schemas={[softwareSchema, faqSchema]}
+>
+  <FixedPinPageClient digits={6} client:load />
+</BaseLayout>

@@ -1,0 +1,61 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import PskKeyPageClient from '@/components/tools/crypto/PskKeyPageClient'
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Pre-Shared Key (PSK) Generator',
+  description:
+    'Generate cryptographically random Pre-Shared Keys (PSKs) for IPsec/IKEv2 VPNs, WireGuard tunnels, WPA2/WPA3 networks, and RFC 8784 post-quantum VPNs locally in your browser.',
+  url: 'https://randomkeygen.com/psk-generator',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How long should an IPsec or VPN Pre-Shared Key (PSK) be?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Use at least 256 bits of cryptographic randomness (32 random bytes, which encodes to 44 Base64 characters or 64 hex characters). For RFC 8784 post-quantum IKEv2 PPKs, 256 to 512 bits (32–64 random bytes) is recommended.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Does a WireGuard PresharedKey add post-quantum security?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Mixing a unique 32-byte Base64 PresharedKey (wg genpsk) per WireGuard peer adds a symmetric post-quantum layer to the Noise_IKpsk2 handshake, protecting recorded VPN traffic against harvest-now, decrypt-later attacks.',
+      },
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title="Pre-Shared Key (PSK) Generator – IPsec, VPN & WireGuard Keys | RandomKeygen"
+  description="Generate cryptographically secure Pre-Shared Keys (PSKs) for IPsec/IKEv2 VPNs, WireGuard (wg genpsk), WPA2/WPA3, and RFC 8784 post-quantum tunnels—100% browser-local."
+  keywords={[
+    'psk generator',
+    'preshared key generator',
+    'pre shared key generator',
+    'vpn key generator',
+    'ipsec key generator',
+    'ipsec psk generator',
+    'wireguard preshared key',
+    'psk key generator',
+  ]}
+  canonical="https://randomkeygen.com/psk-generator"
+  ogTitle="Pre-Shared Key (PSK) Generator – IPsec, VPN & WireGuard"
+  ogDescription="Generate 128-, 256-, and 512-bit Pre-Shared Keys for IPsec VPNs, WireGuard, and WPA2/WPA3 locally in your browser."
+  ogUrl="https://randomkeygen.com/psk-generator"
+  schemas={[softwareSchema, faqSchema]}
+>
+  <PskKeyPageClient client:load />
+</BaseLayout>

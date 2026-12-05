@@ -1,0 +1,51 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import FixedPinPageClient from '@/components/tools/passwords/FixedPinPageClient'
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: '4-Digit PIN Generator',
+  description:
+    'Generate cryptographically random 4-digit PIN codes for debit cards, ATMs, keypads, and locks locally in your browser while filtering out weak sequential, repeated, and birth-year patterns.',
+  url: 'https://randomkeygen.com/pin/4-digit',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How many 4-digit PIN combinations exist?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'There are exactly 10,000 possible 4-digit PINs (0000 through 9999), giving ~13.3 bits of entropy. Because 10,000 is small, 4-digit PINs rely on strict 3-to-5 attempt hardware lockouts and avoiding common patterns like 1234, 0000, and birth years.',
+      },
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title="4-Digit PIN Generator – Random 4-Digit Passcodes & PINs | RandomKeygen"
+  description="Generate secure random 4-digit PINs for ATM cards, keypads, and locks locally in your browser. Automatically filters out weak patterns like 1234, 0000, and birth years."
+  keywords={[
+    '4 digit pin generator',
+    '4 digit pin',
+    '4 digit password',
+    '4 digit pin combinations',
+    '4 digit passcode generator',
+    'random 4 digit pin',
+  ]}
+  canonical="https://randomkeygen.com/pin/4-digit"
+  ogTitle="4-Digit PIN Generator – Secure Random 4-Digit Codes"
+  ogDescription="Generate random 4-digit PINs locally with automatic weak-pattern and birth-year filtering."
+  ogUrl="https://randomkeygen.com/pin/4-digit"
+  schemas={[softwareSchema, faqSchema]}
+>
+  <FixedPinPageClient digits={4} client:load />
+</BaseLayout>

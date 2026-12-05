@@ -37,11 +37,11 @@ const TOOL_CATEGORIES = [
     title: 'Secrets & Auth',
     links: [
       { href: '/env-generator', label: '.env Generator' },
+      { href: '/random-token', label: 'Random Token' },
       { href: '/nextauth-secret', label: 'NextAuth Secret' },
       { href: '/webhook-secret', label: 'Webhook Secret' },
       { href: '/totp-authenticator', label: 'TOTP Authenticator' },
       { href: '/oauth-token', label: 'OAuth Token' },
-      { href: '/backup-codes', label: 'Backup Codes' },
     ],
   },
   {
@@ -51,19 +51,19 @@ const TOOL_CATEGORIES = [
       { href: '/ml-dsa-key', label: 'ML-DSA Keys (PQC)' },
       { href: '/slh-dsa-key', label: 'SLH-DSA Keys (PQC)' },
       { href: '/xwing-key', label: 'X-Wing Hybrid KEM' },
-      { href: '/aes-256-key', label: 'AES-256 Keys' },
-      { href: '/rsa-key', label: 'RSA Keys' },
+      { href: '/psk-generator', label: 'Pre-Shared Key (PSK)' },
+      { href: '/random-hex', label: 'Random Hex' },
     ],
   },
   {
     title: 'Keys & Frameworks',
     links: [
       { href: '/ssh-key', label: 'SSH Keys' },
+      { href: '/ed25519-key', label: 'Ed25519 Keys' },
       { href: '/wireguard-key', label: 'WireGuard Keys' },
-      { href: '/pgp-key', label: 'PGP/GPG Keys' },
-      { href: '/hash-generator', label: 'Hash Generator' },
-      { href: '/laravel-key', label: 'Laravel Key' },
-      { href: '/keygen-hub', label: 'All 70 Generators' },
+      { href: '/openssl-rand-base64', label: 'Base64 Key' },
+      { href: '/aes-256-key', label: 'AES-256 Keys' },
+      { href: '/keygen-hub', label: 'All 77 Generators' },
     ],
   },
 ]
@@ -78,7 +78,7 @@ const PASSWORD_MANAGER_GUIDES = [
 ]
 
 const SECURITY_GUIDES = [
-  { href: '/guides', label: 'All 36 Guides' },
+  { href: '/guides', label: 'All 37 Guides' },
   { href: '/guides/post-quantum-cryptography', label: 'Post-Quantum Cryptography' },
   { href: '/guides/cnsa-2-migration-guide', label: 'CNSA 2.0 Migration Guide' },
   { href: '/guides/ml-kem-vs-ml-dsa-vs-slh-dsa', label: 'ML-KEM vs ML-DSA vs SLH-DSA' },

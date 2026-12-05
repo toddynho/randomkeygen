@@ -1,0 +1,61 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import OpensslRandBase64Client from '@/components/tools/crypto/OpensslRandBase64Client'
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Base64 Key Generator (openssl rand -base64 32)',
+  description:
+    'Generate cryptographically random 16-, 24-, 32-, 48-, and 64-byte Base64 and Base64URL keys matching openssl rand -base64 32 locally in your browser.',
+  url: 'https://randomkeygen.com/openssl-rand-base64',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How many characters does openssl rand -base64 32 output?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'openssl rand -base64 32 generates 32 random bytes (256 bits) and encodes them into 44 Base64 characters (including one trailing "=" padding character). In URL-safe Base64 without padding, 32 bytes encode to 43 characters.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is a 32-byte Base64 key quantum-resistant for AES-256 and HMAC?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. 32 random bytes provide 256 bits of symmetric entropy, which satisfies AES-256 and NSA CNSA 2.0 symmetric key requirements.',
+      },
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title="Base64 Key Generator – openssl rand -base64 32 Online | RandomKeygen"
+  description="Generate cryptographically secure 16-, 32-, 48-, and 64-byte Base64 keys matching openssl rand -base64 32. Standard and URL-safe Base64URL, 100% browser-local."
+  keywords={[
+    'openssl rand -base64 32',
+    'base64 key generator',
+    'generate base64 key',
+    '32 byte base64 key generator',
+    'base64 random generator',
+    'base64 secret key generator',
+    'openssl rand base64',
+    'random base64 string',
+  ]}
+  canonical="https://randomkeygen.com/openssl-rand-base64"
+  ogTitle="Base64 Key Generator (openssl rand -base64 32)"
+  ogDescription="Generate 128- to 512-bit random Base64 & Base64URL keys locally using the Web Crypto API."
+  ogUrl="https://randomkeygen.com/openssl-rand-base64"
+  schemas={[softwareSchema, faqSchema]}
+>
+  <OpensslRandBase64Client client:load />
+</BaseLayout>

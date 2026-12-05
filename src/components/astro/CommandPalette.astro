@@ -162,12 +162,20 @@ const TOOL_KEYWORDS: Record<string, string> = {
   '/ml-dsa-key': 'pqc post-quantum dilithium mldsa ml-dsa 44 65 87 fips 204 cnsa 2.0 nsa rfc 9881 openssl signature',
   '/slh-dsa-key': 'pqc post-quantum sphincs sphincs+ slhdsa slh-dsa fips 205 rfc 9909 hash-based signature sha2 shake256 openssl',
   '/xwing-key': 'pqc post-quantum xwing x-wing hybrid kem ml-kem-768 x25519 p-384 ml-kem-1024 hpke age',
+  '/psk-generator': 'psk preshared pre-shared key ipsec ikev2 vpn wireguard wg genpsk rfc 8784 ppk wpa',
+  '/random-hex': 'hex hexadecimal random hex string 32 64 128 chars bytes 0x colon',
+  '/openssl-rand-base64': 'openssl rand -base64 32 base64 key generator base64url 32 byte secret',
+  '/random-token': 'random token bearer auth csrf session verification reset opaque token',
+  '/ed25519-key': 'ed25519 eddsa curve25519 jwk pem openssh rfc 8032 rfc 8410 signing key',
+  '/pin/4-digit': '4 digit pin passcode atm debit keypad 4-digit',
+  '/pin/6-digit': '6 digit pin passcode iphone android phone lock 6-digit',
 }
 
 const GUIDE_KEYWORDS: Record<string, string> = {
   'post-quantum-cryptography': 'pqc nsa quantum ml-kem ml-dsa kyber dilithium cnsa 2.0 hndl harvest now decrypt later',
   'cnsa-2-migration-guide': 'cnsa 2.0 nsa pp-26-4956 ml-kem-1024 ml-dsa-87 migration checklist oid 2027 2030',
   'ml-kem-vs-ml-dsa-vs-slh-dsa': 'ml-kem vs ml-dsa vs slh-dsa x-wing comparison sizes fips 203 204 205 wire budget lattice hash',
+  'apple-id-password-requirements': 'apple id account password example 8 digit requirements icloud recovery key',
 }
 
 const seenHrefs = new Set<string>()
