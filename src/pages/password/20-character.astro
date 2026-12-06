@@ -1,30 +1,117 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import PasswordLengthClient from '@/components/preact/password/PasswordLengthClient'
+import { generateString, ALPHANUMERIC, SYMBOLS_SAFE } from '@/lib/crypto'
+
+const FULL_POOL = ALPHANUMERIC + SYMBOLS_SAFE
+const initialValues = Array.from({ length: 6 }, () => generateString(20, FULL_POOL))
 
 const breadcrumbItems = [
   { name: 'Home', url: '/' },
   { name: 'Password Generators', url: '/passwords' },
   { name: '20 Character Passwords', url: '/password/20-character' },
 ]
+
+const FAQS = [
+  {
+    q: 'How much entropy does a 20-character random password have?',
+    a: 'A 20-character password drawn from 74 characters (uppercase, lowercase, digits, and safe symbols) provides 124 bits of entropy — comparable to a 128-bit symmetric encryption key. Even an alphanumeric 20-character password provides 119 bits.',
+  },
+  {
+    q: 'When should I choose 20 characters instead of 16?',
+    a: 'Use 20 characters for critical root accounts — primary email, password manager vaults, domain registrars, cloud root logins, cryptocurrency exchanges, and banking — or whenever a site blocks symbols and you want to keep >115 bits of entropy using letters and digits alone.',
+  },
+  {
+    q: 'Is a 20-character random password better than a passphrase?',
+    a: 'For accounts auto-filled by a password manager, a 20-character random password is compact and accepted by almost all forms. For passwords you must memorize and type by hand (laptop login, master vault, disk encryption), a 6-word EFF passphrase is far easier to remember.',
+  },
+]
+
+const webAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: '20 Character Password Generator',
+  url: 'https://randomkeygen.com/password/20-character',
+  description:
+    'Generate ultra-secure 20-character passwords (124 bits entropy) locally in your browser using the Web Crypto API.',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  publisher: { '@type': 'Organization', name: 'RandomKeygen', url: 'https://randomkeygen.com' },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: { '@type': 'Answer', text: item.a },
+  })),
+}
 ---
 
 <BaseLayout
-  title="20 Character Password Generator - Maximum Security Passwords | RandomKeygen"
-  description="Generate ultra-secure 20 character passwords. Maximum protection for your most important accounts like banking, email, and password managers."
-  keywords={['20 character password', '20 char password generator', 'maximum security password', 'ultra secure password']}
+  title="20 Character Password Generator – Maximum Security 20-Char Passwords | RandomKeygen"
+  description="Generate ultra-secure 20-character passwords (124 bits entropy) locally in your browser. Ideal for banking, primary email, domain registrars, and cloud admin accounts."
+  keywords={[
+    'password generator 20 characters',
+    '20 character password generator',
+    '20 character password',
+    '20 char password generator',
+    'maximum security password',
+    'ultra secure password',
+  ]}
   canonical="https://randomkeygen.com/password/20-character"
-  ogTitle="20 Character Password Generator"
-  ogDescription="Generate ultra-secure 20 character passwords for maximum protection."
+  ogTitle="20 Character Password Generator – Maximum Security 20-Char Passwords"
+  ogDescription="Generate ultra-secure 20-character passwords (124 bits entropy) locally in your browser."
   ogUrl="https://randomkeygen.com/password/20-character"
+  schemas={[webAppSchema, faqSchema]}
 >
   <PasswordLengthClient
     client:load
     title="20 Character Password Generator"
-    description="Generate secure 20-character passwords. This length provides excellent security for your most important accounts like banking, email, and password managers."
+    description="Generate cryptographically secure 20-character passwords locally with Web Crypto. Delivers 124 bits of entropy — cryptographic-grade protection for your highest-value accounts."
     breadcrumbItems={breadcrumbItems}
     fixedLength={20}
     showExcludeAmbiguous
     csvFilename="passwords-20-character.csv"
+    initialValues={initialValues}
+    kdfSubheading="Twenty random characters approach 128-bit cryptographic key strength — outlasting the age of the universe by millions of times."
+    kdfRows={[
+      {
+        charset: 'Upper + Lower + Digits + Symbols (74)',
+        bits: '124 bits · 74²⁰ combos',
+        crackNote: 'Millions of times the age of the universe even at 1T guesses/sec',
+      },
+      {
+        charset: 'Alphanumeric only (62)',
+        bits: '119 bits · 62²⁰ combos',
+        crackNote: 'Cryptographic-grade protection without any symbol-compatibility issues',
+      },
+      {
+        charset: 'No ambiguous 0O1lI + Symbols (69)',
+        bits: '122 bits · 69²⁰ combos',
+        crackNote: 'Ideal for recovery vaults and printed emergency kits',
+      },
+    ]}
+    useCases={[
+      {
+        n: '01',
+        title: 'Primary email & Apple/Google ID',
+        body: 'Your email resets every other account — 20 random characters lock down the root of your digital identity.',
+      },
+      {
+        n: '02',
+        title: 'Banking, registrar & cloud root',
+        body: 'Provides near-128-bit resistance for financial accounts, Cloudflare/DNS registrars, and AWS/GCP roots.',
+      },
+      {
+        n: '03',
+        title: 'Symbol-free high security',
+        body: 'When a site bans special characters, 20 alphanumeric characters still deliver 119 bits of entropy.',
+      },
+    ]}
+    faqs={FAQS}
   />
 </BaseLayout>

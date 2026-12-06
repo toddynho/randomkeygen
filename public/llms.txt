@@ -1,19 +1,19 @@
 # RandomKeygen
 
-> RandomKeygen (https://randomkeygen.com) is a free, open-source toolkit of 77 cryptographic generators and 37 security guides. Every password, Diceware passphrase, API key, JWT secret, UUID, ULID, NanoID, `.env` bundle, TOTP key, post-quantum ML-KEM/ML-DSA/SLH-DSA/X-Wing key pair, encryption key, KDF crack-time calculation, and hash runs 100% locally in the browser using the Web Crypto API (`crypto.getRandomValues` and `crypto.subtle`) with zero tracking, zero analytics, and zero network transmission.
+> RandomKeygen (https://randomkeygen.com) is a free, open-source toolkit of 79 cryptographic generators and 37 security guides. Every password, Diceware passphrase, API key, JWT secret, UUID, ULID, NanoID, `.env` bundle, TOTP key, post-quantum ML-KEM/ML-DSA/SLH-DSA/X-Wing key pair, encryption key, KDF crack-time calculation, and hash runs 100% locally in the browser using the Web Crypto API (`crypto.getRandomValues` and `crypto.subtle`) with zero tracking, zero analytics, and zero network transmission.
 
 All generators run offline once loaded, never send generated values to any server, and use unbiased rejection sampling where applicable.
 
 ## Directory & Hubs
 
 - [Home](https://randomkeygen.com/): Instant multi-format password, developer, and encryption key workbench.
-- [Password Generators](https://randomkeygen.com/passwords): All 29 password, passphrase, Diceware, PIN, recovery, strength, and KDF crack-time tools.
+- [Password Generators](https://randomkeygen.com/passwords): All 31 password, passphrase, Diceware, PIN, username, recovery, strength, and KDF crack-time tools.
 - [Developer Generators](https://randomkeygen.com/developer): All 25 API key, random token, JWT, UUID/ULID/NanoID, `.env`, webhook, 2FA, and framework secret tools.
 - [Encryption & Hashing](https://randomkeygen.com/encryption): All 23 post-quantum ML-KEM/ML-DSA/SLH-DSA/X-Wing, PSK, Random Hex, Base64 Key, Ed25519, AES, RSA, HMAC, SSH, PGP, WireGuard, and hashing tools.
-- [Keygen Hub](https://randomkeygen.com/keygen-hub): All 77 cryptographic generators on one page, organized by category.
+- [Keygen Hub](https://randomkeygen.com/keygen-hub): All 79 cryptographic generators on one page, organized by category.
 - [Security Guides](https://randomkeygen.com/guides): All 37 in-depth guides on post-quantum cryptography, CNSA 2.0, passwords, Apple ID requirements, password managers, passkeys, NIST SP 800-63B, JWTs, OAuth, SSH, UUIDs, and encryption.
 
-## Password Generators (29 Tools)
+## Password Generators (31 Tools)
 
 - [Password Generator](https://randomkeygen.com/password): Strong random passwords, passphrases, pronounceable, and memorable modes with entropy meter and CSV export.
 - [Passphrase Generator](https://randomkeygen.com/passphrase): Memorable multi-word Diceware-style passphrases with customizable separators.
@@ -28,9 +28,11 @@ All generators run offline once loaded, never send generated values to any serve
 - [PIN Generator](https://randomkeygen.com/pin-generator): Cryptographically random 4-to-8-digit banking, device, and keypad PINs.
 - [4-Digit PIN Generator](https://randomkeygen.com/pin/4-digit): Cryptographically random 4-digit ATM and keypad PINs with automatic weak-pattern and birth-year filtering.
 - [6-Digit PIN Generator](https://randomkeygen.com/pin/6-digit): Cryptographically random 6-digit phone and banking passcodes with weak-pattern filtering.
-- [Username Generator](https://randomkeygen.com/username-generator): Random privacy-friendly usernames and handles.
+- [Username Generator](https://randomkeygen.com/username-generator): Platform-ready gaming, dev, social, brandable, and privacy burner handles with custom keywords and 12-platform validation.
+- [Username Ideas](https://randomkeygen.com/username-ideas): 95+ curated and personalized username ideas across gaming, short/brandable, developer, aesthetic, alliterative, and privacy categories.
 - [8-Character Password](https://randomkeygen.com/password/8-character): Legacy-system compatible 8-character random passwords.
-- [12-Character Password](https://randomkeygen.com/password/12-character): Strong 12-character random passwords.
+- [12-Character Password](https://randomkeygen.com/password/12-character): Strong 12-character random passwords (74 bits entropy).
+- [15-Character Password](https://randomkeygen.com/password/15-character): NIST & enterprise 15-character random passwords (93 bits entropy).
 - [16-Character Password](https://randomkeygen.com/password/16-character): Extra-strong 16-character default passwords.
 - [20-Character Password](https://randomkeygen.com/password/20-character): Maximum-security 20-character passwords.
 - [24-Character Password](https://randomkeygen.com/password/24-character): High-entropy 24-character passwords.
@@ -41,7 +43,7 @@ All generators run offline once loaded, never send generated values to any serve
 - [Numbers-Only Password](https://randomkeygen.com/password-generator/numbers-only): Numeric-only passwords and access codes.
 - [Backup Codes Generator](https://randomkeygen.com/backup-codes): Single-use 2FA recovery and backup code sets.
 - [Recovery Key Generator](https://randomkeygen.com/recovery-key): Formatted account and disk encryption recovery keys.
-- [Password Strength Checker](https://randomkeygen.com/password-strength): Local browser-only password strength analyzer with crack-time estimates.
+- [Password Strength Tester & Checker](https://randomkeygen.com/password-strength): Local browser-only pattern-aware password strength tester detecting l33tspeak, keyboard walks, common words, and Argon2id/PBKDF2/fast-hash crack times.
 - [Password Entropy Calculator](https://randomkeygen.com/password-entropy-calculator): Calculate exact bits of Shannon and pool entropy locally.
 - [KDF Crack Time Calculator](https://randomkeygen.com/password-crack-time-calculator): Interactive offline brute-force crack-time calculator comparing Argon2id, PBKDF2-SHA256, bcrypt, scrypt, and 2SKD Secret Key architectures across GPU clusters.
 

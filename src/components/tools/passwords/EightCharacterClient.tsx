@@ -116,8 +116,12 @@ export default function EightCharacterClient() {
       </SecurityNotice>
 
       <p className="mt-6 text-sm text-[var(--muted)]">
-        Setting up a new account? Pair your password with a random handle from the{' '}
-        <a href="/username-generator" className="text-[var(--accent)] hover:underline">username generator</a>.
+        Setting up a new account? Need longer protection? Try our{' '}
+        <a href="/password/12-character" className="font-semibold text-[var(--accent-strong)] hover:underline">12-character</a> or{' '}
+        <a href="/password/15-character" className="font-semibold text-[var(--accent-strong)] hover:underline">15-character</a> generators, check strength with our{' '}
+        <a href="/password-strength" className="font-semibold text-[var(--accent-strong)] hover:underline">password strength tester</a>, or pair your login with a random handle from the{' '}
+        <a href="/username-generator" className="font-semibold text-[var(--accent-strong)] hover:underline">username generator</a> and{' '}
+        <a href="/username-ideas" className="font-semibold text-[var(--accent-strong)] hover:underline">username ideas</a> explorer.
       </p>
 
       <RelatedContent {...passwordRelated} />

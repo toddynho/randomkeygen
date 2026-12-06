@@ -1,0 +1,132 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import PasswordLengthClient from '@/components/preact/password/PasswordLengthClient'
+import { generateString, ALPHANUMERIC, SYMBOLS_SAFE } from '@/lib/crypto'
+
+const FULL_POOL = ALPHANUMERIC + SYMBOLS_SAFE
+const initialValues = Array.from({ length: 6 }, () => generateString(15, FULL_POOL))
+
+const breadcrumbItems = [
+  { name: 'Home', url: '/' },
+  { name: 'Password Generators', url: '/passwords' },
+  { name: '15 Character Passwords', url: '/password/15-character' },
+]
+
+const FAQS = [
+  {
+    q: 'How strong is a random 15-character password?',
+    a: 'A truly random 15-character password using uppercase letters, lowercase letters, numbers, and safe symbols (74-character pool) delivers 93 bits of entropy — over 10 octillion combinations. Even an attacker running 1 trillion guesses per second on fast unsalted hashes would need hundreds of millions of years on average to crack it.',
+  },
+  {
+    q: 'Why do so many organizations specifically require 15-character passwords?',
+    a: 'Fifteen characters is a classic enterprise and compliance threshold (including NIST SP 800-63B recommendations for memorized secrets without complexity rules and Windows Active Directory policies designed to disable legacy 14-character LM hash storage). It provides an enormous offline safety margin while staying comfortably under strict 16- or 20-character legacy form caps.',
+  },
+  {
+    q: 'Should I use 15 characters or 16 characters?',
+    a: 'Both offer huge real-world security (93 bits vs. 99 bits with symbols). Choose 15 characters when a corporate policy, enterprise SSO, or legacy portal caps passwords at 15 characters or explicitly mandates 15-char length. Otherwise, 16 to 20 characters is equally easy when stored in a password manager.',
+  },
+  {
+    q: 'Are 15-character passwords generated here safe and private?',
+    a: 'Yes. Every password is generated locally inside your browser using the Web Crypto API (crypto.getRandomValues) with unbiased rejection sampling. Nothing is sent over the network, logged, or stored.',
+  },
+]
+
+const webAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: '15 Character Password Generator',
+  url: 'https://randomkeygen.com/password/15-character',
+  description:
+    'Generate cryptographically random 15-character passwords with uppercase, lowercase, numbers, and symbols locally in your browser using Web Crypto.',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  publisher: { '@type': 'Organization', name: 'RandomKeygen', url: 'https://randomkeygen.com' },
+  featureList: [
+    'Fixed 15-character length (93 bits of entropy with symbols)',
+    'Toggle uppercase, lowercase, numbers, symbols, and ambiguous characters',
+    '100% client-side Web Crypto generation with zero transmission',
+    'Instant copy, individual regenerate, and bulk CSV export',
+  ],
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: { '@type': 'Answer', text: item.a },
+  })),
+}
+---
+
+<BaseLayout
+  title="15 Character Password Generator – Random 15-Char Passwords | RandomKeygen"
+  description="Free 15-character password generator. Create cryptographically secure 15-char passwords (93 bits entropy) with customizable letters, numbers, and symbols locally in your browser."
+  keywords={[
+    'password generator 15 characters',
+    '15 character password generator',
+    '15 character password',
+    '15 char password',
+    'random 15 character password',
+    'strong 15 character password',
+  ]}
+  canonical="https://randomkeygen.com/password/15-character"
+  ogTitle="15 Character Password Generator – Random 15-Char Passwords"
+  ogDescription="Generate cryptographically secure 15-character passwords (93 bits entropy) locally in your browser."
+  ogUrl="https://randomkeygen.com/password/15-character"
+  schemas={[webAppSchema, faqSchema]}
+>
+  <PasswordLengthClient
+    client:load
+    title="15 Character Password Generator"
+    description="Generate cryptographically random 15-character passwords locally with Web Crypto. Meets NIST and enterprise 15-character policies with 93 bits of entropy."
+    breadcrumbItems={breadcrumbItems}
+    fixedLength={15}
+    showExcludeAmbiguous
+    csvFilename="passwords-15-character.csv"
+    initialValues={initialValues}
+    kdfSubheading="Fifteen random characters cross the 90-bit threshold, resisting offline GPU cracking for millions of years even under fast hash algorithms."
+    kdfRows={[
+      {
+        charset: 'Upper + Lower + Digits + Symbols (74)',
+        bits: '93 bits · 74¹⁵ combos',
+        crackNote: 'Hundreds of millions of years at 1T guesses/sec; effectively uncrackable under Argon2id/PBKDF2',
+      },
+      {
+        charset: 'Alphanumeric only (62)',
+        bits: '89 bits · 62¹⁵ combos',
+        crackNote: 'Millions of years offline; safe for portals that block punctuation symbols',
+      },
+      {
+        charset: 'No ambiguous 0O1lI + Symbols (69)',
+        bits: '91 bits · 69¹⁵ combos',
+        crackNote: 'Ideal when you need to read or type a 15-char credential accurately',
+      },
+      {
+        charset: 'Letters only (52)',
+        bits: '85 bits · 52¹⁵ combos',
+        crackNote: 'Still >80 bits of entropy — far stronger than shorter complex passwords',
+      },
+    ]}
+    useCases={[
+      {
+        n: '01',
+        title: 'Enterprise & Active Directory logins',
+        body: 'Exceeds legacy 14-character Windows LM thresholds and satisfies NIST SP 800-63B 15-character enterprise standards.',
+      },
+      {
+        n: '02',
+        title: 'Sites with strict 15-char maximums',
+        body: 'Banking portals, government logins, and legacy HR systems frequently cap passwords right at 15 characters.',
+      },
+      {
+        n: '03',
+        title: 'High-value everyday accounts',
+        body: 'Email, cloud storage, and SaaS tools get 90+ bits of offline protection without hitting common 16-char form limits.',
+      },
+    ]}
+    faqs={FAQS}
+  />
+</BaseLayout>

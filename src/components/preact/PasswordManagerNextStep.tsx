@@ -14,14 +14,17 @@ export function PasswordManagerNextStep({
         <p className="text-14 leading-5 text-[var(--muted)]">{description}</p>
       </div>
       <div className="flex shrink-0 flex-col gap-1.5 text-14 font-semibold">
-        <a href="/guides/choosing-a-password-manager" className="text-[var(--accent)] hover:underline">
+        <a href="/guides/proton-pass-vs-bitwarden" className="text-[var(--accent-strong)] hover:underline">
+          Proton Pass vs Bitwarden →
+        </a>
+        <a href="/guides/1password-vs-bitwarden" className="text-[var(--accent-strong)] hover:underline">
+          1Password vs Bitwarden →
+        </a>
+        <a href="/guides/choosing-a-password-manager" className="text-[var(--accent-strong)] hover:underline">
           Choosing a password manager →
         </a>
-        <a href="/guides/password-manager-vs-browser" className="text-[var(--accent)] hover:underline">
-          Browser vs dedicated manager →
-        </a>
-        <a href="/guides/password-security-best-practices" className="text-[var(--accent)] hover:underline">
-          Password security best practices →
+        <a href="/password-strength" className="text-[var(--accent-strong)] hover:underline">
+          Test password strength →
         </a>
       </div>
     </aside>

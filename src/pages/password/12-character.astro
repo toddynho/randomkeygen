@@ -1,30 +1,132 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import PasswordLengthClient from '@/components/preact/password/PasswordLengthClient'
+import { generateString, ALPHANUMERIC, SYMBOLS_SAFE } from '@/lib/crypto'
+
+const FULL_POOL = ALPHANUMERIC + SYMBOLS_SAFE
+const initialValues = Array.from({ length: 6 }, () => generateString(12, FULL_POOL))
 
 const breadcrumbItems = [
   { name: 'Home', url: '/' },
   { name: 'Password Generators', url: '/passwords' },
   { name: '12 Character Passwords', url: '/password/12-character' },
 ]
+
+const FAQS = [
+  {
+    q: 'Is a 12-character password strong enough in 2026?',
+    a: 'A truly random 12-character password with uppercase, lowercase, numbers, and symbols provides 74 bits of entropy — strong for everyday online accounts protected by rate-limiting and modern hashing (Argon2id, bcrypt, PBKDF2-600k). For master vaults, banking, or offline-encrypted files, step up to 15–20 characters.',
+  },
+  {
+    q: 'How long does it take to crack a random 12-character password?',
+    a: 'Against an offline cluster testing 1 trillion fast unsalted hashes per second, a 74-bit 12-character password takes hundreds of years on average. Against modern memory-hard KDFs like Argon2id or PBKDF2-600k, cracking time stretches into billions of years — provided the password is truly random and never reused.',
+  },
+  {
+    q: 'What makes a 12-character password weak?',
+    a: 'Human-chosen 12-character passwords (like "Summer2026!!" or "P@ssword1234") have far less real entropy than random ones because attackers test dictionary words, dates, and l33tspeak substitutions first. Generating all 12 characters with a CSPRNG eliminates predictable patterns.',
+  },
+  {
+    q: 'Does RandomKeygen store or transmit the 12-character passwords I generate?',
+    a: 'Never. Generation runs 100% locally in your browser via Web Crypto (crypto.getRandomValues). No generated password ever touches a server.',
+  },
+]
+
+const webAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: '12 Character Password Generator',
+  url: 'https://randomkeygen.com/password/12-character',
+  description:
+    'Generate cryptographically secure 12-character passwords with uppercase, lowercase, numbers, and symbols locally in your browser.',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  publisher: { '@type': 'Organization', name: 'RandomKeygen', url: 'https://randomkeygen.com' },
+  featureList: [
+    'Fixed 12-character length (74 bits of entropy with symbols)',
+    'Toggle uppercase, lowercase, digits, symbols, and ambiguous characters',
+    '100% client-side Web Crypto API generation',
+    'One-click copy, regenerate, and bulk CSV export',
+  ],
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: { '@type': 'Answer', text: item.a },
+  })),
+}
 ---
 
 <BaseLayout
-  title="12 Character Password Generator - Strong 12-Char Passwords | RandomKeygen"
-  description="Generate secure 12 character passwords instantly. The recommended minimum length for strong passwords. Includes uppercase, lowercase, numbers, and symbols."
-  keywords={['12 character password', '12 char password generator', 'strong password generator', 'password length 12']}
+  title="12 Character Password Generator – Strong 12-Char Passwords | RandomKeygen"
+  description="Free 12-character password generator. Create random 12-char passwords (74 bits entropy) with uppercase, lowercase, numbers, and symbols locally in your browser."
+  keywords={[
+    'password generator 12 characters',
+    '12 character password generator',
+    '12 character password',
+    '12 char password generator',
+    'strong 12 character password',
+    'random 12 character password',
+  ]}
   canonical="https://randomkeygen.com/password/12-character"
-  ogTitle="12 Character Password Generator"
-  ogDescription="Generate secure 12 character passwords - the recommended minimum for strong security."
+  ogTitle="12 Character Password Generator – Strong 12-Char Passwords"
+  ogDescription="Generate cryptographically secure 12-character passwords (74 bits entropy) locally in your browser."
   ogUrl="https://randomkeygen.com/password/12-character"
+  schemas={[webAppSchema, faqSchema]}
 >
   <PasswordLengthClient
     client:load
     title="12 Character Password Generator"
-    description="Generate secure 12-character passwords. Twelve characters is the recommended minimum length for strong passwords on most modern systems."
+    description="Generate random 12-character passwords locally with Web Crypto. Twelve random characters with mixed types deliver 74 bits of entropy — the recommended baseline minimum for modern accounts."
     breadcrumbItems={breadcrumbItems}
     fixedLength={12}
     showExcludeAmbiguous
     csvFilename="passwords-12-character.csv"
+    initialValues={initialValues}
+    kdfSubheading="Compare how your character pool affects real entropy and offline cracking resistance at exactly 12 characters."
+    kdfRows={[
+      {
+        charset: 'Upper + Lower + Digits + Symbols (74)',
+        bits: '74 bits · 74¹² combos',
+        crackNote: 'Centuries at 1T fast hashes/sec; billions of years under Argon2id or PBKDF2-600k',
+      },
+      {
+        charset: 'Alphanumeric only (62)',
+        bits: '71 bits · 62¹² combos',
+        crackNote: 'Decades at 1T fast hashes/sec; strong for sites that reject special characters',
+      },
+      {
+        charset: 'No ambiguous 0O1lI + Symbols (69)',
+        bits: '73 bits · 69¹² combos',
+        crackNote: 'Easy to read aloud or transcribe onto TVs, phones, and routers',
+      },
+      {
+        charset: 'Letters only (52)',
+        bits: '68 bits · 52¹² combos',
+        crackNote: 'Fine for rate-limited online logins; enable digits or step up to 15–16 chars for vaults',
+      },
+    ]}
+    useCases={[
+      {
+        n: '01',
+        title: 'Everyday web & app logins',
+        body: 'Meets modern 12-character minimum policies across retail, SaaS, streaming, and social accounts.',
+      },
+      {
+        n: '02',
+        title: 'Portals with 12-char length caps',
+        body: 'Many legacy utility, healthcare, and regional banking sites still cap passwords at 12 characters.',
+      },
+      {
+        n: '03',
+        title: 'Typed device & WiFi credentials',
+        body: 'Short enough to type manually on a phone or smart TV with ambiguous characters excluded.',
+      },
+    ]}
+    faqs={FAQS}
   />
 </BaseLayout>

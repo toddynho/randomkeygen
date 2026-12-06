@@ -1,30 +1,117 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import PasswordLengthClient from '@/components/preact/password/PasswordLengthClient'
+import { generateString, ALPHANUMERIC, SYMBOLS_SAFE } from '@/lib/crypto'
+
+const FULL_POOL = ALPHANUMERIC + SYMBOLS_SAFE
+const initialValues = Array.from({ length: 6 }, () => generateString(16, FULL_POOL))
 
 const breadcrumbItems = [
   { name: 'Home', url: '/' },
   { name: 'Password Generators', url: '/passwords' },
   { name: '16 Character Passwords', url: '/password/16-character' },
 ]
+
+const FAQS = [
+  {
+    q: 'Why is 16 characters the gold-standard default password length?',
+    a: 'A random 16-character password with mixed case, digits, and safe symbols delivers 99 bits of entropy — trillions of times stronger than 12 characters — while still being accepted by virtually every modern website and auto-filled effortlessly by password managers.',
+  },
+  {
+    q: 'Can a 16-character random password be brute-forced?',
+    a: 'No. Even if an attacker rented cloud hardware capable of 1 trillion guesses per second against an unsalted fast hash, searching half of a 99-bit space would take over 10 billion years. Reuse and phishing are the only realistic threats.',
+  },
+  {
+    q: 'What if a website rejects symbols in a 16-character password?',
+    a: 'Uncheck Symbols above — a 16-character alphanumeric password (62-character pool) still provides 95 bits of entropy, which remains completely beyond brute-force reach.',
+  },
+]
+
+const webAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: '16 Character Password Generator',
+  url: 'https://randomkeygen.com/password/16-character',
+  description:
+    'Generate highly secure 16-character passwords (99 bits entropy) with customizable character types locally in your browser using Web Crypto.',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  publisher: { '@type': 'Organization', name: 'RandomKeygen', url: 'https://randomkeygen.com' },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: { '@type': 'Answer', text: item.a },
+  })),
+}
 ---
 
 <BaseLayout
-  title="16 Character Password Generator - Extra Strong Passwords | RandomKeygen"
-  description="Generate highly secure 16 character passwords. The ideal length for most accounts offering excellent protection against brute force attacks."
-  keywords={['16 character password', '16 char password generator', 'extra strong password', 'secure password 16']}
+  title="16 Character Password Generator – Extra Strong 16-Char Passwords | RandomKeygen"
+  description="Generate cryptographically secure 16-character passwords (99 bits entropy) locally in your browser. Ideal default length for password managers, banking, email, and cloud accounts."
+  keywords={[
+    '16 character password generator',
+    'password generator 16 characters',
+    '16 character password',
+    '16 char password generator',
+    'extra strong password',
+    'secure password 16',
+  ]}
   canonical="https://randomkeygen.com/password/16-character"
-  ogTitle="16 Character Password Generator"
-  ogDescription="Generate highly secure 16 character passwords with excellent protection."
+  ogTitle="16 Character Password Generator – Extra Strong 16-Char Passwords"
+  ogDescription="Generate highly secure 16-character passwords (99 bits entropy) locally in your browser."
   ogUrl="https://randomkeygen.com/password/16-character"
+  schemas={[webAppSchema, faqSchema]}
 >
   <PasswordLengthClient
     client:load
     title="16 Character Password Generator"
-    description="Generate secure 16-character passwords. This length provides excellent security for most applications and is the ideal default for password-manager-stored accounts."
+    description="Generate random 16-character passwords locally with Web Crypto. Sixteen characters deliver 99 bits of entropy — the ideal default length for accounts stored in a password manager."
     breadcrumbItems={breadcrumbItems}
     fixedLength={16}
     showExcludeAmbiguous
     csvFilename="passwords-16-character.csv"
+    initialValues={initialValues}
+    kdfSubheading="Sixteen random characters put brute-force cracking permanently out of reach across every character-set combination."
+    kdfRows={[
+      {
+        charset: 'Upper + Lower + Digits + Symbols (74)',
+        bits: '99 bits · 74¹⁶ combos',
+        crackNote: '10+ billion years at 1T guesses/sec — virtually uncrackable offline',
+      },
+      {
+        charset: 'Alphanumeric only (62)',
+        bits: '95 bits · 62¹⁶ combos',
+        crackNote: 'Over 600 million years offline; maximum site compatibility',
+      },
+      {
+        charset: 'No ambiguous 0O1lI + Symbols (69)',
+        bits: '97 bits · 69¹⁶ combos',
+        crackNote: 'Clear visual distinction without giving up meaningful security',
+      },
+    ]}
+    useCases={[
+      {
+        n: '01',
+        title: 'Password manager default',
+        body: 'Matches the recommended auto-fill length in 1Password, Bitwarden, Proton Pass, and Apple Passwords.',
+      },
+      {
+        n: '02',
+        title: 'Banking, email & cloud logins',
+        body: 'Protects primary identity accounts (Google, Apple ID, GitHub, AWS, brokerage) against offline breach dumps.',
+      },
+      {
+        n: '03',
+        title: 'Admin & database credentials',
+        body: 'Fits comfortably inside legacy 16-char admin fields while maintaining ~100 bits of entropy.',
+      },
+    ]}
+    faqs={FAQS}
   />
 </BaseLayout>

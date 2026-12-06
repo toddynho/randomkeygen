@@ -700,8 +700,8 @@ const INTERACTIVE_TOOLS = [
   ['/env-generator', '.env Bundle'],
   ['/ssh-key', 'SSH Keys'],
   ['/rsa-key', 'RSA Keys'],
-  ['/pgp-key', 'PGP / GPG'],
-  ['/hash-generator', 'Hash Generator'],
+  ['/password-strength', 'Strength Tester'],
+  ['/username-generator', 'Usernames'],
   ['/password-crack-time-calculator', 'Crack Time Calc'],
   ['/totp-authenticator', 'TOTP Auth'],
   ['/bulk-password-generator', 'Bulk Export'],
@@ -714,11 +714,11 @@ const GENERATOR_DIRECTORY = [
     allLabel: `All ${passwordsCount} ›`,
     links: [
       ['/password', 'Password generator'],
-      ['/diceware-password-generator', 'Diceware Passphrase'],
-      ['/passphrase', 'Passphrase'],
-      ['/master-password', 'Master password'],
-      ['/bulk-password-generator', 'Bulk generator'],
-      ['/password-crack-time-calculator', 'KDF Crack Calculator'],
+      ['/passphrase', 'Passphrase (EFF)'],
+      ['/password/12-character', '12-char password'],
+      ['/password/15-character', '15-char password'],
+      ['/password-strength', 'Strength tester'],
+      ['/username-generator', 'Username generator'],
     ],
   },
   {
@@ -764,13 +764,13 @@ const GENERATOR_DIRECTORY = [
 
 const POPULAR_GENERATORS = [
   ['/password', 'Password generator', 'Strong random passwords'],
-  ['/password/8-character', '8-character password', 'Legacy system compatible'],
+  ['/password/12-character', '12-char password', 'Modern minimum baseline'],
+  ['/password/15-character', '15-char password', 'NIST & enterprise standard'],
+  ['/passphrase', 'Passphrase generator', '7,776-word EFF Diceware'],
+  ['/username-generator', 'Username generator', 'Platform-ready handles'],
+  ['/username-ideas', 'Username ideas', '95+ curated & custom ideas'],
+  ['/password-strength', 'Strength tester', 'Pattern-aware KDF checker'],
   ['/jwt-secret', 'JWT secret', '256-bit signing keys'],
-  ['/uuid', 'UUID generator', 'Unique identifiers'],
-  ['/api-key', 'API key generator', 'Secure API tokens'],
-  ['/pin-generator', 'PIN generator', 'Banking & device PINs'],
-  ['/aes-key', 'AES key generator', 'Encryption keys'],
-  ['/rsa-key', 'RSA key generator', 'Public/private pairs'],
 ] as const
 
 const SECURITY_GUIDES = [
@@ -778,6 +778,11 @@ const SECURITY_GUIDES = [
     href: '/guides/choosing-a-password-manager',
     title: 'Choose a password manager',
     blurb: 'A strong password only helps when it stays unique.',
+  },
+  {
+    href: '/guides/proton-pass-vs-bitwarden',
+    title: 'Proton Pass vs Bitwarden',
+    blurb: 'Open-source vaults, email aliases, Argon2id, and pricing.',
   },
   {
     href: '/guides/1password-vs-bitwarden',
@@ -793,11 +798,6 @@ const SECURITY_GUIDES = [
     href: '/guides/passkeys-vs-passwords',
     title: 'Passkeys vs passwords',
     blurb: 'FIDO2/WebAuthn, synced vs hardware keys, and recovery.',
-  },
-  {
-    href: '/guides/api-key-best-practices',
-    title: 'API key best practices',
-    blurb: 'Rotation, scoping, and storage after you copy.',
   },
   {
     href: '/guides/how-randomkeygen-works',

@@ -1,0 +1,51 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import UsernameIdeasPageClient, {
+  IDEAS_FAQS,
+} from '@/components/tools/dev/UsernameIdeasPageClient'
+
+const webAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Username Ideas Explorer',
+  description:
+    'Browse 95+ curated username ideas for gaming, Instagram, TikTok, Discord, GitHub, and anonymous accounts — plus shuffle unlimited custom Web Crypto ideas.',
+  url: 'https://randomkeygen.com/username-ideas',
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  publisher: { '@type': 'Organization', name: 'RandomKeygen', url: 'https://randomkeygen.com' },
+}
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: IDEAS_FAQS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: { '@type': 'Answer', text: item.a },
+  })),
+}
+---
+
+<BaseLayout
+  title="Username Ideas – 95+ Cool, Gaming, Aesthetic & Unique Handles | RandomKeygen"
+  description="Explore 95+ unique username ideas for gaming, Instagram, Discord, TikTok, GitHub & privacy aliases. Personalize with your keyword or shuffle unlimited random handles locally."
+  keywords={[
+    'username ideas',
+    'unique username ideas',
+    'cool username ideas',
+    'gaming username ideas',
+    'aesthetic username ideas',
+    'good username ideas',
+    'creative username ideas',
+    'random username ideas',
+  ]}
+  canonical="https://randomkeygen.com/username-ideas"
+  ogTitle="Username Ideas – Cool, Gaming, Aesthetic & Unique Handles"
+  ogDescription="Browse 95+ curated username ideas or personalize unlimited handles locally in your browser."
+  ogUrl="https://randomkeygen.com/username-ideas"
+  schemas={[webAppSchema, faqSchema]}
+>
+  <UsernameIdeasPageClient client:load />
+</BaseLayout>

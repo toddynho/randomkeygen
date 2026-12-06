@@ -12,6 +12,21 @@ import {
   BulkGenerator,
 } from '@/components/preact'
 
+export const MEMORABLE_FAQS = [
+  {
+    q: 'What is the difference between a memorable password and an EFF Diceware passphrase?',
+    a: 'Both combine random words so humans can type them accurately from memory. This generator uses a compact 768-word list (~9.6 bits per word) with optional digits, sentences, and acronyms; for master vaults or disk encryption requiring higher entropy per word (12.92 bits/word), step up to our official 7,776-word EFF Passphrase Generator.',
+  },
+  {
+    q: 'How many words should a memorable password have?',
+    a: 'Use at least 4–5 random words for everyday typed logins (device unlock, WiFi, rate-limited apps), and 6 words (or 5–6 words from the full 7,776-word EFF Diceware list) for high-value accounts and password manager master passwords.',
+  },
+  {
+    q: 'Does adding a number between words help security?',
+    a: 'Yes — adding an independent random digit (0–9) to each word adds 3.32 bits of entropy per digit while barely increasing memory effort, and also satisfies legacy websites that require at least one number.',
+  },
+] as const
+
 type PasswordStyle = 'words' | 'wordsnumbers' | 'sentence' | 'acronym'
 
 function getRandomElement<T>(arr: T[]): T {
@@ -270,7 +285,7 @@ export default function MemorablePasswordPageClient({ breadcrumbItems }: Memorab
       </section>
 
       {/* Bulk Generation */}
-      <section>
+      <section className="mb-8">
         <h2 className="text-xl font-semibold mb-4">Bulk Generation</h2>
         <BulkGenerator
           generateFn={generate}
@@ -278,6 +293,39 @@ export default function MemorablePasswordPageClient({ breadcrumbItems }: Memorab
           label="passwords"
         />
       </section>
+
+      {/* FAQ */}
+      <section className="mb-8">
+        <h2 className="mb-4 text-xl font-semibold">Frequently asked questions</h2>
+        <div className="glass card px-5 py-2">
+          <div className="guide-faq !my-0">
+            {MEMORABLE_FAQS.map((item, idx) => (
+              <details key={item.q} open={idx === 0}>
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Related tools & higher-entropy EFF passphrase bridge */}
+      <div className="related">
+        <div className="related-grid three-up">
+          <a className="glass-lite" href="/passphrase">
+            <strong>7,776-Word EFF Passphrase →</strong>
+            <small>12.92 bits/word official EFF Large Wordlist for vaults</small>
+          </a>
+          <a className="glass-lite" href="/password-strength">
+            <strong>Password Strength Tester →</strong>
+            <small>Check real pattern-adjusted entropy &amp; KDF crack times</small>
+          </a>
+          <a className="glass-lite" href="/guides/proton-pass-vs-bitwarden">
+            <strong>Proton Pass vs Bitwarden →</strong>
+            <small>Compare top open-source password managers</small>
+          </a>
+        </div>
+      </div>
 
       <Toast message={toastMessage} />
     </GeneratorLayout>

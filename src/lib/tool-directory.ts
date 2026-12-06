@@ -51,7 +51,8 @@ export const TOOL_DIRECTORY: DirectoryCategory[] = [
           { href: '/pin-generator', name: 'PIN Generator', blurb: '4–8 digit banking & device PINs' },
           { href: '/pin/4-digit', name: '4-Digit PIN Generator', blurb: 'Random 4-digit ATM & keypad PINs (weak-pattern filter)' },
           { href: '/pin/6-digit', name: '6-Digit PIN Generator', blurb: 'Random 6-digit iPhone/Android & app passcodes' },
-          { href: '/username-generator', name: 'Username Generator', blurb: 'Platform-ready handles & burner aliases' },
+          { href: '/username-generator', name: 'Username Generator', blurb: 'Platform-ready handles & burner aliases', popular: true },
+          { href: '/username-ideas', name: 'Username Ideas', blurb: '95+ curated gaming, dev & aesthetic handles' },
         ],
       },
       {
@@ -59,7 +60,8 @@ export const TOOL_DIRECTORY: DirectoryCategory[] = [
         subtitle: 'When a site dictates the rules, start here.',
         tools: [
           { href: '/password/8-character', name: '8 Character', blurb: 'Legacy system compatible' },
-          { href: '/password/12-character', name: '12 Character', blurb: 'Strong 12-char passwords' },
+          { href: '/password/12-character', name: '12 Character', blurb: 'Strong 12-char passwords (74 bits)' },
+          { href: '/password/15-character', name: '15 Character', blurb: 'NIST & enterprise 15-char passwords (93 bits)', popular: true },
           { href: '/password/16-character', name: '16 Character', blurb: 'Extra-strong default length', popular: true },
           { href: '/password/20-character', name: '20 Character', blurb: 'Maximum-security length' },
           { href: '/password/24-character', name: '24 Character', blurb: 'High-entropy passwords' },
@@ -76,7 +78,7 @@ export const TOOL_DIRECTORY: DirectoryCategory[] = [
         tools: [
           { href: '/backup-codes', name: 'Backup Codes', blurb: '2FA recovery codes' },
           { href: '/recovery-key', name: 'Recovery Key', blurb: 'Account recovery keys' },
-          { href: '/password-strength', name: 'Strength Checker', blurb: 'Test how strong a password is' },
+          { href: '/password-strength', name: 'Password Strength Tester', blurb: 'Pattern-aware entropy & KDF crack-time checker', popular: true },
           { href: '/password-entropy-calculator', name: 'Entropy Calculator', blurb: 'Analyze password entropy' },
           { href: '/password-crack-time-calculator', name: 'KDF Crack Time Calculator', blurb: 'Compare Argon2id, PBKDF2, bcrypt & 2SKD crack times', popular: true },
         ],

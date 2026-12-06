@@ -149,6 +149,11 @@ const OPSEC_STEPS = [
 
 const RELATED_CARDS = [
   {
+    href: '/username-ideas',
+    title: 'Username Ideas Explorer →',
+    subtitle: 'Browse 95+ curated gaming, dev & aesthetic handles',
+  },
+  {
     href: '/password',
     title: 'Random Password Generator →',
     subtitle: 'Pair your handle with a unique 16–32 char password',
@@ -157,11 +162,6 @@ const RELATED_CARDS = [
     href: '/passphrase',
     title: 'EFF Passphrase Generator →',
     subtitle: 'Memorable 7,776-word Diceware passphrases',
-  },
-  {
-    href: '/gaming-password',
-    title: 'Gaming Password Generator →',
-    subtitle: 'Xbox, PlayStation & Steam compatible passwords',
   },
 ] as const
 

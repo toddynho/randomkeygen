@@ -34,6 +34,23 @@ const DEFAULT_CHARSET_OPTIONS: CharsetOption[] = ['lowercase', 'uppercase', 'num
 
 const RESULT_COUNT = 6
 
+export interface LengthFaqItem {
+  q: string
+  a: string
+}
+
+export interface LengthUseCase {
+  n: string
+  title: string
+  body: string
+}
+
+export interface LengthKdfRow {
+  charset: string
+  bits: string
+  crackNote: string
+}
+
 export interface PasswordLengthClientProps {
   title: string
   description: string
@@ -54,6 +71,17 @@ export interface PasswordLengthClientProps {
   /** Plural noun for the results card, e.g. "passwords" or "codes". */
   noun?: string
   csvFilename?: string
+  /** Optional SSR-safe initial values to prevent CLS on first paint. */
+  initialValues?: string[]
+  /** Optional charset/entropy breakdown rows rendered in a .glass.decision table. */
+  kdfRows?: LengthKdfRow[]
+  kdfHeading?: string
+  kdfSubheading?: string
+  /** Optional use-case cards rendered in a .steps grid. */
+  useCases?: LengthUseCase[]
+  useCasesHeading?: string
+  /** Optional FAQ items rendered in a .guide-faq accordion (paired with FAQPage schema). */
+  faqs?: LengthFaqItem[]
   howToSteps?: HowToStep[]
   howToHeading?: string
   storageCallout?: ReactNode
@@ -74,6 +102,13 @@ export default function PasswordLengthClient({
   showExcludeAmbiguous = false,
   noun = 'passwords',
   csvFilename,
+  initialValues,
+  kdfRows,
+  kdfHeading,
+  kdfSubheading,
+  useCases,
+  useCasesHeading,
+  faqs,
   howToSteps,
   howToHeading,
   storageCallout,
@@ -87,7 +122,11 @@ export default function PasswordLengthClient({
     symbols: charsetOptions.includes('symbols'),
   })
   const [excludeAmbiguous, setExcludeAmbiguous] = useState(false)
-  const [values, setValues] = useState<string[]>(() => Array.from({ length: RESULT_COUNT }, () => ''))
+  const [values, setValues] = useState<string[]>(() =>
+    initialValues && initialValues.length > 0
+      ? initialValues
+      : Array.from({ length: RESULT_COUNT }, () => ''),
+  )
   const [setError, setSetError] = useState(false)
   const [toastMessage, flash] = useToast()
 
@@ -265,17 +304,83 @@ export default function PasswordLengthClient({
 
       {fixedLength !== undefined && (
         <section className="mb-8">
-          <h2 className="mb-4 text-lg font-semibold">Other Lengths</h2>
+          <h2 className="mb-4 text-lg font-semibold">Other Password Lengths</h2>
           <div className="flex flex-wrap gap-2">
-            {[8, 12, 16, 20, 24, 32].filter((l) => l !== fixedLength).map((l) => (
+            {[8, 12, 15, 16, 20, 24, 32].filter((l) => l !== fixedLength).map((l) => (
               <a
                 key={l}
-                href={l === 16 ? '/password' : `/password/${l}-character`}
-                className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                href={`/password/${l}-character`}
+                className="rounded-lg border border-[var(--border)] bg-[var(--glass-subtle)] px-4 py-2 text-sm font-medium transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-strong)]"
               >
                 {l} characters
               </a>
             ))}
+            <a
+              href="/password"
+              className="rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent-strong)] transition-colors hover:border-[var(--accent)]"
+            >
+              Custom length (6–128) →
+            </a>
+          </div>
+        </section>
+      )}
+
+      {kdfRows && kdfRows.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-1.5 text-[1.35rem] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+            {kdfHeading ?? `${fixedLength ?? length}-character password entropy & crack time`}
+          </h2>
+          {kdfSubheading && (
+            <p className="mb-4 text-[0.95rem] leading-relaxed text-[var(--body)]">{kdfSubheading}</p>
+          )}
+          <div className="glass decision">
+            <div className="th">
+              <span>Character Set</span>
+              <span>Entropy &amp; Pool</span>
+              <span>Offline Cracking Resistance</span>
+            </div>
+            {kdfRows.map((row) => (
+              <div key={row.charset}>
+                <b>{row.charset}</b>
+                <span>{row.bits}</span>
+                <span>{row.crackNote}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {useCases && useCases.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-4 text-[1.35rem] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+            {useCasesHeading ?? `When to use a ${fixedLength ?? length}-character password`}
+          </h2>
+          <div className="steps">
+            {useCases.map((card) => (
+              <div key={card.n} className="glass-lite step">
+                <div className="step-n">{card.n}</div>
+                <strong>{card.title}</strong>
+                <small>{card.body}</small>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {faqs && faqs.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-4 text-[1.35rem] font-bold tracking-[-0.02em] text-[var(--foreground)]">
+            Frequently asked questions
+          </h2>
+          <div className="glass card px-5 py-2">
+            <div className="guide-faq !my-0">
+              {faqs.map((item, idx) => (
+                <details key={item.q} open={idx === 0}>
+                  <summary>{item.q}</summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </section>
       )}
