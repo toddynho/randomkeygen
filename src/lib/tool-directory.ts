@@ -51,7 +51,7 @@ export const TOOL_DIRECTORY: DirectoryCategory[] = [
           { href: '/pin-generator', name: 'PIN Generator', blurb: '4–8 digit banking & device PINs' },
           { href: '/pin/4-digit', name: '4-Digit PIN Generator', blurb: 'Random 4-digit ATM & keypad PINs (weak-pattern filter)' },
           { href: '/pin/6-digit', name: '6-Digit PIN Generator', blurb: 'Random 6-digit iPhone/Android & app passcodes' },
-          { href: '/username-generator', name: 'Username Generator', blurb: 'Random usernames' },
+          { href: '/username-generator', name: 'Username Generator', blurb: 'Platform-ready handles & burner aliases' },
         ],
       },
       {
